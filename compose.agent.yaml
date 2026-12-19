@@ -1,0 +1,132 @@
+# The agent in containers ("the box"): guide/safety.md. A project of its own, so that nothing here
+# ever touches the Minecraft servers of compose.yaml.
+#
+#   npm run box:up                                   the box and the dashboard (http://127.0.0.1:8770)
+#   npm run box -- npm run agent -- --goal "..."     any command of the agent, in the box
+#   npm run box:down
+#
+# The model writes programs that the agent runs (src/body/program.ts). In the box, a program that
+# ever got out of its sandbox lands in a container: not root, a read-only file system, no Linux
+# capabilities, and of the PC only the directories under "volumes" below.
+name: voxelborne-box
+
+x-agent: &agent
+  image: ${BOX_IMAGE:-voxelborne-box:local}
+  build:
+    context: .
+    dockerfile: docker/agent.Dockerfile
+    args:
+      CODE_VERSION: ${BOX_CODE_VERSION:-}
+  user: node
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 2048
+  tmpfs:
+    - /tmp:size=1g,mode=1777
+  # Stopping a container is Ctrl-C: the agent ends its task, frees its lock and leaves the dashboard's
+  # list. The image's first process (tini, docker/agent.Dockerfile) passes the signal to the command's
+  # whole process group, as a terminal does; `npm run` alone would not pass it on to the agent.
+  stop_signal: SIGINT
+  stop_grace_period: 30s
+  restart: "no"
+
+# What an agent's container sets over .env. The paths are the container's; the PC's directories
+# behind them are the volumes below.
+x-agent-env: &agent-env
+  TZ: ${TZ:-UTC}
+  # sw2: this is the box: `npm run agent` starts here whatever AGENT_RUNTIME says (src/core/runtime.ts).
+  AGENT_IN_BOX: "1"
+  CONTROL_PORT: ${BOX_CONTROL_PORT:-8770}
+  CONTROL_REGISTRY_DIR: /run/box/control
+  BRAIN_MEMORY_DIR: /data/memory
+  EVAL_LEDGER_DIR: /data/ledger
+  # Empty: the default below the home directory, which is the volume.
+  MC_LOCK_DIR: ""
+  BUILD_STRUCTURES_DIR: /app/structures
+  BRAIN_PROVIDERS_FILE: /app/llm-providers.json
+  MC_CLIENT_JAR: /data/minecraft-client.jar
+
+x-agent-volumes: &agent-volumes
+  # The settings and the model's key, read by the agent as on the PC (dotenv); never in the image.
+  - ./.env:/app/.env:ro
+  # The agent's memory per world, the settings and the budget's ledger.
+  - ${BOX_MEMORY_DIR:-${BRAIN_MEMORY_DIR:-./memory}}:/data/memory
+  - ${BOX_LEDGER_DIR:-${EVAL_LEDGER_DIR:-${BRAIN_MEMORY_DIR:-./memory}}}:/data/ledger
+  # The traces.
+  - ./runs:/app/runs
+  # The server locks and the run statistics, shared with jobs on the PC.
+  - ${BOX_CACHE_DIR:-${USERPROFILE:-${HOME}}/.cache/voxelborne}:/home/node/.cache/voxelborne
+  - ${BUILD_STRUCTURES_DIR:-./structures}:/app/structures:ro
+  # The dashboard's item icons come from the owner's Minecraft client; without one, an empty file.
+  - ${BOX_CLIENT_JAR:-${MC_CLIENT_JAR:-./docker/no-client.jar}}:/data/minecraft-client.jar:ro
+  # The owner's own LLM providers (llm-providers.json; it holds no key); without one, a file with none.
+  - ${BOX_PROVIDERS_FILE:-./docker/no-providers.json}:/app/llm-providers.json:ro
+  # The list of the box's processes with a dashboard (the PC's processes have their own).
+  - control:/run/box/control
+
+services:
+  # The box itself: its network and its processes' namespace, and the port forwarder (src/container/).
+  # Every other container joins it, so the agents see each other and the servers as on one PC.
+  # It reads nothing of the agent and holds no key.
+  box:
+    <<: *agent
+    container_name: voxelborne-box
+    hostname: voxelborne-box
+    command: ["node", "--import", "tsx", "src/container/forwardCli.ts"]
+    environment:
+      TZ: ${TZ:-UTC}
+      # Where the Minecraft servers are: the PC, whose ports compose.yaml publishes.
+      BOX_UPSTREAM_HOST: ${BOX_UPSTREAM_HOST:-host.docker.internal}
+      # Besides the pool's ports: the build planner's (PIPELINE_PLANNER_URL) and the design service's
+      # (PIPELINE_V1_URL), and a model server's on the PC (Ollama's 11434, say), which npm run box:up
+      # adds from llm-providers.json and BRAIN_BASE_URL.
+      BOX_OUT_PORTS: ${BOX_OUT_PORTS:-8768 8766}
+      # Into the box: the dashboard, and the world API of the agent's bot, which the planner on the
+      # PC asks about the ground (AGENT_WORLD_API_PORT, sw2).
+      BOX_IN_PORTS: ${BOX_CONTROL_PORT:-8770} ${BOX_WORLD_API_PORT:-18770}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      # The dashboard, on the PC's own address only. The same number on both sides: the service
+      # answers to 127.0.0.1:<its port> and to nothing else.
+      - 127.0.0.1:${BOX_CONTROL_PORT:-8770}:${BOX_CONTROL_PORT:-8770}
+      # The agent's world API for the planner on the PC (sw2), on the PC's own address only as well.
+      - 127.0.0.1:${BOX_WORLD_API_PORT:-18770}:${BOX_WORLD_API_PORT:-18770}
+    healthcheck:
+      # Never a connection to a forwarded port: that would reach a Minecraft server.
+      test: ["CMD", "test", "-f", "/tmp/box.ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # The dashboard without agents (npm run control): always there, and it lists every agent and run.
+  dashboard:
+    <<: *agent
+    network_mode: service:box
+    pid: service:box
+    depends_on:
+      box:
+        condition: service_healthy
+    command: ["npm", "run", "--silent", "control"]
+    environment: *agent-env
+    volumes: *agent-volumes
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+process.env.CONTROL_PORT+'/control/summary').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # One command of the agent: docker compose -f compose.agent.yaml run --rm agent npm run eval -- ...
+  # Joined to the box by its name, not as a service: starting a run never restarts the box, which
+  # would cut every other run's network.
+  agent:
+    <<: *agent
+    profiles: ["run"]
+    network_mode: container:voxelborne-box
+    pid: container:voxelborne-box
+    environment: *agent-env
+    volumes: *agent-volumes
+
+volumes:
+  control:

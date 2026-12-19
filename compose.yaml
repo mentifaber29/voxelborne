@@ -1,0 +1,54 @@
+# Local Minecraft server for the eval harness.
+# Reads MC_EULA, RCON_PASSWORD etc. from .env (see .env.example and guide/reference/settings.md).
+# The project of server 1 (npm run server:up, from any checkout or worktree); server n is
+# voxelborne-server-<n> by -p (src/server/servers.ts).
+name: voxelborne-server
+services:
+  mc:
+    image: itzg/minecraft-server:java21
+    environment:
+      EULA: "${MC_EULA:?Set MC_EULA=TRUE in .env to accept the Minecraft EULA (https://aka.ms/MinecraftEULA)}"
+      # Fabric since 2026-11-21 (the owner: runs are to be recorded later with the ServerReplay mod).
+      # MC_SERVER_TYPE=VANILLA in .env gives the plain server back. The mods come from Modrinth at
+      # the container's start: ServerReplay with its two required libraries. It records nothing by
+      # default ("automatically_record": false in config/server-replay/config.json): recordings
+      # start only by /replay start ..., so no files are made until the owner wants them.
+      TYPE: "${MC_SERVER_TYPE:-FABRIC}"
+      VERSION: "${MC_SERVER_VERSION:-1.21.11}"
+      # Pinned (as first installed on 2026-11-21), so every server and every run has the same mods.
+      FABRIC_LOADER_VERSION: "${MC_FABRIC_LOADER:-0.20.1}"
+      MODRINTH_PROJECTS: "${MC_MODRINTH_PROJECTS:-fabric-api:0.141.6+1.21.11,fabric-language-kotlin:1.14.2+kotlin.2.4.21,server-replay:3.3.1+1.21.11}"
+      MODRINTH_DOWNLOAD_DEPENDENCIES: "required"
+      # Offline mode so bots can join without a Microsoft account. The game port is open to the LAN
+      # (so a player can watch from another PC; anyone in the LAN can join under any name), RCON is
+      # bound to localhost only.
+      ONLINE_MODE: "FALSE"
+      ENABLE_RCON: "TRUE"
+      RCON_PASSWORD: "${RCON_PASSWORD:?Set RCON_PASSWORD in .env}"
+      # A server in normal use: the owner's seed, or none (a random world). The servers the tests and the
+      # eval make for themselves get theirs from the code (src/server/testServers.ts), not from here.
+      SEED: "${MC_SEED:-}"
+      DIFFICULTY: "${MC_DIFFICULTY:-easy}"
+      MODE: "survival"
+      SPAWN_PROTECTION: "0"
+      # 10 chunks (the owner, 2026-11-29, with the pool grown past 9 servers; 12 from 2026-11-25): the bot's client
+      # asks 12, the server sends 10, so the bot sees 160 blocks in the overworld and 80 in the Nether (vanilla's thick
+      # fog ends at half the render distance); 12 gave 192 and 96.
+      VIEW_DISTANCE: "10"
+      # 8, or what a server is started with (MC_MAX_PLAYERS): a root agent with ten sub-agents and
+      # the owner watching are twelve.
+      MAX_PLAYERS: "${MC_MAX_PLAYERS:-8}"
+      # The Java heap, 2.5 GiB (pool1, 2026-11-29; 2G before, which ran out on servers 1 and 2 on 2026-11-28 at view
+      # distance 12). With the JVM's own memory a server holds about 3.8 GiB in Docker: src/server/pool.ts
+      # SERVER_MEMORY_BYTES, which servers:up and the supervisor check against Docker's memory (pool.test.ts keeps the
+      # two the same).
+      MEMORY: "2560M"
+      MOTD: "Voxelborne eval server"
+    # Server 1 is this file as it is. Servers 2 and up of the pool (npm run servers:up) come from
+    # it too, with the project name, both ports and the data directory set per server.
+    ports:
+      - "${MC_PORT:-25565}:25565"
+      - "127.0.0.1:${RCON_PORT:-25575}:25575"
+    volumes:
+      - ${MC_DATA_DIR:-./server-data}:/data
+    restart: "no"

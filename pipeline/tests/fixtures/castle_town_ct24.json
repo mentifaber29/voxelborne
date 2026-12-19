@@ -1,0 +1,1132 @@
+{
+ "about": "The castle town of 2026-12-01 (round ct24): the town call's answer and the four districts' compositions as the planning model gave them (prompts cut to a sentence), and the ground as the site managers' eyes read it. See docs/phases/ct30.md.",
+ "origin": [
+  400,
+  -1063
+ ],
+ "prompt": "A densely built medieval castle town of exactly 50 buildings in four districts: a central large stone-brick castle with keep, great hall, wings, towers and inner bailey; around it a market and guild district; a craftsmen's district with smithy, stables, mill and long warehouses; and townsfolk's houses, inns and a church. Use complex L and U shapes, yards, steep roofs, oak and spruce timber, stone bricks, cobblestone, lanterns and torches, with cobblestone streets. Include one continuous stone-brick wall six blocks high around the whole town, with gates and towers as planned wall features, not counted as district buildings.",
+ "buildings": 50,
+ "ground": {
+  "origin": [
+   256,
+   -1207
+  ],
+  "size": [
+   288,
+   288
+  ]
+ },
+ "ran": {
+  "castle": {
+   "first": [
+    377,
+    -1086,
+    46,
+    46
+   ],
+   "rect": [
+    369,
+    -1094,
+    63,
+    63
+   ],
+   "notes": [
+    "its area was set anew to fit its buildings (before: 46 by 46 (7 of 8 buildings found no place))",
+    "no main street to the gate towards market: no way through the surveyed ground between those points",
+    "no main street to the gate towards crafts: no way through the surveyed ground between those points"
+   ]
+  },
+  "market": {
+   "first": [
+    432,
+    -1093,
+    60,
+    60
+   ],
+   "rect": [
+    432,
+    -1118,
+    110,
+    110
+   ],
+   "notes": [
+    "its area was set anew to fit its buildings (before: 60 by 60 (6 of 14 buildings found no place), then 81 by 81 (1 of 14 buildings found no place))",
+    "no main street to the gate towards castle: no way through the surveyed ground between those points"
+   ]
+  },
+  "crafts": {
+   "first": [
+    353,
+    -1031,
+    79,
+    40
+   ],
+   "rect": [
+    286,
+    -1031,
+    146,
+    73
+   ],
+   "notes": [
+    "its area was set anew to fit its buildings (before: 79 by 40 (9 of 12 buildings found no place), then 107 by 54 (2 of 12 buildings found no place))"
+   ]
+  },
+  "homes": {
+   "first": [
+    305,
+    -1095,
+    64,
+    64
+   ],
+   "rect": [
+    282,
+    -1118,
+    87,
+    87
+   ],
+   "notes": [
+    "its area was set anew to fit its buildings (before: 64 by 64 (7 of 16 buildings found no place))",
+    "no main street to the gate towards castle: no way through the surveyed ground between those points",
+    "no main street to the gate towards crafts: no way through the surveyed ground between those points"
+   ]
+  }
+ },
+ "wall_notes": [
+  "11 cells of the wall's line are water: the wall stops at the bank there, with a tower, and the town is open to the water",
+  "no main street to the town's south gate in Mill and Crafts Quarter (no way through the surveyed ground between those points): the wall is closed there",
+  "no main street to the town's west gate in Church and Residential Quarter (no way through the surveyed ground between those points): the wall is closed there"
+ ],
+ "town": {
+  "style": "Build in stone bricks and cobblestone with oak and spruce framing, steep spruce-plank roofs, and lanterns and torches lighting recessed entries and sheltered yards.",
+  "density": "dense",
+  "main_road": {
+   "surface": "minecraft:cobblestone",
+   "edge": "minecraft:stone_bricks",
+   "width": 5,
+   "lamp": "minecraft:lantern",
+   "lamp_spacing": 10,
+   "slope_mode": "auto",
+   "slab": "auto",
+   "stairs": "auto"
+  },
+  "wall": {
+   "material": "minecraft:stone_bricks",
+   "height": 6
+  },
+  "districts": [
+   {
+    "key": "castle",
+    "title": "Castle Precinct",
+    "character": "A tall stone-brick keep, a great hall, residential and service wings, and towers integrated into the castle buildings form the town's seat of rule. L- and U-shaped ranges frame an inner bailey, with heavier stonework and taller roofs than elsewhere in town.",
+    "buildings": 8
+   },
+   {
+    "key": "market",
+    "title": "Market and Guild Quarter",
+    "character": "Guildhalls, merchant houses, and shops crowd around a market square for trade and guild business. Upper floors overhang the lanes, and L-shaped shop ranges shelter small delivery yards behind the busy frontages.",
+    "buildings": 14,
+    "near": "castle",
+    "side": "east"
+   },
+   {
+    "key": "crafts",
+    "title": "Mill and Crafts Quarter",
+    "character": "A watermill works at the water's edge, while smithies, stables, and long warehouses occupy firm ground. Low, broad roofs and U-shaped work yards give this quarter a rougher character and room for carts.",
+    "buildings": 12,
+    "near": "castle",
+    "side": "south",
+    "proportion": [
+     2,
+     1
+    ]
+   },
+   {
+    "key": "homes",
+    "title": "Church and Residential Quarter",
+    "character": "Townsfolk's houses, inns, and a stone-brick church serve the quieter residential lanes. Steep gables crowd the street, while L-shaped houses and inn wings enclose small shared yards.",
+    "buildings": 16,
+    "near": "castle",
+    "side": "west"
+   }
+  ]
+ },
+ "districts": {
+  "castle": {
+   "style": "The Castle Precinct uses thick stone-brick walls on cobblestone footings, oak and spruce framing, steep spruce-plank roofs, and lanterns and torches in recessed",
+   "zones": [
+    {
+     "id": "inner-bailey",
+     "feature": "flat",
+     "sector": "centre",
+     "note": "Seat of rule and the point where the three town approaches meet. Keep the space "
+    },
+    {
+     "id": "east-approach",
+     "feature": "any",
+     "sector": "e",
+     "note": "Public reception for people arriving from the Market and Guild Quarter."
+    },
+    {
+     "id": "south-approach",
+     "feature": "any",
+     "sector": "s",
+     "note": "Deliveries from the Mill and Crafts Quarter stop at the receiving house; castle "
+    },
+    {
+     "id": "west-approach",
+     "feature": "any",
+     "sector": "w",
+     "note": "Guest lodging on the approach from the Church and Residential Quarter, with the "
+    }
+   ],
+   "plots": [
+    {
+     "key": "great-hall",
+     "prompt": "Build a broad great hall with thick stone-brick walls on a cobblestone footing, oak posts and spruce trusses under a tal.",
+     "size": [
+      17,
+      14,
+      14
+     ],
+     "entrance": {
+      "side": "south",
+      "alignment": "center"
+     },
+     "zone": "inner-bailey",
+     "priority": 100,
+     "clearance": 5,
+     "labels": [
+      "hall",
+      "public"
+     ]
+    },
+    {
+     "key": "stone-keep",
+     "prompt": "Build a tall freestanding keep with thick stone-brick walls, a deep cobblestone plinth, oak floor beams, and spruce stai.",
+     "size": [
+      9,
+      23,
+      10
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "near": [
+      "great-hall"
+     ],
+     "priority": 90,
+     "labels": [
+      "keep",
+      "council"
+     ]
+    },
+    {
+     "key": "residential-range",
+     "prompt": "Build an L-shaped residential range with a long north–south wing on the west side and a short wing extending east from i.",
+     "size": [
+      16,
+      15,
+      17
+     ],
+     "entrance": {
+      "side": "east",
+      "alignment": "center"
+     },
+     "zone": "west-approach",
+     "priority": 75,
+     "labels": [
+      "residence",
+      "tower"
+     ]
+    },
+    {
+     "key": "service-range",
+     "prompt": "Build a U-shaped service range with its main block along the south side and two wings extending north around a sheltered.",
+     "size": [
+      19,
+      14,
+      15
+     ],
+     "entrance": {
+      "side": "north",
+      "alignment": "center"
+     },
+     "zone": "south-approach",
+     "priority": 70,
+     "labels": [
+      "service",
+      "kitchen",
+      "tower"
+     ]
+    },
+    {
+     "key": "petition-lodge",
+     "prompt": "Build a public reception lodge for petitions and appointments, with thick stone-brick walls on a cobblestone base, oak a.",
+     "size": [
+      9,
+      9,
+      11
+     ],
+     "entrance": {
+      "side": "east",
+      "alignment": "center"
+     },
+     "zone": "east-approach",
+     "priority": 55,
+     "labels": [
+      "reception",
+      "public"
+     ]
+    },
+    {
+     "key": "provision-house",
+     "prompt": "Build a castle receiving store with stout stone-brick walls on cobblestone, oak posts, spruce rafters, and a steep spruc.",
+     "size": [
+      11,
+      10,
+      13
+     ],
+     "entrance": {
+      "side": "south",
+      "alignment": "center"
+     },
+     "zone": "south-approach",
+     "priority": 50,
+     "labels": [
+      "stores",
+      "deliveries"
+     ]
+    },
+    {
+     "key": "guesthouse",
+     "prompt": "Build a two-storey castle guesthouse with heavy stone-brick walls on a cobblestone footing, oak and spruce framing, and .",
+     "size": [
+      10,
+      11,
+      13
+     ],
+     "entrance": {
+      "side": "west",
+      "alignment": "center"
+     },
+     "zone": "west-approach",
+     "priority": 48,
+     "labels": [
+      "lodging",
+      "guests"
+     ]
+    },
+    {
+     "key": "charter-house",
+     "prompt": "Build a compact castle archive with thick stone-brick walls on a cobblestone footing, oak floor beams and spruce framing.",
+     "size": [
+      8,
+      8,
+      10
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "near": [
+      "stone-keep"
+     ],
+     "priority": 40,
+     "labels": [
+      "archive",
+      "administration"
+     ]
+    }
+   ],
+   "roads": {
+    "surface": "minecraft:cobblestone",
+    "width": 3,
+    "lamp": "minecraft:lantern",
+    "lamp_spacing": 9,
+    "slope_mode": "auto",
+    "slab": "minecraft:cobblestone_slab",
+    "stairs": "minecraft:cobblestone_stairs"
+   }
+  },
+  "market": {
+   "style": "Stone bricks and cobblestone ground the quarter's oak-and-spruce framing and steep spruce-plank roofs, with lanterns and torches lighting recessed entries and s",
+   "zones": [
+    {
+     "id": "west-frontage",
+     "feature": "flat",
+     "sector": "w",
+     "note": "The first trading frontage for travellers and townspeople arriving from the Cast"
+    },
+    {
+     "id": "market-core",
+     "feature": "flat",
+     "sector": "centre",
+     "note": "The main street from the west leads into the market square, with guild business "
+    },
+    {
+     "id": "merchant-lanes",
+     "feature": "flat",
+     "sector": "e",
+     "note": "Interior lanes for merchant houses and specialist shops, with yards inside their"
+    }
+   ],
+   "plots": [
+    {
+     "key": "market-hall",
+     "prompt": "A market square paved in cobblestone, with a permanent open-sided weighing hall along its north side and clear space in .",
+     "size": [
+      20,
+      10,
+      17
+     ],
+     "entrance": {
+      "side": "west",
+      "alignment": "center"
+     },
+     "zone": "market-core",
+     "priority": 100,
+     "clearance": 4
+    },
+    {
+     "key": "merchants-guildhall",
+     "prompt": "A merchants' guildhall with stone-brick lower walls on cobblestone footings, an oak-and-spruce upper storey that jetties.",
+     "size": [
+      16,
+      12,
+      14
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "near": [
+      "market-hall"
+     ],
+     "priority": 75
+    },
+    {
+     "key": "clothiers-guildhall",
+     "prompt": "A clothiers' guildhall with stone bricks over cobblestone footings, an overhanging oak-and-spruce upper storey, and a st.",
+     "size": [
+      14,
+      11,
+      16
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "near": [
+      "market-hall"
+     ],
+     "priority": 65
+    },
+    {
+     "key": "carriers-guildhall",
+     "prompt": "A carriers' guildhall with stone-brick walls on a cobblestone footing, a projecting oak-and-spruce dispatch room upstair.",
+     "size": [
+      13,
+      10,
+      15
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "near": [
+      "market-hall"
+     ],
+     "priority": 60
+    },
+    {
+     "key": "travellers-inn",
+     "prompt": "A travellers' inn with stone-brick walls rising from cobblestone footings, an overhanging oak-and-spruce guest floor, an.",
+     "size": [
+      13,
+      11,
+      15
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "zone": "west-frontage",
+     "priority": 72
+    },
+    {
+     "key": "staple-goods-shop",
+     "prompt": "An L-shaped staple-goods shop with a busy storefront across the west side, a stock wing extending east along the north s.",
+     "size": [
+      14,
+      10,
+      13
+     ],
+     "entrance": {
+      "side": "west",
+      "alignment": "center"
+     },
+     "zone": "west-frontage",
+     "priority": 55
+    },
+    {
+     "key": "wares-shop",
+     "prompt": "A household wares shop with stone-brick walls on cobblestone footings, a jettied oak-and-spruce stock loft and a steep s.",
+     "size": [
+      9,
+      9,
+      11
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "zone": "west-frontage",
+     "priority": 42
+    },
+    {
+     "key": "drapers-shop",
+     "prompt": "An L-shaped draper's shop with the display range along the south frontage, a stock wing extending north along the east s.",
+     "size": [
+      15,
+      10,
+      13
+     ],
+     "entrance": {
+      "side": "south",
+      "alignment": "center"
+     },
+     "near": [
+      "clothiers-guildhall"
+     ],
+     "priority": 50
+    },
+    {
+     "key": "provisioners-shop",
+     "prompt": "An L-shaped provisioner's shop with its sales range facing north, a store wing extending south along the west side, and .",
+     "size": [
+      13,
+      10,
+      14
+     ],
+     "entrance": {
+      "side": "north",
+      "alignment": "center"
+     },
+     "zone": "merchant-lanes",
+     "priority": 46
+    },
+    {
+     "key": "stationers-shop",
+     "prompt": "A stationer's shop with stone bricks on a cobblestone footing, an overhanging oak-and-spruce upper room, and a steep spr.",
+     "size": [
+      8,
+      9,
+      10
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "near": [
+      "merchants-guildhall"
+     ],
+     "priority": 40
+    },
+    {
+     "key": "tea-shop",
+     "prompt": "A narrow tea merchant's shop with a stone-brick ground floor on cobblestone footings, a jettied oak-and-spruce loft, and.",
+     "size": [
+      8,
+      9,
+      11
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "zone": "merchant-lanes",
+     "priority": 35
+    },
+    {
+     "key": "wool-merchants-house",
+     "prompt": "A wool merchant's townhouse with stone-brick ground walls on cobblestone footings, a lane-facing overhang of oak-and-spr.",
+     "size": [
+      10,
+      10,
+      12
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "zone": "merchant-lanes",
+     "priority": 34
+    },
+    {
+     "key": "grain-merchants-house",
+     "prompt": "A grain merchant's townhouse with a long stone-brick lower range on cobblestone footings, an overhanging oak-and-spruce .",
+     "size": [
+      9,
+      10,
+      13
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "zone": "merchant-lanes",
+     "priority": 32
+    },
+    {
+     "key": "wine-merchants-house",
+     "prompt": "A wine merchant's townhouse with stone-brick lower walls on cobblestone footings, a broad jettied upper floor framed in .",
+     "size": [
+      12,
+      10,
+      9
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "zone": "merchant-lanes",
+     "priority": 30
+    }
+   ],
+   "roads": {
+    "surface": "minecraft:cobblestone",
+    "width": 3,
+    "lamp": "minecraft:lantern",
+    "lamp_spacing": 10,
+    "slope_mode": "auto",
+    "slab": "minecraft:cobblestone_slab",
+    "stairs": "minecraft:cobblestone_stairs"
+   }
+  },
+  "crafts": {
+   "style": "A rugged mill and crafts quarter of stone bricks and cobblestone with oak and spruce framing, broad, steep spruce-plank roofs with low eaves, and lanterns and t",
+   "zones": [
+    {
+     "id": "north-freight",
+     "feature": "flat",
+     "sector": "n",
+     "note": "The street from Castle Precinct arrives here; put freight handling, town-facing "
+    },
+    {
+     "id": "mill-yard",
+     "feature": "low",
+     "sector": "e",
+     "note": "Keep the mill and its maintenance shop together on lower ground inside the wall "
+    },
+    {
+     "id": "forge-yards",
+     "feature": "flat",
+     "sector": "w",
+     "note": "Firm interior ground for the two smithies, with their work bays facing sheltered"
+    },
+    {
+     "id": "cart-yards",
+     "feature": "flat",
+     "sector": "s",
+     "note": "Interior lanes for cart repair, team stabling and harness work, clear of the tow"
+    }
+   ],
+   "plots": [
+    {
+     "key": "watermill",
+     "prompt": "Build a broad two-storey watermill with a cobblestone footing, stone-brick lower walls, oak and spruce framing, and a st.",
+     "size": [
+      22,
+      13,
+      17
+     ],
+     "entrance": {
+      "side": "auto",
+      "alignment": "center"
+     },
+     "zone": "mill-yard",
+     "priority": 100,
+     "clearance": 5,
+     "labels": [
+      "mill",
+      "focal"
+     ]
+    },
+    {
+     "key": "millwright-shop",
+     "prompt": "Build a millwright's shop with cobblestone footings, stone-brick walls, oak and spruce framing, and a steep spruce-plank.",
+     "size": [
+      11,
+      8,
+      12
+     ],
+     "zone": "mill-yard",
+     "priority": 54
+    },
+    {
+     "key": "freight-office",
+     "prompt": "Build a compact freight office with a cobblestone base, stone-brick walls, oak and spruce framing, a steep spruce-plank .",
+     "size": [
+      9,
+      7,
+      9
+     ],
+     "entrance": {
+      "side": "north",
+      "alignment": "center"
+     },
+     "zone": "north-freight",
+     "priority": 85,
+     "labels": [
+      "trade",
+      "arrival"
+     ]
+    },
+    {
+     "key": "grain-warehouse",
+     "prompt": "Build a long east-west grain warehouse on cobblestone footings, with stone-brick walls, oak and spruce framing, and a st.",
+     "size": [
+      26,
+      10,
+      11
+     ],
+     "entrance": {
+      "side": "north",
+      "alignment": "center"
+     },
+     "zone": "north-freight",
+     "priority": 80,
+     "clearance": 5
+    },
+    {
+     "key": "goods-warehouse",
+     "prompt": "Build a long north-south goods warehouse with cobblestone footings, stone-brick walls, oak and spruce framing, and a ste.",
+     "size": [
+      11,
+      10,
+      24
+     ],
+     "zone": "north-freight",
+     "priority": 72
+    },
+    {
+     "key": "travellers-stable",
+     "prompt": "Build a long east-west travellers' stable of stone bricks and cobblestone with oak and spruce framing and a steep spruce.",
+     "size": [
+      17,
+      9,
+      10
+     ],
+     "entrance": {
+      "side": "north",
+      "alignment": "center"
+     },
+     "zone": "north-freight",
+     "priority": 75
+    },
+    {
+     "key": "heavy-smithy",
+     "prompt": "Build a U-shaped heavy smithy with a forge range across the north, short side wings to the east and west, and one recess.",
+     "size": [
+      19,
+      10,
+      16
+     ],
+     "entrance": {
+      "side": "south",
+      "alignment": "center"
+     },
+     "zone": "forge-yards",
+     "priority": 70,
+     "clearance": 5
+    },
+    {
+     "key": "tool-smithy",
+     "prompt": "Build a tool smithy of cobblestone and stone bricks with oak and spruce framing and a steep spruce-plank roof over one r.",
+     "size": [
+      11,
+      8,
+      11
+     ],
+     "zone": "forge-yards",
+     "priority": 58
+    },
+    {
+     "key": "cartwright-yard",
+     "prompt": "Build a U-shaped cartwright's workshop with a repair range on the south, short wings to the west and east, and one reces.",
+     "size": [
+      20,
+      9,
+      16
+     ],
+     "entrance": {
+      "side": "north",
+      "alignment": "center"
+     },
+     "zone": "cart-yards",
+     "priority": 68,
+     "clearance": 5
+    },
+    {
+     "key": "team-stable",
+     "prompt": "Build a long north-south stable for working teams with cobblestone footings, stone-brick walls, oak and spruce framing, .",
+     "size": [
+      10,
+      9,
+      17
+     ],
+     "zone": "cart-yards",
+     "priority": 60
+    },
+    {
+     "key": "harness-shop",
+     "prompt": "Build a harness shop with a cobblestone footing, stone-brick walls, oak and spruce framing, and a steep spruce-plank roo.",
+     "size": [
+      10,
+      8,
+      11
+     ],
+     "zone": "cart-yards",
+     "priority": 46
+    },
+    {
+     "key": "cooperage",
+     "prompt": "Build a cooperage with cobblestone footings, stone-brick walls, oak and spruce framing, and a steep spruce-plank roof wi.",
+     "size": [
+      11,
+      8,
+      12
+     ],
+     "near": [
+      "goods-warehouse"
+     ],
+     "priority": 44
+    }
+   ],
+   "roads": {
+    "surface": "minecraft:gravel",
+    "width": 3,
+    "lamp": "minecraft:lantern",
+    "lamp_spacing": 12,
+    "slope_mode": "auto",
+    "slab": "minecraft:cobblestone_slab",
+    "stairs": "minecraft:cobblestone_stairs"
+   }
+  },
+  "homes": {
+   "style": "Stone-brick walls over cobblestone footings, oak and spruce framing, and steep spruce-plank roofs, with lanterns and torches lighting recessed entries and shelt",
+   "zones": [
+    {
+     "id": "church-close",
+     "feature": "flat",
+     "sector": "centre",
+     "note": "The church anchors the two incoming streets; nearby houses face quieter lanes."
+    },
+    {
+     "id": "castle-approach",
+     "feature": "any",
+     "sector": "e",
+     "note": "The inn and innkeeper's home greet travellers from the Castle Precinct."
+    },
+    {
+     "id": "mill-approach",
+     "feature": "any",
+     "sector": "s",
+     "note": "The inn and host's home greet travellers from the Mill and Crafts Quarter."
+    },
+    {
+     "id": "upper-lanes",
+     "feature": "any",
+     "sector": "nw",
+     "note": "Quiet gabled houses with sheltered courts, set inside the town wall."
+    },
+    {
+     "id": "west-lanes",
+     "feature": "any",
+     "sector": "w",
+     "note": "Residential lanes and shared yards away from the two inn fronts."
+    },
+    {
+     "id": "north-lanes",
+     "feature": "any",
+     "sector": "n",
+     "note": "A quiet lane of narrow gabled homes, clear of the town wall."
+    }
+   ],
+   "plots": [
+    {
+     "key": "parish-church",
+     "prompt": "Build a parish church with an east–west nave in stone bricks on cobblestone footings, oak and spruce framing in the porc.",
+     "size": [
+      19,
+      18,
+      14
+     ],
+     "entrance": {
+      "side": "east",
+      "alignment": "center"
+     },
+     "zone": "church-close",
+     "priority": 100,
+     "clearance": 4,
+     "labels": [
+      "church",
+      "focal"
+     ]
+    },
+    {
+     "key": "castle-road-inn",
+     "prompt": "Build a two-storey L-shaped inn of stone bricks and cobblestone with oak and spruce framing and steep spruce-plank roofs.",
+     "size": [
+      16,
+      11,
+      19
+     ],
+     "entrance": {
+      "side": "east",
+      "alignment": "center"
+     },
+     "zone": "castle-approach",
+     "priority": 80,
+     "labels": [
+      "inn",
+      "travellers",
+      "courtyard"
+     ]
+    },
+    {
+     "key": "mill-road-inn",
+     "prompt": "Build a two-storey L-shaped inn of stone bricks and cobblestone with oak and spruce framing and steep spruce-plank roofs.",
+     "size": [
+      19,
+      11,
+      15
+     ],
+     "entrance": {
+      "side": "south",
+      "alignment": "center"
+     },
+     "zone": "mill-approach",
+     "priority": 78,
+     "labels": [
+      "inn",
+      "travellers",
+      "courtyard"
+     ]
+    },
+    {
+     "key": "east-innkeepers-house",
+     "prompt": "Build a narrow innkeeper's home of stone bricks on a cobblestone footing, with oak and spruce framing and a steep spruce.",
+     "size": [
+      8,
+      8,
+      10
+     ],
+     "zone": "castle-approach",
+     "priority": 20,
+     "labels": [
+      "house"
+     ]
+    },
+    {
+     "key": "south-hosts-house",
+     "prompt": "Build a low, broad host's home of stone bricks and cobblestone with oak and spruce framing and a steep spruce-plank roof.",
+     "size": [
+      10,
+      7,
+      8
+     ],
+     "zone": "mill-approach",
+     "priority": 19,
+     "labels": [
+      "house"
+     ]
+    },
+    {
+     "key": "bell-court-house",
+     "prompt": "Build an L-shaped house of stone bricks on cobblestone footings with oak and spruce framing and intersecting steep spruc.",
+     "size": [
+      14,
+      8,
+      12
+     ],
+     "entrance": {
+      "side": "south",
+      "alignment": "center"
+     },
+     "zone": "church-close",
+     "priority": 51,
+     "labels": [
+      "house",
+      "courtyard"
+     ]
+    },
+    {
+     "key": "yew-court-house",
+     "prompt": "Build an L-shaped house of stone bricks and cobblestone with oak and spruce framing and steep spruce-plank roofs, with t.",
+     "size": [
+      12,
+      9,
+      14
+     ],
+     "entrance": {
+      "side": "east",
+      "alignment": "center"
+     },
+     "zone": "church-close",
+     "priority": 49,
+     "labels": [
+      "house",
+      "courtyard"
+     ]
+    },
+    {
+     "key": "west-yard-house",
+     "prompt": "Build an L-shaped house of stone bricks and cobblestone with oak and spruce framing and steep spruce-plank roofs, with a.",
+     "size": [
+      14,
+      8,
+      12
+     ],
+     "entrance": {
+      "side": "north",
+      "alignment": "center"
+     },
+     "zone": "west-lanes",
+     "priority": 47,
+     "labels": [
+      "house",
+      "courtyard"
+     ]
+    },
+    {
+     "key": "upper-yard-house",
+     "prompt": "Build an L-shaped house of stone bricks over cobblestone with oak and spruce framing and steep spruce-plank roofs, with .",
+     "size": [
+      12,
+      9,
+      14
+     ],
+     "entrance": {
+      "side": "west",
+      "alignment": "center"
+     },
+     "zone": "upper-lanes",
+     "priority": 45,
+     "labels": [
+      "house",
+      "courtyard"
+     ]
+    },
+    {
+     "key": "dormer-house",
+     "prompt": "Build a tall narrow house of stone bricks on cobblestone footings with oak and spruce framing and a steep spruce-plank r.",
+     "size": [
+      8,
+      9,
+      10
+     ],
+     "zone": "upper-lanes",
+     "priority": 15,
+     "labels": [
+      "house"
+     ]
+    },
+    {
+     "key": "bay-window-house",
+     "prompt": "Build a stone-brick house with cobblestone footings, oak and spruce framing, and a steep spruce-plank roof, with a shall.",
+     "size": [
+      10,
+      9,
+      9
+     ],
+     "zone": "west-lanes",
+     "priority": 14,
+     "labels": [
+      "house"
+     ]
+    },
+    {
+     "key": "deep-eaves-house",
+     "prompt": "Build a low stone-brick cottage on a cobblestone footing with oak and spruce framing and a steep spruce-plank roof with .",
+     "size": [
+      9,
+      7,
+      8
+     ],
+     "zone": "west-lanes",
+     "priority": 13,
+     "labels": [
+      "house"
+     ]
+    },
+    {
+     "key": "twin-gable-house",
+     "prompt": "Build a broad family house of stone bricks and cobblestone with oak and spruce framing and two adjoining steep spruce-pl.",
+     "size": [
+      11,
+      9,
+      9
+     ],
+     "zone": "north-lanes",
+     "priority": 17,
+     "labels": [
+      "house"
+     ]
+    },
+    {
+     "key": "corner-hearth-house",
+     "prompt": "Build a narrow stone-brick home on cobblestone footings with oak and spruce framing and a steep spruce-plank roof beside.",
+     "size": [
+      8,
+      8,
+      10
+     ],
+     "zone": "upper-lanes",
+     "priority": 12,
+     "labels": [
+      "house"
+     ]
+    },
+    {
+     "key": "shutter-house",
+     "prompt": "Build a stone-brick cottage on a cobblestone footing with oak and spruce framing and a steep spruce-plank roof, giving i.",
+     "size": [
+      9,
+      7,
+      8
+     ],
+     "zone": "north-lanes",
+     "priority": 11,
+     "labels": [
+      "house"
+     ]
+    },
+    {
+     "key": "loft-house",
+     "prompt": "Build a tall slim home of stone bricks and cobblestone with oak and spruce framing and a steep spruce-plank roof, with a.",
+     "size": [
+      8,
+      9,
+      10
+     ],
+     "zone": "north-lanes",
+     "priority": 10,
+     "labels": [
+      "house"
+     ]
+    }
+   ],
+   "roads": {
+    "surface": "minecraft:cobblestone",
+    "width": 3,
+    "lamp": "minecraft:lantern",
+    "lamp_spacing": 12,
+    "slope_mode": "auto",
+    "slab": "minecraft:cobblestone_slab",
+    "stairs": "minecraft:cobblestone_stairs"
+   }
+  }
+ }
+}

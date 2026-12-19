@@ -1,0 +1,47 @@
+# node
+node_modules/
+dist/
+logs/
+
+# the guide's website (guide/, VitePress): its build is dist/ above, this is its cache
+guide/.vitepress/cache/
+
+# secrets / local config
+.env
+*.env
+# pub1: a copy of .env (.env.local, .env.bak, ...) holds the same keys; the examples stay
+.env.*
+!.env.example
+.secrets/
+secrets/
+# pub1: a coding tool's local files (its settings, its worktrees)
+.claude/
+
+# eval harness output and local test server world
+runs/
+server-data/
+# worlds of pool servers 2 and up (npm run servers:up)
+server-data-*/
+
+# ide and the operating system's own files
+.DS_Store
+.idea
+*.iml
+*.ipr
+*.iws
+out
+
+# a Gradle build's leftovers; build anchored, so src/build/ (the building seam, w1) stays tracked
+.gradle
+/build
+run
+run-data
+
+# persistent agent memory (BRAIN_MEMORY_DIR); anchored, so src/brain/memory/ stays tracked
+/memory/
+
+# the schematics an agent can build by name (src/build/library.ts, BUILD_STRUCTURES_DIR); local
+/structures/
+
+# llm4: the own LLM providers (llm-providers.example.json shows the fields; the file holds no key)
+/llm-providers.json

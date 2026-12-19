@@ -1,0 +1,16 @@
+/* The trademark line under every page (theme/index.ts). */
+.trademark-line {
+  margin-top: 48px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-text-3);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+/* Wide tables (the reference pages) scroll inside their own box on a narrow screen. */
+.vp-doc table {
+  display: block;
+  overflow-x: auto;
+}

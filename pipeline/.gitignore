@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+.idea/workspace.xml
+.vs/
+data/
+dist/
+
+
+# The planner UI is built from ui/ by Vite; its output is not source.
+node_modules/
+src/settlement_planner/service/static/

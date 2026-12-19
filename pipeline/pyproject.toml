@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "build-pipeline"
+version = "0.1.0"
+description = "Voxelborne's build pipeline: a local-first asynchronous inference API and a settlement planner"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "aiosqlite>=0.21,<1",
+    "fastapi>=0.116,<1",
+    "httpx>=0.28,<1",
+    "numpy>=1.26,<3",
+    "pydantic-settings>=2.10,<3",
+    "python-multipart>=0.0.20,<1",
+    "uvicorn[standard]>=0.35,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4,<9",
+    "pytest-asyncio>=1.1,<2",
+]
+
+[project.scripts]
+building-inference = "building_inference.main:run"
+# Separate process, separate lifetime: the planner is a client of /v1 exactly
+# like the agent is, and is meant to be startable and restartable on its own.
+settlement-planner = "settlement_planner.service.app:run"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/building_inference", "src/settlement_planner"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+asyncio_mode = "auto"
+testpaths = ["tests"]
+

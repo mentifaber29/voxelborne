@@ -1,0 +1,318 @@
+openapi: 3.1.0
+info:
+  title: Building Inference API
+  version: "1.0"
+  description: >-
+    Every route answers only under the service's own names (127.0.0.1, localhost, the address a
+    connection came in on, the names of PIPELINE_ALLOWED_HOSTS) and to no web page of another
+    site in a browser: otherwise 421 with code wrong_host, or 403 with code from_a_web_page,
+    both as a Problem and before authentication. Clients that are programs send no Origin and no
+    Sec-Fetch-Site and are not affected.
+servers:
+  - url: http://127.0.0.1:8766
+paths:
+  /v1/health:
+    get:
+      operationId: health
+      responses:
+        "200": {description: Service is alive}
+  /v1/capabilities:
+    get:
+      operationId: capabilities
+      responses:
+        "200":
+          description: Supported protocol and limits
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Capabilities"}
+  /v1/generations:
+    post:
+      operationId: createGeneration
+      security: [{bearerAuth: []}]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: {type: string, maxLength: 128}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [request, context]
+              properties:
+                request:
+                  type: string
+                  contentMediaType: application/json
+                  description: >-
+                    GenerationManifest JSON. The required `client` object has
+                    `mod_version` (the client's name: the agent sends `agent`,
+                    the planner `planner`) and `minecraft_version`.
+                    `target.keep_regions` (optional,
+                    additive) lists axis-aligned boxes relative to the target
+                    minimum corner (`{offset: [x,y,z], size: [x,y,z]}`) that
+                    must stay bit-identical to the uploaded context; the
+                    backend only uses them as read-only context. Capability
+                    `features.keep_regions` announces support,
+                    `limits.max_keep_regions` the per-request maximum.
+                    `generation.temperature` remains accepted for v1 wire
+                    compatibility but the deterministic backend ignores it and
+                    reports `features.temperature=false`. Production requires
+                    `generation.draft=true`; `target.draft_region` names the
+                    inner LLM draft box relative to the outer
+                    target/apply box. The transition between them is composed
+                    deterministically while keep regions remain immutable. Its
+                    optional integer `grade_y` names the local Y of the solid
+                    main-floor/entrance layer (capability
+                    `features.draft_grade`); unspecified keeps the legacy
+                    y=0 convention. Its optional `entrance` object fixes one
+                    boundary opening as `{side: north|east|south|west,
+                    offset: integer}`; it requires `grade_y` and capability
+                    `features.draft_entrance`. The
+                    additive `generation.seam_mode=none` selects the required
+                    deterministic result path and requires capability
+                    `features.draft_only`. The additive, optional
+                    `generation.materials` (`any`, the default, or `survival`)
+                    names which blocks the draft may be made of: `survival`
+                    leaves out blocks a survival player cannot come by in the
+                    ordinary course of building (unobtainable, silk touch
+                    only, or priced at a boss or a monument). A draft naming
+                    one is rejected and repaired, never substituted (but for a
+                    sea lantern or an end rod, set as a lantern or glowstone);
+                    one that keeps it fails the job with `draft_invalid`.
+                    Requires capability `features.draft_materials`.
+                context: {type: string, contentMediaType: application/x-sponge-schematic, contentEncoding: binary}
+      responses:
+        "202":
+          description: Job accepted or idempotently replayed
+          headers:
+            Location: {schema: {type: string}}
+            Retry-After: {schema: {type: integer}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "413": {$ref: "#/components/responses/Problem"}
+        "422": {$ref: "#/components/responses/Problem"}
+        "429": {$ref: "#/components/responses/Problem"}
+  /v1/generations/{job_id}:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      operationId: getGeneration
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: Canonical job state
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "404": {$ref: "#/components/responses/Problem"}
+    delete:
+      operationId: cancelGeneration
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: Current state after idempotent cancellation
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+  /v1/generations/{job_id}/events:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+      - in: header
+        name: Last-Event-ID
+        schema: {type: integer, minimum: 0}
+    get:
+      operationId: generationEvents
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: Replayable status/progress/result_ready/error events
+          content:
+            text/event-stream:
+              schema: {type: string}
+  /v1/generations/{job_id}/result:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      operationId: generationResult
+      security: [{bearerAuth: []}]
+      responses:
+        "200":
+          description: Generated target-only Sponge v2 schematic
+          content:
+            application/x-sponge-schematic:
+              schema: {type: string, contentEncoding: binary}
+        "409": {$ref: "#/components/responses/Problem"}
+        "410": {$ref: "#/components/responses/Problem"}
+  /v1/generations/{job_id}/draft:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      operationId: generationDraft
+      security: [{bearerAuth: []}]
+      description: >-
+        Optional compatibility artifact. Returns a secondary draft schematic
+        with exactly the target dimensions. Only available when the
+        job document carries a `draft` object (capability
+        `features.draft_artifact`); otherwise the response is
+        `404 draft_not_available`. The draft shares the result's retention and
+        expires with it.
+      responses:
+        "200":
+          description: Raw LLM draft as a target-sized Sponge v2 schematic
+          content:
+            application/x-sponge-schematic:
+              schema: {type: string, contentEncoding: binary}
+        "404": {$ref: "#/components/responses/Problem"}
+        "409": {$ref: "#/components/responses/Problem"}
+        "410": {$ref: "#/components/responses/Problem"}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer}
+  parameters:
+    JobId:
+      in: path
+      name: job_id
+      required: true
+      schema: {type: string}
+  responses:
+    Problem:
+      description: Stable machine-readable error
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+  schemas:
+    Capabilities:
+      type: object
+      required: [protocol_version, schematic_formats, palette, limits, features]
+      properties:
+        protocol_version: {const: "1.0"}
+        schematic_formats: {type: array, items: {type: string}}
+        palette: {type: object}
+        limits:
+          type: object
+          description: >-
+            Additive, informational limits. `generation_alignment` is 1 for
+            deterministic rasterization and does not constrain offsets.
+          properties:
+            min_temperature: {type: number, minimum: 0, const: 0}
+            max_temperature: {type: number, maximum: 2, const: 2}
+        features:
+          type: object
+          description: Additive backend feature negotiation flags.
+          properties:
+            sse: {type: boolean}
+            cancellation: {type: boolean}
+            progress: {type: boolean}
+            seed: {type: boolean}
+            temperature: { type: boolean, const: false }
+            draft_only: { type: boolean }
+            keep_regions: {type: boolean}
+            request_draft:
+              type: boolean
+              const: true
+              description: Production requires generation.draft and target.draft_region.
+            draft_grade:
+              type: boolean
+              description: >-
+                True when target.draft_region.grade_y is accepted as the local
+                solid main-floor/entrance layer for sparse below-grade drafts.
+            draft_entrance:
+              type: boolean
+              description: >-
+                True when target.draft_region.entrance fixes an exact main
+                opening which the draft compositor preserves deterministically.
+            draft_materials:
+              type: boolean
+              description: >-
+                True when generation.materials is honoured: told to the
+                drafter and enforced on its palette.
+            llm_draft:
+              type: boolean
+              description: >-
+                True when the LLM provider required by generation.draft=true is configured.
+            draft_artifact:
+              type: boolean
+              description: >-
+                True when an injected compatibility backend exposes a secondary draft
+                under /v1/generations/{job_id}/draft, as a schematic with the
+                target dimensions. The production backend reports false.
+            usage_reporting:
+              type: boolean
+              description: >-
+                True when a job that spent provider tokens reports them in its
+                `usage` object. Not a promise that every job carries one -- a
+                job that spent nothing has none -- but a promise that spending is
+                reported, which is what a client needs before it can enforce a
+                budget rather than read the bill afterwards.
+    Job:
+      type: object
+      required: [job_id, request_id, status, created_at, updated_at, links]
+      properties:
+        job_id: {type: string}
+        request_id: {type: string, format: uuid}
+        status: {enum: [queued, running, succeeded, failed, cancelled, expired]}
+        phase: {type: [string, "null"]}
+        progress: {type: [number, "null"], minimum: 0, maximum: 1}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        links: {type: object}
+        result: {type: object}
+        draft:
+          type: object
+          description: >-
+            Present only when the backend exposed the raw LLM draft for this
+            job. Same shape as `result` (href/content_type/bytes/sha256) and the
+            same dimensions as the result, so a client can offer a switch
+            between the two. Additive and optional: clients that ignore it are
+            unaffected.
+        usage:
+          type: object
+          description: >-
+            What this job consumed from a paid provider stage. Present only when
+            such a stage actually ran, so absence means "spent nothing", not
+            "unknown". Survives
+            result expiry: the schematic is disposable, what it cost is the
+            accounting record. Additive and optional; capability
+            `features.usage_reporting`.
+          properties:
+            model: {type: string}
+            input_tokens:
+              type: integer
+              description: >-
+                Prompt tokens billed at the uncached rate -- the UNCACHED
+                remainder, not the whole prompt. `prompt_tokens` is the whole
+                prompt again.
+            output_tokens: {type: integer}
+            total_tokens: {type: integer}
+            cache_read_tokens:
+              type: integer
+              description: >-
+                Prompt tokens served from the provider's prompt cache, billed
+                at roughly a tenth of the input rate. Additive and optional.
+            cache_write_tokens:
+              type: integer
+              description: >-
+                Prompt tokens written into that cache, billed at a premium.
+                Additive and optional.
+            prompt_tokens:
+              type: integer
+              description: input_tokens + cache_read_tokens + cache_write_tokens.
+            cache_hit_rate:
+              type: number
+              description: cache_read_tokens / prompt_tokens, 0.0 when the prompt was empty.
+        error: {type: object}
+    Problem:
+      type: object
+      required: [type, title, status, code, detail, retryable, trace_id]
+      properties:
+        type: {type: string, format: uri}
+        title: {type: string}
+        status: {type: integer}
+        code: {type: string}
+        detail: {type: string}
+        retryable: {type: boolean}
+        trace_id: {type: string}

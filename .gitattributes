@@ -1,0 +1,7 @@
+# pub11: every text file is checked out with LF line ends, on Windows too. Tests compare files with what the code
+# writes, and a checkout with CRLF line ends fails some of them. What git takes for binary is left as it is.
+* text=auto eol=lf
+
+# stats1: a snapshot made by `git archive` (tools/coordinator/README.md) gets its commit written into this file,
+# so a run from it knows the code it came from (src/stats/version.ts).
+src/stats/archived-version.txt export-subst

@@ -1,0 +1,7070 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Settlement Planner",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/events": {
+   "get": {
+    "summary": "Events",
+    "operationId": "events_api_events_get",
+    "parameters": [
+     {
+      "name": "last_event_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Last Event Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/settlements": {
+   "get": {
+    "summary": "List Settlements",
+    "operationId": "list_settlements_api_settlements_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettlementsResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create Settlement",
+    "operationId": "create_settlement_api_settlements_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateSettlement"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettlementCreatedResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/settlements/{settlement_id}": {
+   "get": {
+    "summary": "Read Settlement",
+    "operationId": "read_settlement_api_settlements__settlement_id__get",
+    "parameters": [
+     {
+      "name": "settlement_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Settlement Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettlementResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete Settlement",
+    "description": "Drop a settlement and every revision, plot and build under it.\n\nRefused while its buildings still stand. Deleting takes the build rows\nwith it, and a build row is what points at the snapshot the world is\nrestored from, so this is the one operation that can leave a building\nstanding with no way back -- undo the settlement first.\n\n``force`` is for the case the guard cannot help with: a world that is\ngone, or one that was rolled back outside the planner. Those buildings\ncannot be undone from here either way, and without an escape hatch the\nsettlement row would be undeletable forever.",
+    "operationId": "delete_settlement_api_settlements__settlement_id__delete",
+    "parameters": [
+     {
+      "name": "settlement_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Settlement Id"
+      }
+     },
+     {
+      "name": "force",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Force"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/settlements/{settlement_id}/terrain": {
+   "get": {
+    "summary": "Read Terrain",
+    "operationId": "read_terrain_api_settlements__settlement_id__terrain_get",
+    "parameters": [
+     {
+      "name": "settlement_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Settlement Id"
+      }
+     },
+     {
+      "name": "step",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 64,
+       "minimum": 1,
+       "default": 1,
+       "title": "Step"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TerrainResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/settlements/{settlement_id}/resurvey": {
+   "post": {
+    "summary": "Resurvey",
+    "description": "Re-read the ground, keeping the plans that stand on it.\n\nWorth having because a survey degrades gracefully rather than failing:\nan unloaded region comes back as unknown, and flying through it once\nturns a quarter of the map from unbuildable into buildable.",
+    "operationId": "resurvey_api_settlements__settlement_id__resurvey_post",
+    "parameters": [
+     {
+      "name": "settlement_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Settlement Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResurveyResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/settlements/{settlement_id}/history": {
+   "get": {
+    "summary": "Settlement History",
+    "description": "Everything that has been built here, across every revision.\n\nPlan-scoped lists answer \"what is this revision doing\"; this answers\n\"what is in the ground\", which is the question an undo is asked from.",
+    "operationId": "settlement_history_api_settlements__settlement_id__history_get",
+    "parameters": [
+     {
+      "name": "settlement_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Settlement Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HistoryResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/settlements/{settlement_id}/plans": {
+   "get": {
+    "summary": "List Plans",
+    "operationId": "list_plans_api_settlements__settlement_id__plans_get",
+    "parameters": [
+     {
+      "name": "settlement_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Settlement Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlansResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create Plan",
+    "description": "Cut a new draft revision.\n\nCopying from a released plan is how revision works: the plots that were\nalready built come along with their status, so they are immovable and\nkeep their place, while everything else is open for editing again.",
+    "operationId": "create_plan_api_settlements__settlement_id__plans_post",
+    "parameters": [
+     {
+      "name": "settlement_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Settlement Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreatePlan"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}": {
+   "get": {
+    "summary": "Read Plan",
+    "operationId": "read_plan_api_plans__plan_id__get",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "summary": "Patch Plan",
+    "description": "Change a plan's settings.\n\nThe draft rule protects *geometry*, not everything. `blend_margin` is\nthe cap used to decide every plot's apply box, so it is frozen on\nrelease like the plot coordinates are. A note and a token budget are\nneither -- and the budget in particular is exactly the thing someone\nwants to change while a plan is running, because that is when they find\nout what it costs. Freezing it would mean the only way to raise a\nceiling was to cut a revision, which would abandon the queue it was\nblocking.",
+    "operationId": "patch_plan_api_plans__plan_id__patch",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchPlan"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete Plan",
+    "description": "Throw a revision away entirely.\n\nFor the plan that was composed wrong, or the revision cut by accident:\nsuperseding it leaves it in the list forever, and the list is how\nsomeone finds the plan they actually work in.\n\nA later revision that inherited a building from this one keeps working:\nit finds the snapshot through the ancestor plot row, and that row still\ncarries the ``applied`` status this refuses to delete over. Plans that\nnamed this one as their parent keep saying so -- that a revision came\nfrom something no longer here is history, not a broken link.",
+    "operationId": "delete_plan_api_plans__plan_id__delete",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/reopen": {
+   "post": {
+    "summary": "Reopen Plan",
+    "description": "Unfreeze a released plan so its geometry can be edited again.\n\nWhat a release protects is the promise that a result generated for one\napply box is placed into that same box. While nothing has been\ngenerated and nothing stands there is no such promise yet, and refusing\nto edit would mean the only way to move a building you have just\nchanged your mind about is to cut a revision -- which abandons the\nqueue and renumbers the plan for a change that costs nothing.\n\nQueued plots go back to being proposals, exactly as cancelling one\ndoes. Everything else -- a plot that already stands, a build in flight\n-- is a reason to revise instead, and is named rather than overridden.",
+    "operationId": "reopen_plan_api_plans__plan_id__reopen_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReopenResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/solve": {
+   "post": {
+    "summary": "Solve",
+    "operationId": "solve_api_plans__plan_id__solve_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/compose": {
+   "post": {
+    "summary": "Compose",
+    "description": "Plan a whole settlement from one prompt.\n\nThe abstract half of \"the LLM plans abstractly, deterministic code\nplaces\": one model call produces a settlement program -- zones,\nbuildings, relations, a road style -- and\n:func:`~settlement_planner.zoning.resolve_program` turns it into\ncoordinates against the real heightmap. The model never sees a\ncoordinate and the program has no field to put one in.\n\nBuildings that already exist in the world are never re-planned. They\nreserve their ground before the solver runs and their keys go to the\nmodel as fixed points, so composing again extends a settlement rather\nthan proposing a second one on top of it.",
+    "operationId": "compose_api_plans__plan_id__compose_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ComposePlan"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ComposeResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/release": {
+   "post": {
+    "summary": "Release",
+    "description": "Freeze the geometry and queue the work.\n\nRefuses while anything is unplaced. A plan that cannot say where a\nbuilding goes has no business starting to generate one, and finding\nthat out per-plot halfway through a settlement run is worse than\nfinding it out now.",
+    "operationId": "release_api_plans__plan_id__release_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/compositions": {
+   "get": {
+    "summary": "Plan Compositions",
+    "description": "What the abstract stage was asked, and what it answered.\n\nThe plots carry the *outcome* -- a size, a prompt, a position. What they\ncannot carry is the reasoning: that the harbour is a district for\nworking boats, that the tannery is downwind on purpose, that the whole\nvillage is spruce and thatch because one sentence said so. That lives in\nthe stored program, and a settlement that came out strange is exactly\nwhen someone wants to read it.\n\nThe blob is decoded here rather than served raw so a missing one is a\n`program: null` with the row intact, instead of a 500 for a panel.",
+    "operationId": "plan_compositions_api_plans__plan_id__compositions_get",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompositionsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/undo": {
+   "post": {
+    "summary": "Undo Plan",
+    "description": "Take the whole settlement back, newest building first.\n\nReverse chronological order needs no overlap analysis to be safe:\nwhatever a build covered up, it covered something that was already\nthere, so unwinding in reverse restores exactly the state before the\nfirst of them.\n\nStops at the first refusal rather than pressing on. A half-unwound\nsettlement where the failure is in the middle is confusing; a\nhalf-unwound one that stopped at a named building is a situation\nsomeone can act on.",
+    "operationId": "undo_plan_api_plans__plan_id__undo_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UndoPlanResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots": {
+   "post": {
+    "summary": "Add Plot",
+    "description": "Insert a building by hand and have it placed.\n\nOnly the new plot is solved: adding a shed must not rearrange the town.",
+    "operationId": "add_plot_api_plans__plan_id__plots_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlotInput"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlotResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots/{key}": {
+   "patch": {
+    "summary": "Patch Plot",
+    "description": "Change what a building is, and only re-place it if that changed.\n\nRewriting a prompt is the commonest edit there is and it must not move\nanything -- so the geometry-affecting fields are named explicitly rather\nthan re-solving on every patch.",
+    "operationId": "patch_plot_api_plans__plan_id__plots__key__patch",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PatchPlot"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlotSavedResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete Plot",
+    "operationId": "delete_plot_api_plans__plan_id__plots__key__delete",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots/{key}/move": {
+   "post": {
+    "summary": "Move",
+    "operationId": "move_api_plans__plan_id__plots__key__move_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MovePlot"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlotResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots/{key}/move/check": {
+   "post": {
+    "summary": "Check Move",
+    "description": "Validate a drag location without mutating or pinning the plot.",
+    "operationId": "check_move_api_plans__plan_id__plots__key__move_check_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MovePlot"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MoveCheckResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots/{key}/resolve": {
+   "post": {
+    "summary": "Resolve Plot",
+    "description": "Hand one plot back to the solver, dropping any pin on it.",
+    "operationId": "resolve_plot_api_plans__plan_id__plots__key__resolve_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlotResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots/{key}/cancel": {
+   "post": {
+    "summary": "Cancel Plot",
+    "description": "Take a plot out of the queue, or stop the build that is running it.",
+    "operationId": "cancel_plot_api_plans__plan_id__plots__key__cancel_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CancelPlotResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots/{key}/retry": {
+   "post": {
+    "summary": "Retry Plot",
+    "description": "Queue a failed or reverted plot again.\n\nFailure is never terminal here -- the point of a settlement planner is\nbeing able to rebuild the one that broke without touching the ninety\nthat worked.",
+    "operationId": "retry_plot_api_plans__plan_id__plots__key__retry_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RetryPlotResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots/{key}/undo": {
+   "post": {
+    "summary": "Undo Plot",
+    "description": "Undo one structure without requiring reverse build order.\n\nWorks after a restart of both this process and the game server: the\npre-placement snapshot and placed result are blobs here. The\norchestrator compares both with a fresh exact capture and restores only\ncells that still equal this build, preserving newer overlapping work.",
+    "operationId": "undo_plot_api_plans__plan_id__plots__key__undo_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UndoPlotResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/plots/{key}/redo": {
+   "post": {
+    "summary": "Redo Plot",
+    "description": "Restore an undone build again, for free.\n\nBuildings and roads both replay only the block transition owned by the\nstored build. A fresh exact capture preserves every cell changed since\nthat build was undone. No model runs, so nothing is spent.",
+    "operationId": "redo_plot_api_plans__plan_id__plots__key__redo_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RedoPlotResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/roads": {
+   "post": {
+    "summary": "Lay Roads",
+    "description": "Route the road network over the terrain and write it as plots.\n\nThe road graph is a spanning tree over the buildings; this turns each\nof its edges into a path that goes *around* the footprints and pays for\nclimb rather than distance, then cuts each path into plot-sized pieces.\nNothing is generated and nothing is spent -- a road is geometry, and the\nonly thing an LLM ever said about one is what it is made of.\n\nRoad plots are appended after the buildings, which is also the order\nthe worker claims them in: a road laid before the buildings beside it\nwould be half buried by their apply boxes.\n\nRe-runnable while the plan is a draft. Roads that already exist in the\nworld, or are being built right now, keep their ground and their cells\nrather than being re-routed underneath themselves. An explicitly\nundone road no longer exists in the world and is recalculated.",
+    "operationId": "lay_roads_api_plans__plan_id__roads_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LayRoadsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/roads/draw": {
+   "post": {
+    "summary": "Draw Road",
+    "description": "Add one road along the points somebody drew, outside the road network.\n\nKept apart from `POST /roads`, which re-derives the whole network from\nthe buildings: a road somebody drew is a decision, and a later automatic\npass has no business deleting it because the spanning tree did not ask\nfor it. It is pinned like every other road plot and survives on the same\nterms as one that already stands.",
+    "operationId": "draw_road_api_plans__plan_id__roads_draw_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DrawRoad"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DrawRoadResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/roads/draw/check": {
+   "post": {
+    "summary": "Check Draw Road",
+    "description": "Whether a road could run along those points, without adding one.",
+    "operationId": "check_draw_road_api_plans__plan_id__roads_draw_check_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DrawRoad"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DrawCheckResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/wall": {
+   "post": {
+    "summary": "Lay Wall",
+    "description": "Lay the settlement's wall as plots of this plan: a street from each gate, then its towers and stretches.\n\nWith no body, the wall the settlement was asked for with. With a material\nand a height, the settlement is given that wall first, or its wall is\nchanged: one that had none kept no border free when its buildings were\nplaced, so a building in the wall's line is refused by name, and the plan\nis composed again on the ground as it now is.\n\nFree, as roads are: the line follows from the ground, and nothing is asked\nof a model. Re-runnable while the plan is a draft and none of the wall is\nbuilt; what an earlier call laid is laid anew. After the roads, which the\ngates' streets join; a road pass afterwards takes the planned pieces with\nit, and the release lays what is missing then.",
+    "operationId": "lay_wall_api_plans__plan_id__wall_post",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/LayWall"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LayWallResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plans/{plan_id}/builds": {
+   "get": {
+    "summary": "Plan Builds",
+    "operationId": "plan_builds_api_plans__plan_id__builds_get",
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuildsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/builds/{build_id}/geometry": {
+   "get": {
+    "summary": "Build Geometry Payload",
+    "description": "The 3D viewer's payload for one built plot.\n\nColours rather than textures: the viewer already has that path (its\ndiff geometries use it), so the planner needs no Minecraft asset\nextraction and the viewer code is reused unchanged.\n\n``scope=building`` (the default) draws the building with the seam round it\nand a little ground under it; ``scope=site`` everything the placement\nstored: the graded ring, the halo it cleared, the height above. A road has\nno narrower view and is drawn whole either way.",
+    "operationId": "build_geometry_payload_api_builds__build_id__geometry_get",
+    "parameters": [
+     {
+      "name": "build_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Build Id"
+      }
+     },
+     {
+      "name": "scope",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "building",
+        "site"
+       ],
+       "type": "string",
+       "default": "building",
+       "title": "Scope"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GeometryResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/plots/{plot_id}/builds": {
+   "get": {
+    "summary": "Plot Builds",
+    "operationId": "plot_builds_api_plots__plot_id__builds_get",
+    "parameters": [
+     {
+      "name": "plot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Plot Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuildsResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/world/arming": {
+   "get": {
+    "summary": "World Arming",
+    "description": "Whether the world API would accept a placement right now.\n\nThe UI needs this to explain a stalled plan: \"waiting for the world API to be armed\"\nis a very different message from \"the generator is down\", and the\norchestrator cannot tell the user anything the UI has not asked for.",
+    "operationId": "world_arming_api_world_arming_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArmingResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/packages": {
+   "get": {
+    "summary": "List Packages",
+    "description": "Packages oldest first, which is the order the planner made them in.",
+    "operationId": "list_packages_api_packages_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated statuses (open, claimed, built, failed, cancelled); all when absent.",
+       "title": "Status"
+      },
+      "description": "Comma-separated statuses (open, claimed, built, failed, cancelled); all when absent."
+     },
+     {
+      "name": "planId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Planid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackagesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/packages/{package_id}": {
+   "get": {
+    "summary": "Get Package",
+    "operationId": "get_package_api_packages__package_id__get",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/packages/{package_id}/schematic": {
+   "get": {
+    "summary": "Package Schematic",
+    "description": "The target state of every cell of the package's box, as a Sponge schematic.",
+    "operationId": "package_schematic_api_packages__package_id__schematic_get",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The target schematic (Sponge v2, gzipped NBT).",
+      "content": {
+       "application/octet-stream": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/packages/{package_id}/claim": {
+   "post": {
+    "summary": "Claim Package",
+    "description": "Take an open package. The same agent's own claim again is no conflict.",
+    "operationId": "claim_package_api_packages__package_id__claim_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClaimPackage"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/packages/{package_id}/report": {
+   "post": {
+    "summary": "Report Package",
+    "description": "Progress, or the end: built, stopped (handed back) or failed.\n\nA package cancelled meanwhile answers 409 with the reason, which is how the\nagent building it learns to stop.",
+    "operationId": "report_package_api_packages__package_id__report_post",
+    "parameters": [
+     {
+      "name": "package_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Package Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReportPackage"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PackageResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/towns": {
+   "get": {
+    "summary": "List Towns",
+    "operationId": "list_towns_api_towns_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TownsResponse"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create Town",
+    "description": "Plan a town's districts from one description and lay them out.\n\nAnswers at once with the town still ``planning`` (the model call takes its\ntime); read it again until it is ``planned`` or ``failed``. ``wait`` answers\nonly then.",
+    "operationId": "create_town_api_towns_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateTown"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TownResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/towns/{town_id}": {
+   "get": {
+    "summary": "Read Town",
+    "description": "The town as it stands. ``manager``: the site manager that asks, which is its sign of life.",
+    "operationId": "read_town_api_towns__town_id__get",
+    "parameters": [
+     {
+      "name": "town_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Town Id"
+      }
+     },
+     {
+      "name": "manager",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 64,
+       "default": "",
+       "title": "Manager"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TownResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete Town",
+    "description": "Forget a town. Its districts that were released stay, as the settlements they are.",
+    "operationId": "delete_town_api_towns__town_id__delete",
+    "parameters": [
+     {
+      "name": "town_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Town Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/towns/{town_id}/districts/claim": {
+   "post": {
+    "summary": "Claim District",
+    "description": "The district a site manager works on: the one it holds, else the next nobody does.",
+    "operationId": "claim_district_api_towns__town_id__districts_claim_post",
+    "parameters": [
+     {
+      "name": "town_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Town Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClaimDistrict"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DistrictClaimResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/towns/{town_id}/districts/{key}/plan": {
+   "post": {
+    "summary": "Plan District",
+    "description": "Plan a district where its manager stands: survey, one composition, roads, gates, release.\n\nAnswers at once with the district ``planning: running``; read the town\nagain until that is over. A district that is planned already is answered\nas it stands (a manager back after a restart).",
+    "operationId": "plan_district_api_towns__town_id__districts__key__plan_post",
+    "parameters": [
+     {
+      "name": "town_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Town Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanDistrict"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TownResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/towns/{town_id}/districts/{key}/store": {
+   "post": {
+    "summary": "Set Store",
+    "description": "Say where a district's store stands: the chests with tools and food for its team (ct32).\n\nWhoever sets a store up says so here (a run's helper that fills chests by\ncommand; a site manager that built one), and the district's manager and\nits builders are told their own. The castle town of 2026-12-01: each\ndistrict had a store, known to nobody but the helper's log, and every\nmanager sent its builders to the castle's.",
+    "operationId": "set_store_api_towns__town_id__districts__key__store_post",
+    "parameters": [
+     {
+      "name": "town_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Town Id"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DistrictStore"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TownResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/towns/{town_id}/wall": {
+   "post": {
+    "summary": "Give Wall",
+    "description": "Lay the town's wall, or give a town that has none a wall of ``material`` and ``height`` (ct19).\n\nA wall the town call decided is laid by itself when the last district is\nplanned: its line round all districts, and each district's towers and\nstretches as plots of that district's plan. This asks for it by hand: for\na wall that could not be laid then, or for a town planned without one.\nWhile a district is not planned the wall waits (``wall.waitsFor``).",
+    "operationId": "give_wall_api_towns__town_id__wall_post",
+    "parameters": [
+     {
+      "name": "town_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Town Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GiveWall"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TownResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/towns/{town_id}/messages": {
+   "post": {
+    "summary": "Send Message",
+    "description": "A site manager's message to another by name, or to all. Kept until it is read.",
+    "operationId": "send_message_api_towns__town_id__messages_post",
+    "parameters": [
+     {
+      "name": "town_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Town Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TownMessage"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TownMessageSentResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "Read Messages",
+    "description": "The messages after number ``after``; with ``to``, those for that manager (and for all), not its own.\n\nWithout ``after`` a manager gets what it has not said it read: a process\nstarted again knows no number, the town does. Passing ``after`` says \"I\nhave read up to here\".",
+    "operationId": "read_messages_api_towns__town_id__messages_get",
+    "parameters": [
+     {
+      "name": "town_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Town Id"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 64,
+       "default": "",
+       "title": "To"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "After"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TownMessagesResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/world-relay/{channel}/next": {
+   "get": {
+    "summary": "Next Question",
+    "description": "The planner's next question about this channel's ground, for an agent that stands there.\n\nWaits up to ``wait`` seconds for one. The question is a request to the\nagent's own world API (method, path, payload); its answer goes to\n``POST /world-relay/answers/{id}``.",
+    "operationId": "next_question_api_world_relay__channel__next_get",
+    "parameters": [
+     {
+      "name": "channel",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Channel"
+      }
+     },
+     {
+      "name": "agent",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 64,
+       "default": "",
+       "title": "Agent"
+      }
+     },
+     {
+      "name": "wait",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 50,
+       "minimum": 0,
+       "default": 20.0,
+       "title": "Wait"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RelayNextResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/world-relay/answers/{question_id}": {
+   "post": {
+    "summary": "Answer Question",
+    "operationId": "answer_question_api_world_relay_answers__question_id__post",
+    "parameters": [
+     {
+      "name": "question_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Question Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RelayAnswer"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RelayAnswerResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ArmingResponse": {
+    "properties": {
+     "placementEnabled": {
+      "type": "boolean",
+      "title": "Placementenabled"
+     },
+     "armed": {
+      "type": "boolean",
+      "title": "Armed"
+     },
+     "secondsRemaining": {
+      "type": "integer",
+      "title": "Secondsremaining"
+     },
+     "maxArmSeconds": {
+      "type": "integer",
+      "title": "Maxarmseconds"
+     },
+     "blockedReason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blockedreason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "placementEnabled",
+     "armed",
+     "secondsRemaining",
+     "maxArmSeconds",
+     "blockedReason"
+    ],
+    "title": "ArmingResponse",
+    "description": "`blocked_reason` is null exactly when placement would go through."
+   },
+   "BriefTokensOut": {
+    "properties": {
+     "input": {
+      "type": "integer",
+      "title": "Input"
+     },
+     "output": {
+      "type": "integer",
+      "title": "Output"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "input",
+     "output",
+     "total"
+    ],
+    "title": "BriefTokensOut",
+    "description": "What one composition call cost. Narrower than `TokensOut` on purpose:\nthe composer reports the three counts it has and no cache split."
+   },
+   "BuildOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "plotKey": {
+      "type": "string",
+      "title": "Plotkey"
+     },
+     "plotId": {
+      "type": "string",
+      "title": "Plotid"
+     },
+     "planId": {
+      "type": "string",
+      "title": "Planid"
+     },
+     "stage": {
+      "type": "string",
+      "enum": [
+       "capturing",
+       "submitted",
+       "generating",
+       "ready",
+       "applying",
+       "applied",
+       "undone",
+       "failed",
+       "cancelled"
+      ],
+      "title": "Stage"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "jobId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jobid"
+     },
+     "requestId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requestid"
+     },
+     "applyBox": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "integer"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applybox"
+     },
+     "hasSnapshot": {
+      "type": "boolean",
+      "title": "Hassnapshot"
+     },
+     "hasResult": {
+      "type": "boolean",
+      "title": "Hasresult"
+     },
+     "placementId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Placementid"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "tokens": {
+      "$ref": "#/components/schemas/TokensOut"
+     },
+     "appliedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Appliedat"
+     },
+     "createdAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updatedat"
+     },
+     "standing": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Standing"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "plotKey",
+     "plotId",
+     "planId",
+     "stage",
+     "detail",
+     "jobId",
+     "requestId",
+     "applyBox",
+     "hasSnapshot",
+     "hasResult",
+     "placementId",
+     "model",
+     "tokens",
+     "appliedAt",
+     "createdAt",
+     "updatedAt"
+    ],
+    "title": "BuildOut"
+   },
+   "BuildsResponse": {
+    "properties": {
+     "builds": {
+      "items": {
+       "$ref": "#/components/schemas/BuildOut"
+      },
+      "type": "array",
+      "title": "Builds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "builds"
+    ],
+    "title": "BuildsResponse"
+   },
+   "CancelPlotResponse": {
+    "properties": {
+     "plot": {
+      "$ref": "#/components/schemas/PlotOut"
+     },
+     "stopped": {
+      "type": "string",
+      "title": "Stopped"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plot",
+     "stopped"
+    ],
+    "title": "CancelPlotResponse"
+   },
+   "ClaimDistrict": {
+    "properties": {
+     "manager": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Manager"
+     }
+    },
+    "type": "object",
+    "required": [
+     "manager"
+    ],
+    "title": "ClaimDistrict",
+    "description": "A site manager asking for its district."
+   },
+   "ClaimPackage": {
+    "properties": {
+     "agent": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Agent"
+     }
+    },
+    "type": "object",
+    "required": [
+     "agent"
+    ],
+    "title": "ClaimPackage",
+    "description": "An agent taking an open work package."
+   },
+   "ComposeCompositionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "tokens": {
+      "$ref": "#/components/schemas/BriefTokensOut"
+     },
+     "attempts": {
+      "type": "integer",
+      "title": "Attempts"
+     },
+     "repaired": {
+      "type": "boolean",
+      "title": "Repaired"
+     },
+     "repairReason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Repairreason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "model",
+     "tokens",
+     "attempts",
+     "repaired",
+     "repairReason"
+    ],
+    "title": "ComposeCompositionOut",
+    "description": "The receipt for a compose call -- not the same shape as the stored\ncomposition the Program tab reads back, which carries the prompts and the\nprogram itself."
+   },
+   "ComposePlan": {
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Prompt"
+     },
+     "replace": {
+      "type": "boolean",
+      "title": "Replace",
+      "default": true
+     },
+     "max_plots": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000000.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Plots"
+     },
+     "area_follows": {
+      "type": "boolean",
+      "title": "Area Follows",
+      "default": false
+     },
+     "density": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "dense",
+         "normal",
+         "loose"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Density"
+     }
+    },
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "title": "ComposePlan",
+    "description": "One settlement prompt for the abstract planning stage."
+   },
+   "ComposeResponse": {
+    "properties": {
+     "plan": {
+      "$ref": "#/components/schemas/PlanOut"
+     },
+     "composition": {
+      "$ref": "#/components/schemas/ComposeCompositionOut"
+     },
+     "program": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Program"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     },
+     "unplaced": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unplaced"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan",
+     "composition",
+     "program",
+     "notes",
+     "unplaced"
+    ],
+    "title": "ComposeResponse"
+   },
+   "CompositionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "tokens": {
+      "$ref": "#/components/schemas/BriefTokensOut"
+     },
+     "plots": {
+      "type": "integer",
+      "title": "Plots"
+     },
+     "zones": {
+      "type": "integer",
+      "title": "Zones"
+     },
+     "createdAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Createdat"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "attempts": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attempts"
+     },
+     "repaired": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Repaired"
+     },
+     "repairReason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Repairreason"
+     },
+     "program": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Program"
+     },
+     "systemPrompt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Systemprompt"
+     },
+     "userPrompt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Userprompt"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "prompt",
+     "model",
+     "tokens",
+     "plots",
+     "zones",
+     "createdAt",
+     "detail",
+     "attempts",
+     "repaired",
+     "repairReason",
+     "program",
+     "systemPrompt",
+     "userPrompt"
+    ],
+    "title": "CompositionOut",
+    "description": "A stored composition, as the Program tab reads it back.\n\n`attempts`, `repaired` and everything below `program` come out of the\nstored blob, so they are all absent when that blob is gone. The row is the\nledger and outlives it: what the call cost stays on record even when what\nit said does not."
+   },
+   "CompositionsResponse": {
+    "properties": {
+     "compositions": {
+      "items": {
+       "$ref": "#/components/schemas/CompositionOut"
+      },
+      "type": "array",
+      "title": "Compositions"
+     },
+     "zoneCounts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Zonecounts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "compositions",
+     "zoneCounts"
+    ],
+    "title": "CompositionsResponse"
+   },
+   "CreatePlan": {
+    "properties": {
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "default": ""
+     },
+     "from_plan_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Plan Id"
+     },
+     "plots": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/PlotInput"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plots"
+     },
+     "blend_margin": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 16.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blend Margin"
+     },
+     "token_budget": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Token Budget"
+     },
+     "materials": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "any",
+         "survival"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Materials"
+     }
+    },
+    "type": "object",
+    "title": "CreatePlan"
+   },
+   "CreateSettlement": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "dimension": {
+      "type": "string",
+      "title": "Dimension",
+      "default": "minecraft:overworld"
+     },
+     "origin": {
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Origin"
+     },
+     "size": {
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Size"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "world",
+       "survey",
+       "flat"
+      ],
+      "title": "Source",
+      "default": "world"
+     },
+     "survey": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SurveyPayload"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "flat_height": {
+      "type": "integer",
+      "title": "Flat Height",
+      "default": 64
+     },
+     "world_channel": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 160,
+        "pattern": "^[A-Za-z0-9_.:@-]+$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "World Channel"
+     },
+     "wall": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WallInput"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "origin",
+     "size"
+    ],
+    "title": "CreateSettlement"
+   },
+   "CreateTown": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "prompt": {
+      "type": "string",
+      "maxLength": 6000,
+      "minLength": 1,
+      "title": "Prompt"
+     },
+     "origin": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Origin"
+     },
+     "buildings": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000000.0,
+        "minimum": 2.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buildings"
+     },
+     "dimension": {
+      "type": "string",
+      "title": "Dimension",
+      "default": "minecraft:overworld"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "agents",
+       "world",
+       "flat"
+      ],
+      "title": "Source",
+      "default": "agents"
+     },
+     "flat_height": {
+      "type": "integer",
+      "title": "Flat Height",
+      "default": 64
+     },
+     "manager": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "Manager",
+      "default": ""
+     },
+     "blocks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "Blocks"
+     },
+     "district_plots": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 400.0,
+        "minimum": 2.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "District Plots"
+     },
+     "wait": {
+      "type": "boolean",
+      "title": "Wait",
+      "default": false
+     },
+     "ground_channel": {
+      "type": "string",
+      "maxLength": 120,
+      "title": "Ground Channel",
+      "default": ""
+     },
+     "managers": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 64.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Managers"
+     },
+     "builders": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 64.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Builders"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "prompt",
+     "origin"
+    ],
+    "title": "CreateTown",
+    "description": "A town asked for: one description, planned in districts."
+   },
+   "DistrictClaimResponse": {
+    "properties": {
+     "town": {
+      "$ref": "#/components/schemas/TownOut"
+     },
+     "district": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DistrictOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "town",
+     "district"
+    ],
+    "title": "DistrictClaimResponse"
+   },
+   "DistrictOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "character": {
+      "type": "string",
+      "title": "Character"
+     },
+     "buildings": {
+      "type": "integer",
+      "title": "Buildings"
+     },
+     "near": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Near"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "density": {
+      "type": "string",
+      "enum": [
+       "dense",
+       "normal",
+       "loose"
+      ],
+      "title": "Density",
+      "default": "normal"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "sketched",
+       "claimed",
+       "fixed"
+      ],
+      "title": "State"
+     },
+     "rect": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rect"
+     },
+     "middle": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Middle"
+     },
+     "gates": {
+      "items": {
+       "$ref": "#/components/schemas/GateOut"
+      },
+      "type": "array",
+      "title": "Gates"
+     },
+     "manager": {
+      "type": "string",
+      "title": "Manager"
+     },
+     "managerSeen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Managerseen"
+     },
+     "held": {
+      "type": "boolean",
+      "title": "Held"
+     },
+     "settlementId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Settlementid"
+     },
+     "planId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planid"
+     },
+     "planning": {
+      "type": "string",
+      "enum": [
+       "",
+       "running",
+       "failed"
+      ],
+      "title": "Planning"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     },
+     "progress": {
+      "$ref": "#/components/schemas/DistrictProgressOut"
+     },
+     "eyes": {
+      "type": "boolean",
+      "title": "Eyes"
+     },
+     "store": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Store",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "title",
+     "character",
+     "buildings",
+     "near",
+     "side",
+     "state",
+     "rect",
+     "middle",
+     "gates",
+     "manager",
+     "managerSeen",
+     "held",
+     "settlementId",
+     "planId",
+     "planning",
+     "detail",
+     "notes",
+     "progress",
+     "eyes"
+    ],
+    "title": "DistrictOut"
+   },
+   "DistrictProgressOut": {
+    "properties": {
+     "plots": {
+      "type": "integer",
+      "title": "Plots"
+     },
+     "applied": {
+      "type": "integer",
+      "title": "Applied"
+     },
+     "failed": {
+      "type": "integer",
+      "title": "Failed"
+     },
+     "built": {
+      "type": "boolean",
+      "title": "Built"
+     },
+     "ended": {
+      "type": "boolean",
+      "title": "Ended"
+     },
+     "givenUp": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Givenup",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "plots",
+     "applied",
+     "failed",
+     "built",
+     "ended"
+    ],
+    "title": "DistrictProgressOut"
+   },
+   "DistrictStore": {
+    "properties": {
+     "chests": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "maxItems": 16,
+      "title": "Chests"
+     }
+    },
+    "type": "object",
+    "title": "DistrictStore",
+    "description": "ct32: where a district's store stands: the chests' places (x, y, z). Empty: it has none any more."
+   },
+   "DrawCheckResponse": {
+    "properties": {
+     "valid": {
+      "type": "boolean",
+      "title": "Valid"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "cells": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "integer"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cells"
+     }
+    },
+    "type": "object",
+    "required": [
+     "valid",
+     "message"
+    ],
+    "title": "DrawCheckResponse"
+   },
+   "DrawRoad": {
+    "properties": {
+     "points": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 2,
+      "title": "Points"
+     }
+    },
+    "type": "object",
+    "required": [
+     "points"
+    ],
+    "title": "DrawRoad",
+    "description": "The world points a person pointed at, in order.\n\nTwo of them leave the line between them to the router, which is what\ndrawing a road used to mean. More are the shape of the road, and each leg\nis routed separately -- so a hand-drawn road can go where it was drawn and\nstill go around what a routed one goes around."
+   },
+   "DrawRoadResponse": {
+    "properties": {
+     "plan": {
+      "$ref": "#/components/schemas/PlanOut"
+     },
+     "added": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Added"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan",
+     "added"
+    ],
+    "title": "DrawRoadResponse"
+   },
+   "EntranceInput": {
+    "properties": {
+     "side": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "north",
+       "east",
+       "south",
+       "west"
+      ],
+      "title": "Side",
+      "default": "auto"
+     },
+     "alignment": {
+      "type": "string",
+      "enum": [
+       "left",
+       "center",
+       "right"
+      ],
+      "title": "Alignment",
+      "default": "center"
+     }
+    },
+    "type": "object",
+    "title": "EntranceInput"
+   },
+   "EntranceOut": {
+    "properties": {
+     "side": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "north",
+       "east",
+       "south",
+       "west"
+      ],
+      "title": "Side"
+     },
+     "alignment": {
+      "type": "string",
+      "enum": [
+       "left",
+       "center",
+       "right"
+      ],
+      "title": "Alignment"
+     },
+     "resolvedSide": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolvedside"
+     },
+     "resolvedOffset": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolvedoffset"
+     },
+     "world": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "World"
+     }
+    },
+    "type": "object",
+    "required": [
+     "side",
+     "alignment",
+     "resolvedSide",
+     "resolvedOffset",
+     "world"
+    ],
+    "title": "EntranceOut"
+   },
+   "FitOut": {
+    "properties": {
+     "ground": {
+      "type": "integer",
+      "title": "Ground"
+     },
+     "lowest": {
+      "type": "integer",
+      "title": "Lowest"
+     },
+     "relief": {
+      "type": "integer",
+      "title": "Relief"
+     },
+     "waterFraction": {
+      "type": "number",
+      "title": "Waterfraction"
+     },
+     "cutVolume": {
+      "type": "integer",
+      "title": "Cutvolume"
+     },
+     "fillVolume": {
+      "type": "integer",
+      "title": "Fillvolume"
+     },
+     "earthworkPerBlock": {
+      "type": "number",
+      "title": "Earthworkperblock"
+     },
+     "maxCutDepth": {
+      "type": "integer",
+      "title": "Maxcutdepth"
+     },
+     "maxFillDepth": {
+      "type": "integer",
+      "title": "Maxfilldepth"
+     },
+     "deepCutFraction": {
+      "type": "number",
+      "title": "Deepcutfraction"
+     },
+     "deepFillFraction": {
+      "type": "number",
+      "title": "Deepfillfraction"
+     },
+     "descriptor": {
+      "type": "string",
+      "title": "Descriptor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ground",
+     "lowest",
+     "relief",
+     "waterFraction",
+     "cutVolume",
+     "fillVolume",
+     "earthworkPerBlock",
+     "maxCutDepth",
+     "maxFillDepth",
+     "deepCutFraction",
+     "deepFillFraction",
+     "descriptor"
+    ],
+    "title": "FitOut"
+   },
+   "GateOut": {
+    "properties": {
+     "to": {
+      "type": "string",
+      "title": "To"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "north",
+       "east",
+       "south",
+       "west"
+      ],
+      "title": "Side"
+     },
+     "cell": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Cell"
+     }
+    },
+    "type": "object",
+    "required": [
+     "to",
+     "side",
+     "cell"
+    ],
+    "title": "GateOut"
+   },
+   "GeometryGroupOut": {
+    "properties": {
+     "color_int": {
+      "type": "integer",
+      "title": "Color Int"
+     },
+     "transparent": {
+      "type": "boolean",
+      "title": "Transparent"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "positions": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Positions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "color_int",
+     "transparent",
+     "count",
+     "positions"
+    ],
+    "title": "GeometryGroupOut",
+    "description": "Snake_case on purpose: this payload is the 3D viewer's own format,\nand its spelling is the viewer's, not the planner's."
+   },
+   "GeometryResponse": {
+    "properties": {
+     "dimensions": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Dimensions"
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/GeometryGroupOut"
+      },
+      "type": "array",
+      "title": "Groups"
+     },
+     "rendered_blocks": {
+      "type": "integer",
+      "title": "Rendered Blocks"
+     },
+     "total_solid_blocks": {
+      "type": "integer",
+      "title": "Total Solid Blocks"
+     },
+     "truncated": {
+      "type": "boolean",
+      "title": "Truncated"
+     },
+     "focus": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "integer"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Focus"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dimensions",
+     "groups",
+     "rendered_blocks",
+     "total_solid_blocks",
+     "truncated"
+    ],
+    "title": "GeometryResponse"
+   },
+   "GiveWall": {
+    "properties": {
+     "material": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Material"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 64.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height"
+     }
+    },
+    "type": "object",
+    "title": "GiveWall",
+    "description": "Lay a town's wall now; with a material and a height, give a town that has none its wall (ct19)."
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "HealthResponse": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "service": {
+      "type": "string",
+      "title": "Service"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "worldApi": {
+      "type": "string",
+      "title": "Worldapi"
+     },
+     "inferenceApi": {
+      "type": "string",
+      "title": "Inferenceapi"
+     },
+     "subscribers": {
+      "type": "integer",
+      "title": "Subscribers"
+     },
+     "placement": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Placement"
+     },
+     "defaultMaterials": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Defaultmaterials"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "service",
+     "version",
+     "worldApi",
+     "inferenceApi",
+     "subscribers"
+    ],
+    "title": "HealthResponse"
+   },
+   "HistoryBuildOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "plotKey": {
+      "type": "string",
+      "title": "Plotkey"
+     },
+     "plotId": {
+      "type": "string",
+      "title": "Plotid"
+     },
+     "planId": {
+      "type": "string",
+      "title": "Planid"
+     },
+     "stage": {
+      "type": "string",
+      "enum": [
+       "capturing",
+       "submitted",
+       "generating",
+       "ready",
+       "applying",
+       "applied",
+       "undone",
+       "failed",
+       "cancelled"
+      ],
+      "title": "Stage"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "jobId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jobid"
+     },
+     "requestId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requestid"
+     },
+     "applyBox": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "integer"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applybox"
+     },
+     "hasSnapshot": {
+      "type": "boolean",
+      "title": "Hassnapshot"
+     },
+     "hasResult": {
+      "type": "boolean",
+      "title": "Hasresult"
+     },
+     "placementId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Placementid"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "tokens": {
+      "$ref": "#/components/schemas/TokensOut"
+     },
+     "appliedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Appliedat"
+     },
+     "createdAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updatedat"
+     },
+     "standing": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Standing"
+     },
+     "revision": {
+      "type": "integer",
+      "title": "Revision"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "plotKey",
+     "plotId",
+     "planId",
+     "stage",
+     "detail",
+     "jobId",
+     "requestId",
+     "applyBox",
+     "hasSnapshot",
+     "hasResult",
+     "placementId",
+     "model",
+     "tokens",
+     "appliedAt",
+     "createdAt",
+     "updatedAt",
+     "revision"
+    ],
+    "title": "HistoryBuildOut",
+    "description": "A build in the settlement-wide history, which spans revisions.\n\nThe plan-scoped lists do not need to say which revision a row belongs to;\nthis one does, because that is the whole difference between the two."
+   },
+   "HistoryResponse": {
+    "properties": {
+     "builds": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryBuildOut"
+      },
+      "type": "array",
+      "title": "Builds"
+     },
+     "standing": {
+      "type": "integer",
+      "title": "Standing"
+     }
+    },
+    "type": "object",
+    "required": [
+     "builds",
+     "standing"
+    ],
+    "title": "HistoryResponse"
+   },
+   "LayRoadsResponse": {
+    "properties": {
+     "plan": {
+      "$ref": "#/components/schemas/PlanOut"
+     },
+     "roads": {
+      "type": "integer",
+      "title": "Roads"
+     },
+     "bridges": {
+      "type": "integer",
+      "title": "Bridges"
+     },
+     "kept": {
+      "type": "integer",
+      "title": "Kept"
+     },
+     "spans": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Spans"
+     },
+     "unpavedWater": {
+      "type": "integer",
+      "title": "Unpavedwater"
+     },
+     "blockedBridges": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Blockedbridges"
+     },
+     "unroutable": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Unroutable"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan",
+     "roads",
+     "bridges",
+     "kept",
+     "spans",
+     "unpavedWater",
+     "blockedBridges",
+     "unroutable"
+    ],
+    "title": "LayRoadsResponse"
+   },
+   "LayWall": {
+    "properties": {
+     "material": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Material"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 64.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height"
+     },
+     "gates": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "enum": [
+          "north",
+          "east",
+          "south",
+          "west"
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gates"
+     }
+    },
+    "type": "object",
+    "title": "LayWall",
+    "description": "Lay a settlement's wall now; with a material and a height, give one that has none its wall (swall1)."
+   },
+   "LayWallResponse": {
+    "properties": {
+     "plan": {
+      "$ref": "#/components/schemas/PlanOut"
+     },
+     "wall": {
+      "$ref": "#/components/schemas/WallFactsOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan",
+     "wall"
+    ],
+    "title": "LayWallResponse"
+   },
+   "MoveCheckResponse": {
+    "properties": {
+     "valid": {
+      "type": "boolean",
+      "title": "Valid"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "plot": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlotOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "keys": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Keys"
+     }
+    },
+    "type": "object",
+    "required": [
+     "valid",
+     "message"
+    ],
+    "title": "MoveCheckResponse",
+    "description": "Both halves of the answer: the placement, or what it hit.\n\n`plot` is present when it is buildable and `keys` when it is not, which is\nwhy neither is required. A drag reads whichever it got."
+   },
+   "MovePlot": {
+    "properties": {
+     "centre": {
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Centre"
+     }
+    },
+    "type": "object",
+    "required": [
+     "centre"
+    ],
+    "title": "MovePlot"
+   },
+   "PackageOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "planId": {
+      "type": "string",
+      "title": "Planid"
+     },
+     "plotId": {
+      "type": "string",
+      "title": "Plotid"
+     },
+     "buildId": {
+      "type": "string",
+      "title": "Buildid"
+     },
+     "plotKey": {
+      "type": "string",
+      "title": "Plotkey"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "foundation",
+       "building",
+       "road",
+       "bridge",
+       "wall",
+       "undo",
+       "acceptance"
+      ],
+      "title": "Kind"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "claimed",
+       "built",
+       "failed",
+       "cancelled"
+      ],
+      "title": "Status"
+     },
+     "box": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Box"
+     },
+     "size": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Size"
+     },
+     "schematicSha256": {
+      "type": "string",
+      "title": "Schematicsha256"
+     },
+     "toDo": {
+      "type": "integer",
+      "title": "Todo"
+     },
+     "agent": {
+      "type": "string",
+      "title": "Agent"
+     },
+     "placed": {
+      "type": "integer",
+      "title": "Placed"
+     },
+     "left": {
+      "type": "integer",
+      "title": "Left"
+     },
+     "missing": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Missing"
+     },
+     "problems": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Problems"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "createdAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updatedat"
+     },
+     "claimedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Claimedat"
+     },
+     "finishedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finishedat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "planId",
+     "plotId",
+     "buildId",
+     "plotKey",
+     "kind",
+     "status",
+     "box",
+     "size",
+     "schematicSha256",
+     "toDo",
+     "agent",
+     "placed",
+     "left",
+     "missing",
+     "problems",
+     "detail",
+     "summary",
+     "createdAt",
+     "updatedAt",
+     "claimedAt",
+     "finishedAt"
+    ],
+    "title": "PackageOut",
+    "description": "A work package for agents: a target box and how far its building is.\n\n`box` is world `[min, max]`, inclusive; the target state of every cell of\nit is the schematic at `/api/packages/{id}/schematic`. `toDo` is how many\ncells differ from the world the planner captured; `placed`, `left`,\n`missing` and `problems` are the agent's last report."
+   },
+   "PackageResponse": {
+    "properties": {
+     "package": {
+      "$ref": "#/components/schemas/PackageOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "package"
+    ],
+    "title": "PackageResponse"
+   },
+   "PackagesResponse": {
+    "properties": {
+     "packages": {
+      "items": {
+       "$ref": "#/components/schemas/PackageOut"
+      },
+      "type": "array",
+      "title": "Packages"
+     }
+    },
+    "type": "object",
+    "required": [
+     "packages"
+    ],
+    "title": "PackagesResponse"
+   },
+   "PatchPlan": {
+    "properties": {
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "blend_margin": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 16.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blend Margin"
+     },
+     "token_budget": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Token Budget"
+     },
+     "road_style": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RoadStyleInput"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "materials": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "any",
+         "survival"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Materials"
+     }
+    },
+    "type": "object",
+    "title": "PatchPlan"
+   },
+   "PatchPlot": {
+    "properties": {
+     "prompt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1024,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt"
+     },
+     "labels": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Labels"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array",
+        "maxItems": 3,
+        "minItems": 3
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "grade_y": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade Y"
+     },
+     "entrance": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EntranceInput"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "connect": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Connect"
+     },
+     "anchor": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor"
+     },
+     "clearance": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 64.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clearance"
+     },
+     "priority": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Priority"
+     },
+     "flatness_pull": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Flatness Pull"
+     },
+     "water_pull": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Water Pull"
+     },
+     "max_relief": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Relief"
+     }
+    },
+    "type": "object",
+    "title": "PatchPlot"
+   },
+   "PlanDistrict": {
+    "properties": {
+     "manager": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Manager"
+     },
+     "blocks": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocks"
+     },
+     "wait": {
+      "type": "boolean",
+      "title": "Wait",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "manager"
+    ],
+    "title": "PlanDistrict",
+    "description": "A site manager asking for its district to be planned where it stands."
+   },
+   "PlanOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "settlementId": {
+      "type": "string",
+      "title": "Settlementid"
+     },
+     "revision": {
+      "type": "integer",
+      "title": "Revision"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "released",
+       "superseded"
+      ],
+      "title": "Status"
+     },
+     "parentId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parentid"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     },
+     "editable": {
+      "type": "boolean",
+      "title": "Editable"
+     },
+     "reopenable": {
+      "type": "boolean",
+      "title": "Reopenable"
+     },
+     "deletable": {
+      "type": "boolean",
+      "title": "Deletable"
+     },
+     "blendMargin": {
+      "type": "integer",
+      "title": "Blendmargin"
+     },
+     "roadStyle": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RoadStyleOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tokenBudget": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tokenbudget"
+     },
+     "materials": {
+      "type": "string",
+      "enum": [
+       "any",
+       "survival"
+      ],
+      "title": "Materials"
+     },
+     "density": {
+      "type": "string",
+      "enum": [
+       "dense",
+       "normal",
+       "loose"
+      ],
+      "title": "Density",
+      "default": "normal"
+     },
+     "tokensUsed": {
+      "$ref": "#/components/schemas/PlanTokensOut"
+     },
+     "createdAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Createdat"
+     },
+     "releasedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Releasedat"
+     },
+     "plots": {
+      "items": {
+       "$ref": "#/components/schemas/PlotOut"
+      },
+      "type": "array",
+      "title": "Plots"
+     },
+     "statusCounts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Statuscounts"
+     },
+     "unplaced": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unplaced"
+     },
+     "zones": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Zones"
+     },
+     "roads": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Roads"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "settlementId",
+     "revision",
+     "status",
+     "parentId",
+     "note",
+     "editable",
+     "reopenable",
+     "deletable",
+     "blendMargin",
+     "roadStyle",
+     "tokenBudget",
+     "materials",
+     "tokensUsed",
+     "createdAt",
+     "releasedAt",
+     "plots",
+     "statusCounts",
+     "unplaced",
+     "zones",
+     "roads"
+    ],
+    "title": "PlanOut"
+   },
+   "PlanResponse": {
+    "properties": {
+     "plan": {
+      "$ref": "#/components/schemas/PlanOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan"
+    ],
+    "title": "PlanResponse"
+   },
+   "PlanStubOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "revision": {
+      "type": "integer",
+      "title": "Revision"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "released",
+       "superseded"
+      ],
+      "title": "Status"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     },
+     "createdAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Createdat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "revision",
+     "status",
+     "note",
+     "createdAt"
+    ],
+    "title": "PlanStubOut",
+    "description": "A revision as it appears in a settlement's list -- no plots."
+   },
+   "PlanTokensOut": {
+    "properties": {
+     "input": {
+      "type": "integer",
+      "title": "Input"
+     },
+     "output": {
+      "type": "integer",
+      "title": "Output"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "cacheRead": {
+      "type": "integer",
+      "title": "Cacheread"
+     },
+     "cacheWrite": {
+      "type": "integer",
+      "title": "Cachewrite"
+     },
+     "promptTokens": {
+      "type": "integer",
+      "title": "Prompttokens"
+     },
+     "cacheHitRate": {
+      "type": "number",
+      "title": "Cachehitrate"
+     }
+    },
+    "type": "object",
+    "required": [
+     "input",
+     "output",
+     "total",
+     "cacheRead",
+     "cacheWrite",
+     "promptTokens",
+     "cacheHitRate"
+    ],
+    "title": "PlanTokensOut",
+    "description": "A plan's totals carry the hit rate; a single build's do not."
+   },
+   "PlansResponse": {
+    "properties": {
+     "plans": {
+      "items": {
+       "$ref": "#/components/schemas/PlanOut"
+      },
+      "type": "array",
+      "title": "Plans"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plans"
+    ],
+    "title": "PlansResponse"
+   },
+   "PlotInput": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Key"
+     },
+     "prompt": {
+      "type": "string",
+      "maxLength": 1024,
+      "minLength": 1,
+      "title": "Prompt"
+     },
+     "size": {
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Size"
+     },
+     "grade_y": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Grade Y",
+      "default": 1
+     },
+     "entrance": {
+      "$ref": "#/components/schemas/EntranceInput"
+     },
+     "connect": {
+      "type": "boolean",
+      "title": "Connect",
+      "default": true
+     },
+     "labels": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Labels"
+     },
+     "anchor": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor"
+     },
+     "clearance": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 64.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clearance"
+     },
+     "priority": {
+      "type": "integer",
+      "title": "Priority",
+      "default": 0
+     },
+     "flatness_pull": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Flatness Pull",
+      "default": 2.0
+     },
+     "water_pull": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Water Pull",
+      "default": 24.0
+     },
+     "max_relief": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Relief"
+     },
+     "pinned": {
+      "type": "boolean",
+      "title": "Pinned",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "prompt",
+     "size"
+    ],
+    "title": "PlotInput"
+   },
+   "PlotOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt"
+     },
+     "size": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Size"
+     },
+     "gradeY": {
+      "type": "integer",
+      "title": "Gradey"
+     },
+     "entrance": {
+      "$ref": "#/components/schemas/EntranceOut"
+     },
+     "labels": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Labels"
+     },
+     "anchor": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "building",
+       "road",
+       "bridge",
+       "wall"
+      ],
+      "title": "Kind"
+     },
+     "zone": {
+      "type": "string",
+      "title": "Zone"
+     },
+     "roadCells": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Roadcells"
+     },
+     "roadProfile": {
+      "items": {
+       "$ref": "#/components/schemas/RoadPointOut"
+      },
+      "type": "array",
+      "title": "Roadprofile"
+     },
+     "connect": {
+      "type": "boolean",
+      "title": "Connect"
+     },
+     "clearance": {
+      "type": "integer",
+      "title": "Clearance"
+     },
+     "priority": {
+      "type": "integer",
+      "title": "Priority"
+     },
+     "flatnessPull": {
+      "type": "number",
+      "title": "Flatnesspull"
+     },
+     "waterPull": {
+      "type": "number",
+      "title": "Waterpull"
+     },
+     "maxRelief": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maxrelief"
+     },
+     "pinned": {
+      "type": "boolean",
+      "title": "Pinned"
+     },
+     "origin": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origin"
+     },
+     "centre": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Centre"
+     },
+     "ground": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ground"
+     },
+     "fit": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FitOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "planned",
+       "queued",
+       "generating",
+       "preview",
+       "building",
+       "applied",
+       "undone",
+       "failed"
+      ],
+      "title": "Status"
+     },
+     "statusDetail": {
+      "type": "string",
+      "title": "Statusdetail"
+     },
+     "rejection": {
+      "type": "string",
+      "title": "Rejection"
+     },
+     "placed": {
+      "type": "boolean",
+      "title": "Placed"
+     },
+     "movable": {
+      "type": "boolean",
+      "title": "Movable"
+     },
+     "draggable": {
+      "type": "boolean",
+      "title": "Draggable"
+     },
+     "sourcePlotId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sourceplotid"
+     },
+     "updatedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updatedat"
+     },
+     "effectiveBlendMargin": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effectiveblendmargin"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "key",
+     "prompt",
+     "size",
+     "gradeY",
+     "entrance",
+     "labels",
+     "anchor",
+     "kind",
+     "zone",
+     "roadCells",
+     "roadProfile",
+     "connect",
+     "clearance",
+     "priority",
+     "flatnessPull",
+     "waterPull",
+     "maxRelief",
+     "pinned",
+     "origin",
+     "centre",
+     "ground",
+     "fit",
+     "status",
+     "statusDetail",
+     "rejection",
+     "placed",
+     "movable",
+     "draggable",
+     "sourcePlotId",
+     "updatedAt"
+    ],
+    "title": "PlotOut"
+   },
+   "PlotResponse": {
+    "properties": {
+     "plot": {
+      "$ref": "#/components/schemas/PlotOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plot"
+    ],
+    "title": "PlotResponse"
+   },
+   "PlotSavedResponse": {
+    "properties": {
+     "plot": {
+      "$ref": "#/components/schemas/PlotOut"
+     },
+     "resolved": {
+      "type": "boolean",
+      "title": "Resolved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plot",
+     "resolved"
+    ],
+    "title": "PlotSavedResponse"
+   },
+   "RedoPlotResponse": {
+    "properties": {
+     "plot": {
+      "$ref": "#/components/schemas/PlotOut"
+     },
+     "build": {
+      "$ref": "#/components/schemas/BuildOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plot",
+     "build"
+    ],
+    "title": "RedoPlotResponse"
+   },
+   "RelayAnswer": {
+    "properties": {
+     "status": {
+      "type": "integer",
+      "maximum": 599.0,
+      "minimum": 100.0,
+      "title": "Status"
+     },
+     "body": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Body"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "RelayAnswer",
+    "description": "An agent's answer to a question about the ground: what its world API would have answered."
+   },
+   "RelayAnswerResponse": {
+    "properties": {
+     "taken": {
+      "type": "boolean",
+      "title": "Taken"
+     }
+    },
+    "type": "object",
+    "required": [
+     "taken"
+    ],
+    "title": "RelayAnswerResponse"
+   },
+   "RelayNextResponse": {
+    "properties": {
+     "question": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RelayQuestionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "question"
+    ],
+    "title": "RelayNextResponse"
+   },
+   "RelayQuestionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "GET",
+       "POST"
+      ],
+      "title": "Method"
+     },
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Payload"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "method",
+     "path",
+     "payload"
+    ],
+    "title": "RelayQuestionOut"
+   },
+   "ReopenResponse": {
+    "properties": {
+     "plan": {
+      "$ref": "#/components/schemas/PlanOut"
+     },
+     "dequeued": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Dequeued"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan",
+     "dequeued"
+    ],
+    "title": "ReopenResponse"
+   },
+   "ReportPackage": {
+    "properties": {
+     "agent": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Agent"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "building",
+       "built",
+       "stopped",
+       "failed"
+      ],
+      "title": "State"
+     },
+     "placed": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Placed",
+      "default": 0
+     },
+     "left": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Left",
+      "default": 0
+     },
+     "missing": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Missing"
+     },
+     "problems": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 50,
+      "title": "Problems"
+     },
+     "detail": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Detail",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "agent",
+     "state"
+    ],
+    "title": "ReportPackage",
+    "description": "How far the agent building a package is, or how it ended.\n\n``building`` is progress; ``built`` ends it done; ``stopped`` hands it\nback unfinished (open again, progress kept); ``failed`` says it cannot be\nbuilt as it is, and fails its plot."
+   },
+   "ResurveyResponse": {
+    "properties": {
+     "settlement": {
+      "$ref": "#/components/schemas/SettlementOut"
+     },
+     "knownFraction": {
+      "type": "number",
+      "title": "Knownfraction"
+     }
+    },
+    "type": "object",
+    "required": [
+     "settlement",
+     "knownFraction"
+    ],
+    "title": "ResurveyResponse"
+   },
+   "RetryPlotResponse": {
+    "properties": {
+     "plot": {
+      "$ref": "#/components/schemas/PlotOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plot"
+    ],
+    "title": "RetryPlotResponse"
+   },
+   "RoadPointOut": {
+    "properties": {
+     "x": {
+      "type": "integer",
+      "title": "X"
+     },
+     "y": {
+      "type": "integer",
+      "title": "Y"
+     },
+     "z": {
+      "type": "integer",
+      "title": "Z"
+     },
+     "shape": {
+      "type": "string",
+      "title": "Shape"
+     },
+     "facing": {
+      "type": "string",
+      "title": "Facing"
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     }
+    },
+    "type": "object",
+    "required": [
+     "x",
+     "y",
+     "z",
+     "shape",
+     "facing",
+     "width"
+    ],
+    "title": "RoadPointOut"
+   },
+   "RoadStyleInput": {
+    "properties": {
+     "surface": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Surface"
+     },
+     "edge": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Edge"
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 7.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width"
+     },
+     "lamp": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lamp"
+     },
+     "lamp_spacing": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 64.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lamp Spacing"
+     },
+     "slope_mode": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "auto",
+         "blocks"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slope Mode"
+     },
+     "slab": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slab"
+     },
+     "stairs": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stairs"
+     }
+    },
+    "type": "object",
+    "title": "RoadStyleInput"
+   },
+   "RoadStyleOut": {
+    "properties": {
+     "surface": {
+      "type": "string",
+      "title": "Surface"
+     },
+     "edge": {
+      "type": "string",
+      "title": "Edge"
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     },
+     "lamp": {
+      "type": "string",
+      "title": "Lamp"
+     },
+     "lampSpacing": {
+      "type": "integer",
+      "title": "Lampspacing"
+     },
+     "slopeMode": {
+      "type": "string",
+      "title": "Slopemode"
+     },
+     "slab": {
+      "type": "string",
+      "title": "Slab"
+     },
+     "stairs": {
+      "type": "string",
+      "title": "Stairs"
+     }
+    },
+    "type": "object",
+    "required": [
+     "surface",
+     "edge",
+     "width",
+     "lamp",
+     "lampSpacing",
+     "slopeMode",
+     "slab",
+     "stairs"
+    ],
+    "title": "RoadStyleOut"
+   },
+   "SettlementCreatedResponse": {
+    "properties": {
+     "settlement": {
+      "$ref": "#/components/schemas/SettlementOut"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/PlanOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "settlement",
+     "plan"
+    ],
+    "title": "SettlementCreatedResponse"
+   },
+   "SettlementOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "dimension": {
+      "type": "string",
+      "title": "Dimension"
+     },
+     "origin": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Origin"
+     },
+     "size": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Size"
+     },
+     "centre": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Centre"
+     },
+     "hasTerrain": {
+      "type": "boolean",
+      "title": "Hasterrain"
+     },
+     "createdAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Createdat"
+     },
+     "worldChannel": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Worldchannel"
+     },
+     "wall": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall"
+     },
+     "plans": {
+      "items": {
+       "$ref": "#/components/schemas/PlanStubOut"
+      },
+      "type": "array",
+      "title": "Plans"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "dimension",
+     "origin",
+     "size",
+     "centre",
+     "hasTerrain",
+     "createdAt",
+     "plans"
+    ],
+    "title": "SettlementOut"
+   },
+   "SettlementResponse": {
+    "properties": {
+     "settlement": {
+      "$ref": "#/components/schemas/SettlementOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "settlement"
+    ],
+    "title": "SettlementResponse"
+   },
+   "SettlementsResponse": {
+    "properties": {
+     "settlements": {
+      "items": {
+       "$ref": "#/components/schemas/SettlementOut"
+      },
+      "type": "array",
+      "title": "Settlements"
+     }
+    },
+    "type": "object",
+    "required": [
+     "settlements"
+    ],
+    "title": "SettlementsResponse"
+   },
+   "SurveyPayload": {
+    "properties": {
+     "origin": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Origin"
+     },
+     "size": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Size"
+     },
+     "surface": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Surface"
+     },
+     "water": {
+      "items": {
+       "items": {
+        "type": "boolean"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Water"
+     },
+     "waterSurface": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "integer"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watersurface"
+     },
+     "editable": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "boolean"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Editable"
+     },
+     "unknownSurface": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unknownsurface"
+     }
+    },
+    "type": "object",
+    "required": [
+     "origin",
+     "size",
+     "surface",
+     "water"
+    ],
+    "title": "SurveyPayload",
+    "description": "A raw ``/world/terrain`` response, replayed instead of re-queried."
+   },
+   "TerrainResponse": {
+    "properties": {
+     "origin": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Origin"
+     },
+     "size": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Size"
+     },
+     "step": {
+      "type": "integer",
+      "title": "Step"
+     },
+     "heightRange": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Heightrange"
+     },
+     "shade": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Shade"
+     },
+     "water": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Water"
+     },
+     "known": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Known"
+     },
+     "knownFraction": {
+      "type": "number",
+      "title": "Knownfraction"
+     }
+    },
+    "type": "object",
+    "required": [
+     "origin",
+     "size",
+     "step",
+     "heightRange",
+     "shade",
+     "water",
+     "known",
+     "knownFraction"
+    ],
+    "title": "TerrainResponse"
+   },
+   "TokensOut": {
+    "properties": {
+     "input": {
+      "type": "integer",
+      "title": "Input"
+     },
+     "output": {
+      "type": "integer",
+      "title": "Output"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "cacheRead": {
+      "type": "integer",
+      "title": "Cacheread"
+     },
+     "cacheWrite": {
+      "type": "integer",
+      "title": "Cachewrite"
+     },
+     "promptTokens": {
+      "type": "integer",
+      "title": "Prompttokens"
+     }
+    },
+    "type": "object",
+    "required": [
+     "input",
+     "output",
+     "total",
+     "cacheRead",
+     "cacheWrite",
+     "promptTokens"
+    ],
+    "title": "TokensOut"
+   },
+   "TownMessage": {
+    "properties": {
+     "from": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "From"
+     },
+     "to": {
+      "type": "string",
+      "maxLength": 64,
+      "title": "To",
+      "default": ""
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "from",
+     "text"
+    ],
+    "title": "TownMessage",
+    "description": "A site manager's message to another, or to all (``to`` empty)."
+   },
+   "TownMessageOut": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     },
+     "from": {
+      "type": "string",
+      "title": "From"
+     },
+     "to": {
+      "type": "string",
+      "title": "To"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "at": {
+      "type": "string",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seq",
+     "from",
+     "to",
+     "text",
+     "at"
+    ],
+    "title": "TownMessageOut"
+   },
+   "TownMessageSentResponse": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seq"
+    ],
+    "title": "TownMessageSentResponse"
+   },
+   "TownMessagesResponse": {
+    "properties": {
+     "messages": {
+      "items": {
+       "$ref": "#/components/schemas/TownMessageOut"
+      },
+      "type": "array",
+      "title": "Messages"
+     },
+     "last": {
+      "type": "integer",
+      "title": "Last"
+     }
+    },
+    "type": "object",
+    "required": [
+     "messages",
+     "last"
+    ],
+    "title": "TownMessagesResponse"
+   },
+   "TownOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "planning",
+       "planned",
+       "failed"
+      ],
+      "title": "Status"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt"
+     },
+     "style": {
+      "type": "string",
+      "title": "Style"
+     },
+     "density": {
+      "type": "string",
+      "enum": [
+       "dense",
+       "normal",
+       "loose"
+      ],
+      "title": "Density",
+      "default": "normal"
+     },
+     "mainRoad": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Mainroad"
+     },
+     "origin": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Origin"
+     },
+     "dimension": {
+      "type": "string",
+      "title": "Dimension"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "agents",
+       "world",
+       "flat"
+      ],
+      "title": "Source"
+     },
+     "buildings": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buildings"
+     },
+     "planned": {
+      "type": "integer",
+      "title": "Planned"
+     },
+     "districtPlots": {
+      "type": "integer",
+      "title": "Districtplots"
+     },
+     "blocks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Blocks"
+     },
+     "owner": {
+      "type": "string",
+      "title": "Owner"
+     },
+     "builders": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Builders"
+     },
+     "bounds": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bounds"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     },
+     "wall": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WallOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "tokens": {
+      "$ref": "#/components/schemas/TownTokensOut"
+     },
+     "createdAt": {
+      "type": "string",
+      "title": "Createdat"
+     },
+     "districts": {
+      "items": {
+       "$ref": "#/components/schemas/DistrictOut"
+      },
+      "type": "array",
+      "title": "Districts"
+     },
+     "built": {
+      "type": "boolean",
+      "title": "Built"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "status",
+     "detail",
+     "prompt",
+     "style",
+     "mainRoad",
+     "origin",
+     "dimension",
+     "source",
+     "buildings",
+     "planned",
+     "districtPlots",
+     "blocks",
+     "owner",
+     "bounds",
+     "notes",
+     "model",
+     "tokens",
+     "createdAt",
+     "districts",
+     "built"
+    ],
+    "title": "TownOut"
+   },
+   "TownResponse": {
+    "properties": {
+     "town": {
+      "$ref": "#/components/schemas/TownOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "town"
+    ],
+    "title": "TownResponse"
+   },
+   "TownTokensOut": {
+    "properties": {
+     "input": {
+      "type": "integer",
+      "title": "Input"
+     },
+     "output": {
+      "type": "integer",
+      "title": "Output"
+     }
+    },
+    "type": "object",
+    "required": [
+     "input",
+     "output"
+    ],
+    "title": "TownTokensOut"
+   },
+   "TownsResponse": {
+    "properties": {
+     "towns": {
+      "items": {
+       "$ref": "#/components/schemas/TownOut"
+      },
+      "type": "array",
+      "title": "Towns"
+     }
+    },
+    "type": "object",
+    "required": [
+     "towns"
+    ],
+    "title": "TownsResponse"
+   },
+   "UndoPlanResponse": {
+    "properties": {
+     "undone": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Undone"
+     },
+     "stoppedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stoppedat"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "undone",
+     "stoppedAt",
+     "reason"
+    ],
+    "title": "UndoPlanResponse"
+   },
+   "UndoPlotResponse": {
+    "properties": {
+     "plot": {
+      "$ref": "#/components/schemas/PlotOut"
+     },
+     "restoredBlocks": {
+      "type": "integer",
+      "title": "Restoredblocks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plot",
+     "restoredBlocks"
+    ],
+    "title": "UndoPlotResponse"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "WallFactsOut": {
+    "properties": {
+     "material": {
+      "type": "string",
+      "title": "Material"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "cells": {
+      "type": "integer",
+      "title": "Cells"
+     },
+     "pieces": {
+      "type": "integer",
+      "title": "Pieces"
+     },
+     "gates": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Gates"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "material",
+     "height",
+     "cells",
+     "pieces",
+     "gates",
+     "notes"
+    ],
+    "title": "WallFactsOut",
+    "description": "What a settlement's wall came to when it was laid (swall1)."
+   },
+   "WallGateOut": {
+    "properties": {
+     "district": {
+      "type": "string",
+      "title": "District"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "north",
+       "east",
+       "south",
+       "west"
+      ],
+      "title": "Side"
+     },
+     "cell": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Cell"
+     }
+    },
+    "type": "object",
+    "required": [
+     "district",
+     "side",
+     "cell"
+    ],
+    "title": "WallGateOut"
+   },
+   "WallInput": {
+    "properties": {
+     "material": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Material"
+     },
+     "height": {
+      "type": "integer",
+      "maximum": 64.0,
+      "minimum": 1.0,
+      "title": "Height"
+     },
+     "gates": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "enum": [
+          "north",
+          "east",
+          "south",
+          "west"
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gates"
+     }
+    },
+    "type": "object",
+    "required": [
+     "material",
+     "height"
+    ],
+    "title": "WallInput",
+    "description": "swall1: a settlement's own wall, as whoever asks for the settlement chooses it.\n\nThe block and the height are a town wall's (``town_wall.validate_wall`` is\nthe one rule for both and says what it refuses). ``gates``: the sides with\na gate; None or empty leaves them to the planner, a gate on every side that\nhas dry ground for one."
+   },
+   "WallOut": {
+    "properties": {
+     "material": {
+      "type": "string",
+      "title": "Material"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "laid": {
+      "type": "boolean",
+      "title": "Laid"
+     },
+     "cells": {
+      "type": "integer",
+      "title": "Cells"
+     },
+     "gates": {
+      "items": {
+       "$ref": "#/components/schemas/WallGateOut"
+      },
+      "type": "array",
+      "title": "Gates"
+     },
+     "waitsFor": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Waitsfor"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "material",
+     "height",
+     "laid",
+     "cells",
+     "gates",
+     "waitsFor",
+     "notes"
+    ],
+    "title": "WallOut",
+    "description": "A town's wall (ct19): what the town call decided, and what code made of it."
+   }
+  }
+ }
+}

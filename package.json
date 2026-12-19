@@ -1,0 +1,59 @@
+{
+  "name": "voxelborne",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Voxelborne: an LLM-driven autonomous agent for Minecraft, on Mineflayer",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test:body": "tsx src/server/testBody.ts",
+    "test:file": "tsx src/server/testBody.ts",
+    "eval": "tsx src/eval/cli.ts",
+    "arena": "tsx src/eval/arena/cli.ts",
+    "arena:lives": "tsx src/eval/arena/lives.ts",
+    "agent": "tsx src/brain/cli.ts",
+    "control": "tsx src/control/cli.ts",
+    "supervisor": "tsx src/supervisor/cli.ts",
+    "supervisor:pair": "tsx src/supervisor/pairCli.ts",
+    "hub": "tsx src/supervisor/cli.ts --hub",
+    "stats": "tsx src/stats/cli.ts",
+    "overlay": "tsx src/overlay/video.ts",
+    "world-api": "tsx src/build/worldApiCli.ts",
+    "admin": "tsx src/build/adminRun.ts",
+    "up": "tsx src/up.ts",
+    "cloud": "tsx src/cloud/cli.ts",
+    "pipeline:setup": "tsx src/build/pipelineSetup.ts",
+    "server:up": "docker compose up -d --wait",
+    "server:down": "docker compose down",
+    "server:logs": "docker compose logs -f mc",
+    "servers:up": "tsx src/server/servers.ts up",
+    "servers:down": "tsx src/server/servers.ts down",
+    "servers:status": "tsx src/server/servers.ts status",
+    "test:shards": "tsx src/server/testShards.ts",
+    "test:servers": "tsx src/server/testServersCli.ts",
+    "box": "tsx src/container/box.ts run",
+    "box:up": "tsx src/container/box.ts up",
+    "box:down": "tsx src/container/box.ts down",
+    "box:ps": "tsx src/container/box.ts ps",
+    "box:logs": "tsx src/container/box.ts logs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.13.0",
+    "@google/genai": "^3.6.1",
+    "dotenv": "^16.4.7",
+    "mineflayer": "^4.39.0",
+    "mineflayer-pathfinder": "^2.4.5",
+    "openai": "^7.55.0",
+    "vec3": "^0.1.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

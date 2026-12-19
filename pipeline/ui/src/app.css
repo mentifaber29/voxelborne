@@ -1,0 +1,641 @@
+/* The dashboard's palette and scales.
+
+   ui1: the tokens below are the one place a size, a distance or a colour is
+   decided. The colours' names are the ones every component already used; the
+   scales (type, space, radius, control height) are new, and what is built from
+   here on reads them instead of writing a pixel value. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, from the page up, and the lines between them. */
+  --bg: #111418;
+  --panel: #171b21;
+  --panel-2: #1e242c;
+  --panel-3: #262d37;
+  --line: #2b333d;
+  --line-strong: #3c4652;
+
+  --text: #e8edf2;
+  --muted: #9aa7b3;
+  --faint: #73808d;
+
+  --accent: #64b58a;
+  --accent-strong: #7fcaa2;
+  --accent-soft: rgba(100, 181, 138, 0.14);
+  --accent-line: #35604b;
+  --warn: #d8aa52;
+  --warn-soft: rgba(216, 170, 82, 0.13);
+  --warn-line: #5e4d2a;
+  --danger: #d86b6b;
+  --danger-soft: rgba(216, 107, 107, 0.13);
+  --danger-line: #56383c;
+  --info: #6aa5e0;
+  --info-soft: rgba(106, 165, 224, 0.14);
+  --info-line: #2f4d6c;
+
+  --input-bg: #0f1319;
+  --button-bg: #222932;
+  --button-bg-hover: #2a323d;
+  --button-line-hover: #5a6a7a;
+  --primary-bg: #2c4f3d;
+  --primary-bg-hover: #356048;
+  --primary-line: #3d6d55;
+  --selected-bg: #1d2a24;
+
+  /* Type: the body reads at --text-md; nothing a person has to read goes
+     below --text-xs. */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-3xl: 34px;
+
+  /* Space, in steps of four. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* A button, a field and a select are one height, so a row of them lines up. */
+  --control-h: 34px;
+  --control-h-sm: 28px;
+  --control-h-lg: 40px;
+
+  /* The shell's sidebar, and the two side columns of a three-column view:
+     they grow with the window instead of staying at the width of a small one. */
+  --sidebar-w: 236px;
+  --sidebar-w-collapsed: 64px;
+  --col-left: clamp(250px, 16vw, 300px);
+  --col-right: clamp(320px, 21vw, 400px);
+  /* ui2: the build pipeline's side columns, wider than the shared ones: its
+     forms (the plot editor, the road style) are the widest on the page. Each
+     can be folded away for the map (App.svelte). */
+  --col-build-left: clamp(282px, 19vw, 350px);
+  --col-build-right: clamp(310px, 25vw, 460px);
+
+  /* ui2: what stays the same colour on any surface: text on a filled chart
+     mark, the ground behind a picture, the checker behind the overlay's views
+     (as a video would show them), and the info tip's popover. */
+  --on-fill: #ffffff;
+  --image-bg: #000000;
+  --checker: repeating-conic-gradient(#20262d 0% 25%, #1a1f25 0% 50%) 0 0 / 24px 24px;
+  --popover-bg: #0d1116;
+
+  /* ui2: the charts' palette (Usage, Run statistics), once for both. The
+     data-viz reference's dark steps, validated against --panel (#171b21):
+     lightness band, chroma, every adjacent pair clears the colour-blind
+     (CVD >= 8.4) and normal-vision (>= 19.3) floors, all >= 3:1 on the
+     surface. Text stays in the page's own ink. The eval runs take the green
+     (--viz-7): far from blue, the series it stacks on (CVD 27.9, normal
+     30.7), but near the aqua (normal 9.8) and, for deuteranopes, the orange
+     (1.4), so every eval mark also carries a hatch and every row its kind in
+     words. */
+  --viz-1: #3987e5;
+  --viz-2: #d95926;
+  --viz-3: #199e70;
+  --viz-4: #c98500;
+  --viz-5: #d55181;
+  --viz-6: #9085e9;
+  --viz-7: #0ca30c;
+  --viz-grid: #2c2c2a;
+
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+
+  /* One source of truth for plot status colours: the map canvas reads these
+     through getComputedStyle, so a legend swatch and a rectangle on the map
+     can never drift apart. */
+  --s-planned: #6f7a86;
+  --s-queued: #5b86c9;
+  --s-generating: #d8aa52;
+  --s-preview: #56b6c2;
+  /* With the agents (placement "agents"): its packages are out, built block
+     by block in survival. A warm brown, apart from generating's amber. */
+  --s-building: #c07a4a;
+  --s-applied: #64b58a;
+  --s-undone: #8a7fb8;
+  --s-failed: #d86b6b;
+  --s-unplaced: #46505b;
+}
+
+* { box-sizing: border-box; }
+
+/* Dark, thin scrollbars: the default light ones cut a white stripe through
+   every scrolling column. */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, textarea, select { font: inherit; }
+[hidden] { display: none !important; }
+.is-hidden { display: none !important; }
+
+a { color: var(--accent); }
+code, pre, kbd { font-family: var(--font-mono); }
+
+/* The keyboard's place on the page is always visible; a mouse click draws
+   nothing (:focus-visible). The info tip keeps its own, quieter mark. */
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+button {
+  min-height: var(--control-h);
+  border: 1px solid var(--line-strong);
+  background: var(--button-bg);
+  color: var(--text);
+  border-radius: var(--radius-md);
+  padding: 0 14px;
+  cursor: pointer;
+  transition: background-color 90ms ease, border-color 90ms ease;
+}
+button:hover:not(:disabled) { border-color: var(--button-line-hover); background: var(--button-bg-hover); }
+button:disabled { cursor: default; opacity: 0.4; }
+button.primary { background: var(--primary-bg); border-color: var(--primary-line); }
+button.primary:hover:not(:disabled) { background: var(--primary-bg-hover); }
+button.ghost { background: transparent; }
+button.danger { color: var(--danger); border-color: var(--danger-line); }
+button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger); }
+button.small { min-height: var(--control-h-sm); padding: 0 10px; font-size: var(--text-sm); }
+button.large { min-height: var(--control-h-lg); padding: 0 18px; }
+
+input, textarea, select {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 5px 10px;
+  width: 100%;
+}
+/* Not the boxes one ticks or drags: those keep the size the browser gives them. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+select {
+  min-height: var(--control-h);
+}
+input:hover:not(:disabled), textarea:hover:not(:disabled), select:hover:not(:disabled) { border-color: var(--button-line-hover); }
+input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--faint); }
+textarea { resize: vertical; }
+
+/* ------------------------------------------------------------------ topbar */
+
+/* The page's one header: its name, what it shows and how the service behind
+   it is. The shell's sidebar names the views; nothing is stacked above this. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 60px;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  flex: 0 0 auto;
+}
+.topbar h1 { margin: 0; font-size: var(--text-xl); font-weight: 600; letter-spacing: 0.005em; white-space: nowrap; }
+.topbar-status { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; min-width: 0; }
+
+.badge {
+  border-radius: var(--radius-pill);
+  padding: 3px 11px;
+  font-size: var(--text-xs);
+  border: 1px solid var(--line-strong);
+  white-space: nowrap;
+}
+.badge-ok { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.badge-warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
+.badge-bad { color: var(--danger); border-color: var(--danger-line); background: var(--danger-soft); }
+.badge-unknown { color: var(--muted); }
+.status-line { color: var(--muted); min-width: 12ch; font-size: var(--text-sm); }
+/* Work that is still running. Roads over real terrain can take a minute, and
+   the difference between "thinking" and "nothing happened" has to be visible
+   for the whole minute. */
+.status-line.is-busy { color: var(--text); }
+.status-line.is-busy::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+  animation: status-pulse 1s ease-in-out infinite;
+}
+@keyframes status-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+/* ------------------------------------------------------------------ layout */
+
+.layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--col-left) minmax(0, 1fr) var(--col-right);
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.column {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.column-left, .column-right { overflow-y: auto; overflow-x: hidden; }
+.column-centre { min-width: 0; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+.panel-grow { flex: 0 1 auto; }
+
+/* A panel may not be squeezed below its own content.
+   `.panel` sets no flex, so it takes the `0 1 auto` default and shrinks when
+   the column runs out of room -- but it has `overflow: visible`, so the bottom
+   of the plot editor was drawn straight over the History panel below it. The
+   column already scrolls; letting its panels keep their height is what makes
+   that scroll do its job. The plots panel is included: its list carries a
+   max-height and a scrollbar of its own, so shrinking it here hides rows
+   twice over. */
+/* ui2: the left column too, since its panels grew: the settlements' and the
+   revisions' lists were cut to a row each under the plan's tall form. */
+.column-left > .panel,
+.column-right > .panel { flex: 0 0 auto; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.panel-head h2 { margin: 0; font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
+.panel-head button { margin-left: auto; min-height: 30px; padding: 0 10px; font-size: var(--text-sm); white-space: nowrap; }
+/* Only the first button is pushed to the right; the rest sit beside it. */
+.panel-head button + button { margin-left: 0; }
+
+.field.field-check { flex-direction: row; align-items: center; gap: 8px; }
+.field-check input { width: auto; }
+
+/* Explanations stay beside the control they describe without permanently
+   consuming scarce editor height. Hover is convenient; keyboard focus makes
+   the exact same content available without a mouse. */
+.info-tip {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--panel-2);
+  font-size: var(--text-xs);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  vertical-align: middle;
+  outline: none;
+  box-shadow: none;
+}
+.info-tip:focus { border-color: var(--accent); color: var(--text); }
+.info-popover {
+  /* Fixed, and placed by InfoTip.svelte: a popover anchored inside a narrow
+     column has nowhere to go that is still on screen. `left`/`top` are set
+     inline when the tip opens; these two are the position it renders at while
+     it is invisible and being measured. */
+  position: fixed;
+  z-index: 100;
+  left: 0;
+  top: 0;
+  width: min(300px, calc(100vw - 32px));
+  padding: 10px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--popover-bg);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition: opacity 90ms ease, transform 90ms ease, visibility 90ms;
+}
+.info-tip:hover > .info-popover,
+.info-tip:focus > .info-popover,
+.info-tip:focus-within > .info-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.heading-with-info { display: flex; align-items: center; gap: 6px; }
+.centre-info { margin-left: auto; }
+.plot-editor-head h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plot-editor-head .info-tip:first-of-type { margin-left: auto; }
+
+/* ------------------------------------------------------------------- lists */
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); overflow-y: auto; }
+.list-plots { max-height: min(34vh, 360px); }
+.list-jobs { max-height: 26vh; }
+
+.item {
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  cursor: pointer;
+  background: var(--panel-2);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.item:hover { border-color: var(--line-strong); }
+.item.is-active { border-color: var(--accent); background: var(--selected-bg); }
+.item-name { font-weight: 600; }
+.item-meta { color: var(--muted); font-size: var(--text-xs); margin-left: auto; text-align: right; }
+.item-sub { color: var(--muted); font-size: var(--text-xs); }
+/* The district a building belongs to. Read before the coordinates, because it
+   is the reason the building is there and the coordinates are only the result. */
+.item-zone {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 0 7px;
+  align-self: center;
+}
+.item-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; align-self: center; }
+/* A plot the agents are building: the status as a word, in its colour, since
+   it can stay there for minutes while the dot alone says little. */
+.item-badge {
+  color: #1a1410;
+  background: var(--s-building);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  padding: 0 7px;
+  align-self: center;
+}
+.empty { color: var(--muted); padding: 6px 2px; }
+
+/* ------------------------------------------------------------------- facts */
+
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--space-4); margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+.row { display: flex; gap: 8px; align-items: end; min-width: 0; }
+.row > * { min-width: 0; }
+.row > button { flex: 1 1 auto; }
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.setting-row > label { grid-column: 1 / -1; }
+.setting-row > button { width: 48px; padding-inline: 6px; }
+/* The materials switch is the whole row, not a field with a Set button: the
+   switch takes the width and its info mark stands at the end. */
+.setting-row.materials-row { display: flex; align-items: flex-start; gap: var(--space-2); }
+.setting-row.materials-row > button.ui-switch { width: auto; flex: 1; padding: 4px 6px 4px 4px; }
+/* Two captioned fields per row. A placeholder is not a label -- it is gone
+   the moment the field has a value, which is every field here after the
+   preset fills them in. */
+.road-style-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+  margin-bottom: 8px;
+}
+.road-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.road-field > span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.road-field > input { font-size: var(--text-sm); width: 100%; }
+/* Armed, so the next click on the map means something other than usual. */
+button.is-active { border-color: var(--accent); color: var(--accent); }
+#map.is-drawing { cursor: crosshair; }
+.row-thirds { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.row-end { justify-content: flex-end; }
+.row-end > button { flex: 0 0 auto; }
+.row label { color: var(--muted); white-space: nowrap; }
+
+/* The look of the kit's Field (ui/Field.svelte): the name above the control,
+   in the text's own ink, so a form of `.field` labels and one of Fields read
+   alike. */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > span { color: var(--text); font-size: var(--text-sm); font-weight: 500; }
+.plot-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 2px;
+}
+.plot-actions button { min-width: 0; padding-inline: 6px; }
+
+/* ------------------------------------------------------------- centre pane */
+
+.tabs { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+.tab {
+  min-height: var(--control-h);
+  padding: 0 14px;
+  font-size: var(--text-md);
+  white-space: nowrap;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-bottom-color: transparent;
+  color: var(--muted);
+}
+.tab.is-active { background: var(--panel); border-color: var(--line-strong); color: var(--text); }
+
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* ----------------------------------------------------------------- program */
+/* Read-only, and long: the one stage that scrolls rather than fitting. */
+.program {
+  height: 100%;
+  overflow-y: auto;
+  padding: 18px 22px 28px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.program-run { border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 18px; }
+.program-run:last-child { border-bottom: none; }
+.program-prompt { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.program-meta { margin: 2px 0 0; color: var(--muted); font-size: var(--text-xs); }
+.program-repair { margin: 4px 0 0; color: var(--warn, #d8aa52); font-size: var(--text-xs); }
+.program-head {
+  margin: 16px 0 6px;
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.program-style { margin: 0; }
+.program-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.program-zone,
+.program-plot {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel-2);
+  padding: 9px 12px;
+}
+.program-zone { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.program-plot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.program-key { font-weight: 600; }
+.program-terms { color: var(--muted); }
+.program-count { color: var(--muted); font-size: var(--text-xs); margin-left: auto; }
+/* The relations are the point of the abstract stage: this is where a building
+   says why it is where it is, in the only terms it was allowed. */
+.program-relations { margin: 5px 0 0; color: var(--accent); font-size: var(--text-xs); }
+.program-note { margin: 4px 0 0; color: var(--muted); flex-basis: 100%; }
+.program-raw { margin-top: 14px; color: var(--muted); }
+.program-raw summary { cursor: pointer; }
+.program-pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  max-height: 340px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+#map { display: block; width: 100%; height: 100%; cursor: grab; }
+#map.is-dragging { cursor: grabbing; }
+#viewer { position: absolute; inset: 0; }
+/* The renderer sets the canvas's drawing size and leaves its layout size to
+   this rule. Without one the canvas is laid out at its drawing size, which on
+   a screen with two device pixels to one is twice the stage each way: the
+   stage showed its top left quarter, and the build, drawn in the middle of
+   the canvas, sat in a corner of what could be seen. */
+#viewer canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#viewer canvas.is-dragging { cursor: grabbing; }
+#viewer canvas.is-panning { cursor: move; }
+
+.map-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(12, 15, 19, 0.82);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+.map-legend span { display: flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.s-planned { background: var(--s-planned); }
+.s-queued { background: var(--s-queued); }
+.s-generating { background: var(--s-generating); }
+.s-building { background: var(--s-building); }
+.s-applied { background: var(--s-applied); }
+.s-undone { background: var(--s-undone); }
+.s-failed { background: var(--s-failed); }
+
+.viewer-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(12, 15, 19, 0.82);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.viewer-hint { margin-left: auto; opacity: 0.75; }
+.viewer-bar .viewer-hint + button { margin-left: 0; }
+.viewer-bar button + button { margin-left: 0; }
+.viewer-bar button { margin-left: auto; min-height: var(--control-h-sm); font-size: var(--text-xs); }
+
+/* ----------------------------------------------------------------- dialogs */
+
+/* The kit's look (ui2): a card above the page, its title, the fields with
+   their names, and the buttons in a row at the foot, the one that does it on
+   the right. The planner's three dialogs and ask()'s question share it. */
+dialog {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--text);
+  padding: 0;
+  width: min(560px, calc(100vw - 32px));
+  box-shadow: var(--shadow-pop);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.dialog-form { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); }
+.dialog-form h2 { margin: 0; font-size: var(--text-xl); font-weight: 600; }
+.dialog-form .row { gap: var(--space-3); }
+.dialog-form .row-thirds { gap: var(--space-3); }
+.dialog-form > .row-end {
+  margin: var(--space-2) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line);
+  background: var(--panel-2);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.dialog-form > .row-end > button { min-width: 96px; }

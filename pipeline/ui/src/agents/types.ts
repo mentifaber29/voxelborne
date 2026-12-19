@@ -1,0 +1,41 @@
+/* The agent control service's types, taken as they are from the agent's own
+   source (src/control/types.ts at the repository root), the way the planner's
+   are generated from its OpenAPI document: the service and this page cannot
+   describe the same field two ways. Type-only, so nothing of the agent's code
+   is bundled. */
+export type {
+  AgentState,
+  AgentSummary,
+  AgentView,
+  BoardMemberView,
+  BoardTaskView,
+  BoardView,
+  BudgetView,
+  BuildPreset,
+  ControlEvents,
+  ControlSettings,
+  ControlState,
+  EffectiveSetting,
+  ModelPrice,
+  NavDecisionView,
+  NavImageView,
+  PeersView,
+  PeerView,
+  PlanStepView,
+  ProcessKind,
+  ProcessSummary,
+  ProcessView,
+  RegistryEntry,
+  ServerRef,
+  SettingsSaved,
+  SettingsView,
+  StructureView,
+  TaskView,
+  TraceEventView,
+  UsageByModel,
+  UsageKind,
+  UsageReport,
+  UsageRow,
+  UsageView,
+  Vec3,
+} from "../../../../src/control/types";

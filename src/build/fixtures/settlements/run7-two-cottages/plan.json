@@ -1,0 +1,77 @@
+{
+  "name": "run7-two-cottages",
+  "source": {
+    "run": "2026-11-19_13-08-48_settlement-run_s6",
+    "plan": "plan_ac252d5b40d45461",
+    "description": "Two small rustic cottages of cobblestone foundations and walls with spruce plank accents, spruce doors, glass panes, and warm lanterns, with a simple gravel road connecting them.",
+    "composer": "gpt-6-luna",
+    "drafter": "gpt-6-luna"
+  },
+  "groundOrigin": {
+    "x": 2067,
+    "y": 56,
+    "z": 19000
+  },
+  "packages": [
+    {
+      "id": "pkg_1d89da4ae2259749",
+      "kind": "foundation",
+      "plot": "cottage-one",
+      "origin": {
+        "x": 2071,
+        "y": 62,
+        "z": 19004
+      },
+      "file": "01-foundation-cottage-one.schem",
+      "toDo": 97
+    },
+    {
+      "id": "pkg_2736f4b17ea2b00c",
+      "kind": "foundation",
+      "plot": "cottage-two",
+      "origin": {
+        "x": 2080,
+        "y": 63,
+        "z": 19004
+      },
+      "file": "02-foundation-cottage-two.schem",
+      "toDo": 21
+    },
+    {
+      "id": "pkg_52228ba3acd08bef",
+      "kind": "building",
+      "plot": "cottage-one",
+      "origin": {
+        "x": 2071,
+        "y": 62,
+        "z": 19004
+      },
+      "file": "03-building-cottage-one.schem",
+      "toDo": 291
+    },
+    {
+      "id": "pkg_88d7416b71b94b8d",
+      "kind": "building",
+      "plot": "cottage-two",
+      "origin": {
+        "x": 2081,
+        "y": 62,
+        "z": 19004
+      },
+      "file": "04-building-cottage-two.schem",
+      "toDo": 410
+    },
+    {
+      "id": "pkg_96860b208a3f29d7",
+      "kind": "road",
+      "plot": "road-cottage-one-cottage-two",
+      "origin": {
+        "x": 2079,
+        "y": 62,
+        "z": 19007
+      },
+      "file": "05-road-road-cottage-one-cottage-two.schem",
+      "toDo": 3
+    }
+  ]
+}

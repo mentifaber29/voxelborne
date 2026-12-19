@@ -1,0 +1,30 @@
+# What Docker gets to build the agent's image (docker/agent.Dockerfile): nothing but what is named
+# here. So no .env, no memory, no run traces, no server worlds and no .git can end up in an image,
+# whatever is added to the repository later.
+*
+
+!package.json
+!package-lock.json
+!tsconfig.json
+!src
+!packs
+!profiles
+!tools
+# The box's own files: its tests read them (src/container/box.test.ts).
+!compose.agent.yaml
+!.dockerignore
+!docker
+!llm-providers.example.json
+!pipeline
+pipeline/*
+# The dashboard's page, and the example a unit test of the pipeline's setup reads.
+!pipeline/.env.example
+!pipeline/ui
+pipeline/ui/node_modules
+pipeline/ui/dist
+
+# Never, wherever they lie.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
