@@ -115,4 +115,15 @@ where the old file read them again at every step: 2.4 to 5 times faster on scans
 - The server tests of the touched topics: `portalPocket22c.itest.ts`, `crystalHand11f.itest.ts`, `walk1.itest.ts`, and
   the 17 that import the boat's modules, `boatDrop.itest.ts` and the riding tests among them (no Docker on the machine
   of the round).
-- The digest tests on Node 22, the version of the CI.
+- The digest tests on Node 22 were not run in the round; clean1c below has the CI's run of them.
+
+## clean1c: the digests on Node 22
+
+The CI ran on the public repository for the first time (2026-12-19, Linux, Node 22): of the five digest tests, four
+files passed and one test of the fifth failed, `boxAt` of `vanillaStepClean1.test.ts`. Not the module: the test's own
+inputs. Its generator of any number multiplied by `10 ** n` for n from -8 to 8, which Node computes when the test runs,
+and that power is not the nearest double for every n on Node 22 as it is on Node 24, where the digests were written.
+`boxAt` is the one export whose inputs come from that generator. The powers are written out as literals now (`TENS`),
+which every Node reads the same. On Node 24 the literals equal the powers bit for bit, so the test passes there with
+the digest unchanged: the inputs are the ones the replaced file was measured with. The other powers in the digest
+tests are powers of two.

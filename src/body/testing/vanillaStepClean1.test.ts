@@ -178,6 +178,9 @@ function coord(r: Rng): number {
   if (k < 0.86) return stepFloat(n + r.sign() * 1e-7, r.int(-2, 2));
   return (r.float() * 2 - 1) * 6;
 }
+/** The powers of ten from 1e-8 to 1e8, written out: `10 ** n` is not the nearest double for every n on every version of
+ *  Node (22 and 24 differ), and the inputs have to be the same everywhere for the digests to hold. */
+const TENS = [1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8];
 function anyNum(r: Rng): number {
   const k = r.unit();
   if (k < 0.04) return NaN;
@@ -187,7 +190,7 @@ function anyNum(r: Rng): number {
   if (k < 0.25) return r.sign() * r.pick(SIZES);
   if (k < 0.45) return small(r);
   if (k < 0.8) return coord(r) * r.pick(SCALES);
-  return (r.float() * 2 - 1) * 10 ** r.int(-8, 8);
+  return (r.float() * 2 - 1) * TENS[r.int(-8, 8) + 8];
 }
 function mkBox(minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number): Box {
   return { minX, minY, minZ, maxX, maxY, maxZ };
