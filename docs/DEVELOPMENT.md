@@ -10030,6 +10030,8 @@ machine without a fan.
      three of the supervisor's tests held only on Windows. No code under test changed. pub12b: the ladder test of
      `vines19f5.test.ts`, the one test the CI still failed after it, took a part of a way for the whole: its file's
      process has several bots, whose searches compute in slices (w12), and its planner now runs the search to its end.
+     pub12c: the one test the CI failed after that, `trail25e.test.ts`, read two pieces of a trail that began in one
+     millisecond by their place in the list; it has a clock of its own, 50 ms on at each tick.
      [`docs/phases/pub12.md`](phases/pub12.md).
    - **en1** (unit tests; the five series with the real model: one run of the old instructions and three of the new,
      three more of each where the new missed more; no eval run): the small model's instructions and the words under

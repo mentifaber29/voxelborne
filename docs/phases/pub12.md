@@ -84,3 +84,32 @@ limit tried in pub12 could not help: the slice replaces the search's own limit f
 Checked on Windows with eight copies of the file run at once, the plans written out: before, one of the 80 tests
 failed and searches came back partial; after, in two such runs, all 160 tests pass, 378 searches were carried on
 after a part and every plan was a success.
+
+## pub12c: the trail test's ticks are 50 ms apart
+
+The CI's run on the public repository after pub12b (Linux, Node 22): of 6,264 tests 6,259 pass, 4 are skipped, none is
+cancelled and one fails, another one than before: `src/body/trail25e.test.ts`, "a teleport, lava, a ride and the way
+out of the Nether end the piece", with 'teleport' where 'lava' is expected. The ladder test passes. The same test had
+failed once in a run of the whole suite on Windows.
+
+The cause: the test reads the trail's pieces by their place in the list. The list is kept in the order the pieces
+began (`prunePieces` in `src/body/trail.ts`), and of two pieces that began in the same millisecond the one that
+ended later comes first. The test's ticks came microseconds apart, so its first piece and the one after the teleport
+began in one millisecond; whenever the next millisecond came before a later tick ended the second piece, the two were
+listed the wrong way round. The test now has a clock of its own that moves 50 ms at each tick, as a game's ticks are
+apart.
+
+Checked on Windows with the one test run 20,000 times in a file: in its form of before 63 fail, each with the wrong
+order read at one of the test's three places (27, 21 and 15 times); in the new form none, and the clock is the real
+one again after the test. The typecheck.
+
+Left as it is: `prunePieces`. Nothing in the game reads the order of the pieces (a route over them joins them by
+their cells, `trailRoute`), and which pieces are kept does not depend on it. In a game two pieces can begin in one
+millisecond only where ticks come back to back, which the library makes up after a stall (four at most).
+
+The whole suite with the change, on Linux and Node 22: of 6,264 tests 6,260 pass, 4 are skipped, none fails and none
+is cancelled. It ran as the unit tests alone on a runner with 7 GB of memory, where the typecheck does not pass
+(above); the suite takes 29 minutes there, 11 on the runner of the runs before. On Windows and Node 24, in this
+round's checkout: 6,246 pass, 5 are skipped and 13 fail, none of them a test this round or the two before it touched.
+Ten are tests that compare source text and meet the CRLF line ends this checkout has had on disk since before pub11,
+two are the site managers' (process signals on Windows) and one is a long test at its time limit (`magmaColumn8h`).

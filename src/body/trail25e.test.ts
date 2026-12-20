@@ -367,40 +367,50 @@ test("25e: the recorder: the cells stood on in the Nether, simplified; a fall en
   assert.ok(route.points.some((p) => p.via === "rise"));
 });
 
-test("25e: a teleport, lava, a ride and the way out of the Nether end the piece; out of the Nether nothing is recorded; the knob off is the line", () => {
+test("25e: a teleport, lava, a ride and the way out of the Nether end the piece; out of the Nether nothing is recorded; the knob off is the line", (t) => {
+  // pub12c: the test's own clock, 50 ms on at each tick, as a game's ticks are. The pieces are kept in the order they
+  // began, and of two that began in one millisecond the one that ended later comes first (prunePieces). By the real
+  // clock the first two pieces here began in one millisecond, and when the next one came before the lava's tick they
+  // were read the wrong way round: 'teleport' where 'lava' is, 35 times in 40,000 on an idle machine.
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
   const bot = fakeBot();
   const b = bot as unknown as Bot;
   forgetTrails(b);
-  for (let x = 0; x <= 5; x++) stand(bot, x, 64, 0);
-  stand(bot, 40, 64, 0);
-  stand(bot, 41, 64, 0);
+  const step = (x: number): void => {
+    t.mock.timers.tick(50);
+    stand(bot, x, 64, 0);
+  };
+  for (let x = 0; x <= 5; x++) step(x);
+  step(40);
+  step(41);
   let pieces = trailPieces(b);
   assert.equal(pieces[0].to, "teleport");
   assert.equal(pieces[1].from, "teleport");
   bot.entity.isInLava = true;
   bot.entity.onGround = false;
+  t.mock.timers.tick(50);
   noteTrailTick(b);
   bot.entity.isInLava = false;
-  stand(bot, 42, 64, 0);
-  stand(bot, 43, 64, 0);
+  step(42);
+  step(43);
   pieces = trailPieces(b);
   assert.equal(pieces[1].to, "lava");
   assert.equal(pieces[2].from, "lava");
   bot.game.dimension = "overworld";
-  stand(bot, 44, 64, 0);
-  stand(bot, 45, 64, 0);
+  step(44);
+  step(45);
   pieces = trailPieces(b);
   assert.equal(pieces.length, 3);
   assert.equal(pieces[2].to, "left");
   bot.game.dimension = "the_nether";
-  stand(bot, 46, 64, 0);
-  stand(bot, 47, 64, 0);
+  step(46);
+  step(47);
   assert.equal(trailPieces(b)[3].from, "arrival");
   const was = trailKnobs.record;
   try {
     trailKnobs.record = false;
-    stand(bot, 48, 64, 0);
-    stand(bot, 49, 64, 0);
+    step(48);
+    step(49);
     assert.equal(trailPieces(b).length, 4);
     assert.equal(trailPieces(b)[3].to, "off");
   } finally {
