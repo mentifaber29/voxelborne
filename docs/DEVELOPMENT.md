@@ -10031,8 +10031,10 @@ machine without a fan.
      `vines19f5.test.ts`, the one test the CI still failed after it, took a part of a way for the whole: its file's
      process has several bots, whose searches compute in slices (w12), and its planner now runs the search to its end.
      pub12c: the one test the CI failed after that, `trail25e.test.ts`, read two pieces of a trail that began in one
-     millisecond by their place in the list; it has a clock of its own, 50 ms on at each tick.
-     [`docs/phases/pub12.md`](phases/pub12.md).
+     millisecond by their place in the list; it has a clock of its own, 50 ms on at each tick. pub12d: the one test
+     the CI failed after that, `pathBudget.test.ts`'s turn of a planning loop, asked for room in the next window after
+     one turn, and a timer of Node can come a part of a millisecond before the window's end; it now reads what the
+     turn asks its timer for and turns as the loops do. [`docs/phases/pub12.md`](phases/pub12.md).
    - **en1** (unit tests; the five series with the real model: one run of the old instructions and three of the new,
      three more of each where the new missed more; no eval run): the small model's instructions and the words under
      them in English, the owner's word of 2026-12-19 (translated: "Change the instructions away from German and adapt

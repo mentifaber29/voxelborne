@@ -82,7 +82,7 @@ test("a held-back search is credited the time it was not given, up to its own li
   assert.equal(creditSearch({ startTime: 0, timeout: Infinity }, 10), 0, "a search with no limit needs none");
 });
 
-test("a planning loop's turn: the event loop let go at once while the window has room, else until the next window", async () => {
+test("a planning loop's turn: the event loop let go at once while the window has room, else until the next window", async (t) => {
   joinPathBudget({});
   const alone = Date.now();
   await pathTurn();
@@ -92,9 +92,27 @@ test("a planning loop's turn: the event loop let go at once while the window has
   const now = performance.now();
   grantPath(40, search, now);
   spentPath(45, now);
+  // pub12d: what the turn asks its timer for is read off the call, and the turns go on as a planning loop's do. A timer
+  // of Node goes by a clock of whole milliseconds, so it can come a part of a millisecond before the window's end as
+  // performance.now() has it. The search is then given nothing and the loop turns once more (nav.ts, edge.ts: while the
+  // result is partial). The line before asked for room after the one turn, and failed for it in one CI run of seven.
+  const end = now - (now % pathBudgetKnobs.windowMs) + pathBudgetKnobs.windowMs;
+  const rest = (at: number): number => Math.max(0, Math.ceil(end - at));
+  const timers = t.mock.method(globalThis, "setTimeout");
   const before = performance.now();
-  await pathTurn();
+  const turn = pathTurn();
+  const called = performance.now();
+  timers.mock.restore();
+  assert.equal(timers.mock.callCount(), 1);
+  const asked = Number(timers.mock.calls[0].arguments[1]);
+  assert.ok(asked >= rest(called) && asked <= rest(before), `asked for ${asked} ms with ${rest(before)} ms of the window left`);
+  await turn;
   const waited = performance.now() - before;
   assert.ok(waited < 200, `waited ${waited} ms`);
-  assert.ok(grantPath(40, search, performance.now()) > 0, "the next window has room");
+  let given = grantPath(40, search, performance.now());
+  while (given === 0 && performance.now() - before < 200) {
+    await pathTurn();
+    given = grantPath(40, search, performance.now());
+  }
+  assert.ok(given > 0, "the next window has room");
 });

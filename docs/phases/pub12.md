@@ -113,3 +113,34 @@ is cancelled. It ran as the unit tests alone on a runner with 7 GB of memory, wh
 round's checkout: 6,246 pass, 5 are skipped and 13 fail, none of them a test this round or the two before it touched.
 Ten are tests that compare source text and meet the CRLF line ends this checkout has had on disk since before pub11,
 two are the site managers' (process signals on Windows) and one is a long test at its time limit (`magmaColumn8h`).
+
+## pub12d: the turn test turns as a planning loop does
+
+The CI's run after pub12c (Linux, Node 22): of 6,264 tests 6,259 pass, 4 are skipped, none is cancelled and one
+fails, one that had passed in the six runs before: `src/body/pathBudget.test.ts`, "a planning loop's turn: the event
+loop let go at once while the window has room, else until the next window", at its last line, "the next window has
+room". The trail test and the ladder test pass.
+
+The cause: `pathTurn` waits for the end of a spent window by a timer of as many whole milliseconds as are left, and
+the test asked for room in the next window after that one turn. A timer of Node goes by a clock of whole
+milliseconds and can come a part of a millisecond before the window's end as `performance.now()` has it; the window
+is then still the spent one. Measured on Linux with Node 22, a turn at a spent window 1,200 times in a process, twice:
+289 and 359 of them ended before the window's end, by 1.6 ms at most, and with four such processes at once 117 to 189
+of 800. All but two of those were given nothing (the window ended in the moment after), and each had room after one
+more turn. On Windows with Node 24 none of 1,200 came early.
+
+Nothing in the game takes one turn for enough: every loop that plans back to back turns while its search's result is
+a part (`nav.ts`, `edge.ts`, `lavaBridge.ts`, `swim.ts`, `reflexes.ts`), and a search given nothing returns its part
+at once, as it does whenever the window is spent. Such a loop makes one more turn of about a millisecond.
+`pathBudget.ts` is left as it is.
+
+The test now reads what the turn asks its timer for off the call (the rest of the window in whole milliseconds, by
+the time before and after the call) and then turns as a planning loop does until the search is given something,
+within the 200 ms it allowed before. A turn that does not wait still fails it (tried with the wait set to 0: "asked
+for 0 ms with 49 ms of the window left").
+
+Checked on Linux with Node 22 with the test in both forms many times in a file: alone, the form of before fails 90 of
+400 and the new one none of 400; four such files at once, five times: the form of before fails at its last line 218
+to 273 of 1,200 each time, the new one none of 6,000. (In three of the five, each file's first test also failed the
+zero timeout's 250 ms while the four processes started on two cores; with another test first, none did. The test here
+is its file's eighth.) The changed file five times there and on Windows: 8 of 8. The typecheck.
