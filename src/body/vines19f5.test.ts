@@ -95,7 +95,13 @@ function planned(w: SyncWorld, place: Place): { status: string; path: Moved[] } 
   noClimbTraps(bot, m);
   const [gx, gy, gz] = place.goal;
   const [sx, sy, sz] = place.start;
-  return new AStar(new Vec3(sx, Y + sy, sz), m, new goals.GoalNear(gx, Y + gy, gz, 1), 3000, 5000).compute() as { status: string; path: Moved[] };
+  // pub12: the search to its end. navPlanned below sets navigation up for a bot at each call, which makes this a process
+  // of several bots, and their searches compute in slices (pathBudget.ts): one compute() gave the part of the way found
+  // so far when the machine was busy, and the walk over it ended after a few ticks at the height it began at.
+  const search = new AStar(new Vec3(sx, Y + sy, sz), m, new goals.GoalNear(gx, Y + gy, gz, 1), 60000, 5000) as { compute(): { status: string; path: Moved[] } };
+  let found = search.compute();
+  while (found.status === "partial") found = search.compute();
+  return found;
 }
 
 /**

@@ -54,11 +54,10 @@ and this round changes tests only.
 
 ## Open
 
-- **`vines19f5.test.ts`, the walk down the open wall's ladder (126), fails now and then** on Windows and on Linux
-  alike, before the round too: the line's walk ends as reached after 15 ticks at the height it began at. In 20 runs
-  with the plan written out the plan was the same every time (success, 21 and 33 nodes) and the test passed; a failing
-  run's plan was not seen. A longer limit for the plan's search did not help and was taken back. The cause is not
-  found.
+- `vines19f5.test.ts`, the walk down the open wall's ladder (126), failed now and then on Windows and on Linux alike,
+  before the round too, and its cause was not found in the round: pub12b below has it.
+- 23 more test files plan a way with one `compute()`. Each holds as long as its process sets navigation up
+  for one bot at most; one that sets it up for more gets parts of ways on a busy machine, as the ladder test did.
 - Other test files may wait for something that does not hold the loop and have been lucky so far: they would show as
   cancelled tests on Node 22 and get the same import.
 - With the loop held, a test that waits for something that never comes hangs until the job is ended, where Node 22
@@ -67,3 +66,21 @@ and this round changes tests only.
   ended with "heap out of memory"; on the public repository's runner it passes. The workflow is unchanged.
 - On a Windows machine that ran the suite before the round, the directory `\w\server-data-3` is still on the
   checkout's drive, empty; nothing removes it.
+
+## pub12b: the ladder test's search runs to its end
+
+The CI's run on the public repository after pub12 (Linux, Node 22): of 6,264 tests 6,259 pass, 4 are skipped, none is
+cancelled and one fails, the ladder test of `vines19f5.test.ts`, as in both runs before it: the line's walk is
+"reached" after 15 ticks at the height it began at.
+
+The cause: the test's planner called the path search's `compute()` once and took its answer for the way. The same
+file's `navPlanned` sets navigation up for a bot at each call, so the file's process is one of several bots, whose
+searches compute in slices (`src/body/pathBudget.ts`, w12: a share of each 50 ms window, smaller the busier the
+thread). On a busy machine the one `compute()` came back after 15 to 20 ms as "partial" with the part of the way
+found so far (17 of 21 nodes, 26 of 33 in the runs written out); a walk over a part that ends on the rim is over
+after a few ticks. The planner now calls `compute()` until the search is over, as `navPlanned` does. The longer
+limit tried in pub12 could not help: the slice replaces the search's own limit for each call.
+
+Checked on Windows with eight copies of the file run at once, the plans written out: before, one of the 80 tests
+failed and searches came back partial; after, in two such runs, all 160 tests pass, 378 searches were carried on
+after a part and every plan was a success.

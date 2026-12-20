@@ -10027,8 +10027,9 @@ machine without a fan.
      digest test's own inputs, clean1c); the rest was there before and is the tests': Node 22 ends a test file while a
      test waits for something that does not hold the event loop (`src/core/testing/keepLoop.ts`, imported by the
      eleven files it cancelled), two lag watches and the lava hand-over's time were read at the wrong moment, and
-     three of the supervisor's tests held only on Windows. No code under test changed. The ladder test of
-     `vines19f5.test.ts` still fails now and then on every system, its cause not found.
+     three of the supervisor's tests held only on Windows. No code under test changed. pub12b: the ladder test of
+     `vines19f5.test.ts`, the one test the CI still failed after it, took a part of a way for the whole: its file's
+     process has several bots, whose searches compute in slices (w12), and its planner now runs the search to its end.
      [`docs/phases/pub12.md`](phases/pub12.md).
    - **en1** (unit tests; the five series with the real model: one run of the old instructions and three of the new,
      three more of each where the new missed more; no eval run): the small model's instructions and the words under
