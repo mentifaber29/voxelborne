@@ -5,6 +5,7 @@
 // (src/core/offLoop.ts), the traces' appends in a timer. A second process that writes during the stall is a worker thread
 // of its own, outside the stall, as a command (`npm run agent -- --add`) or another agent process is.
 import { test } from "node:test";
+import "../core/testing/keepLoop";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -175,6 +176,8 @@ async function agentThroughAStall(on: boolean): Promise<Arm> {
     const other = otherProcess(t0 + OTHER_AT, ADD_TASK, { file: queue.file, goal: "A task from the command line." });
     await until(() => traced.some((r) => r.type === "agent_task_start"), 8000, "the task taken");
     await other;
+    // pub12: the watch's own tick after the stall first (the wait's timer can come before it, and the hold was then not counted).
+    await sleep(100);
     const holdMs = lag.stop();
     const seen = traced.find((r) => r.type === "agent_idle_end")?.at ?? Number.NaN;
     return { holdMs, seenAfterStallMs: seen - stall.to };

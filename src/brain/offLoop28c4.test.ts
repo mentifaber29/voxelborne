@@ -7,6 +7,7 @@
 // thread (the fix). Another process that writes during the stall is a worker thread of its own, outside the stall, and
 // takes the board's lock as a process does.
 import { test } from "node:test";
+import "../core/testing/keepLoop";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -215,6 +216,8 @@ const idleClaimThroughAStall = (on: boolean): Promise<Arm> =>
     try {
       await otherProcess(t0 + OTHER_AT, POST, { file, goal: "A task for the team." });
       await until(() => traced.some((r) => r.type === "agent_board_claim"), 8000, "the task claimed");
+      // pub12: the watch's own tick after the stall first (the wait's timer can come before it, and the hold was then not counted).
+      await sleep(100);
       const holdMs = lag.stop();
       const claimed = traced.find((r) => r.type === "agent_board_claim");
       assert.equal(claimed?.data.id, "b2");
@@ -251,6 +254,7 @@ const boardTaskWatchThroughAStall = (on: boolean): Promise<Arm> =>
     try {
       await otherProcess(t0 + OTHER_AT, CANCEL, { file, id: "b1" });
       await until(() => traced.some((r) => r.type === "agent_task_interrupt"), 8000, "the task stopped");
+      await sleep(100);
       const holdMs = lag.stop();
       const stopped = traced.find((r) => r.type === "agent_task_interrupt");
       assert.equal(stopped?.data.reason, "cancelled by cli");

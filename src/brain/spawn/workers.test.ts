@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
+import "../../core/testing/keepLoop";
 import { keepClear, keepClearFrom, keptClearAt, keptSites, relayKeepClear } from "../../body/keepClear";
 import type { StashResult } from "../../body/stash";
 import { processLoadKnobs } from "../../core/processLoad";

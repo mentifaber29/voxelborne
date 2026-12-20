@@ -114,7 +114,9 @@ test("start: a stopped server whose world is another checkout's is started as it
 });
 
 test("stop and remake are refused while the lock is held, unless forced; the world stays", async () => {
-  const containers: FakeContainer[] = [{ n: 3, running: true, health: "healthy", dataDir: "/w/server-data-3", env: fabricEnv() }];
+  // pub12: the remake makes the world's directory, so it is one under the temporary directory (not `/w`, which no test may make on Linux).
+  const world = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "mc-supervisor-world-")), "server-data-3");
+  const containers: FakeContainer[] = [{ n: 3, running: true, health: "healthy", dataDir: world, env: fabricEnv() }];
   const { sup, docker } = setup(containers, { held: [3] });
   await assert.rejects(sup.stop(3, false), (e: unknown) => e instanceof Refusal && e.status === 409 && /not stopped, in use by eval z1\/brain/.test(e.message));
   await assert.rejects(sup.apply(3, false), (e: unknown) => e instanceof Refusal && e.status === 409 && /not remade, in use by/.test(e.message));
@@ -127,10 +129,10 @@ test("stop and remake are refused while the lock is held, unless forced; the wor
   assert.deepEqual(docker.changes(), [
     {
       args: ["compose", "-f", COMPOSE_FILE, "-p", "voxelborne-server-3", "up", "-d", "--force-recreate", "--wait", "--wait-timeout", "900"],
-      env: { MC_PORT: "25567", RCON_PORT: "25577", MC_DATA_DIR: "/w/server-data-3", MC_SERVER_TYPE: "FABRIC", MC_MODRINTH_PROJECTS: ALL_MODS, MC_SEED: "mcagent-eval", MC_DIFFICULTY: "easy" }
+      env: { MC_PORT: "25567", RCON_PORT: "25577", MC_DATA_DIR: world, MC_SERVER_TYPE: "FABRIC", MC_MODRINTH_PROJECTS: ALL_MODS, MC_SEED: "mcagent-eval", MC_DIFFICULTY: "easy" }
     },
     // Down as servers:down does it: the environment as it is (.env's MC_SEED here), no settings of the server.
-    { args: ["compose", "-f", COMPOSE_FILE, "-p", "voxelborne-server-3", "down"], env: { MC_PORT: "25567", RCON_PORT: "25577", MC_DATA_DIR: "/w/server-data-3", MC_SEED: "mcagent-eval" } }
+    { args: ["compose", "-f", COMPOSE_FILE, "-p", "voxelborne-server-3", "down"], env: { MC_PORT: "25567", RCON_PORT: "25577", MC_DATA_DIR: world, MC_SEED: "mcagent-eval" } }
   ]);
   const free = setup([]);
   await assert.rejects(free.sup.stop(2, false), (e: unknown) => e instanceof Refusal && /no container/.test(e.message));

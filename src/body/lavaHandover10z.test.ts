@@ -38,13 +38,14 @@ function fakeBot(feet: () => string): Bot {
   return bot as unknown as Bot;
 }
 
-function hostFor(bot: Bot, interrupts: string[]): ReflexHost {
+function hostFor(bot: Bot, interrupts: string[], times: number[] = []): ReflexHost {
   const activity = { fighting: false };
   return {
     bot,
     context: (signal: AbortSignal): ActionContext => ({ bot, signal, hand: new Mutex(), activity }),
     interrupt: (reason: string) => {
       interrupts.push(reason);
+      times.push(Date.now());
       return false;
     },
     busy: false,
@@ -70,7 +71,8 @@ test("10z: a reaction cut 'in lava' hands straight to escape_lava, and the progr
   let feet = "air";
   const bot = fakeBot(() => feet);
   const interrupts: string[] = [];
-  const reflexes = new Reflexes(hostFor(bot, interrupts));
+  const times: number[] = [];
+  const reflexes = new Reflexes(hostFor(bot, interrupts, times));
   const r = reflexes as unknown as Internals;
   // The reflexes on, the ticks driven here (no interval of its own).
   r.timer = setInterval(() => undefined, 60000);
@@ -90,7 +92,10 @@ test("10z: a reaction cut 'in lava' hands straight to escape_lava, and the progr
     const cutAt = Date.now();
     // The hand-over: escape_lava began at once (no quarter second's tick, no program first).
     for (let i = 0; i < 40 && !interrupts.includes("reflex escape_lava: in lava"); i++) await sleep(5);
-    assert.ok(Date.now() - cutAt < 150, `escape_lava ${Date.now() - cutAt} ms after the cut`);
+    // pub12: by the time escape_lava began (its interrupt), not by the time this loop comes back: the escape's first work
+    // holds the thread, 170 ms and more on a slow machine, and the limit was then missed with the hand-over 20 ms after the cut.
+    const began = times[interrupts.indexOf("reflex escape_lava: in lava")] ?? Number.NaN;
+    assert.ok(began - cutAt < 150, `escape_lava ${began - cutAt} ms after the cut`);
     assert.deepEqual(interrupts, ["reflex defend: attacked by zombie from 1.1 blocks", "reflex escape_lava: in lava"]);
     assert.equal(settledAt, 0, "the program still waits while the bot is in the lava");
     // Out of the lava: the escape ends, the program goes on.

@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
+import "../core/testing/keepLoop";
 import { ServerBusyError, type LockHolder } from "../server/lock";
 import { poolServer } from "../server/pool";
 import type { ActivityInput } from "./activity";
@@ -177,7 +178,8 @@ test("the closed list: every program's file and arguments as an array, its direc
 test("the guard and taskkill: the guard is a file of the repository next to this module; taskkill by its full path", () => {
   assert.ok(fs.statSync(GUARD).isFile());
   assert.equal(path.basename(GUARD), "programGuard.cjs");
-  assert.ok(path.isAbsolute(TASKKILL) && /system32[\\/]taskkill\.exe$/i.test(TASKKILL));
+  // pub12: a Windows path, whatever system the test runs on.
+  assert.ok(path.win32.isAbsolute(TASKKILL) && /system32[\\/]taskkill\.exe$/i.test(TASKKILL));
   const text = fs.readFileSync(GUARD, "utf8");
   assert.match(text, /shell: false/);
   assert.match(text, /process\.stdin\.on\("end", end\)/, "the guard ends the tree when the supervisor's pipe closes");

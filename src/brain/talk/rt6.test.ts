@@ -4,6 +4,7 @@
 // Fake body, scripted LLM.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "../../core/testing/keepLoop";
 import { FakeLlmClient, callTool } from "../llm/fakeClient";
 import type { LlmClient, UserItem } from "../llm/types";
 import { fakeBody } from "../testing/fakeBody";

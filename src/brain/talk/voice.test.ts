@@ -7,6 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
+import "../../core/testing/keepLoop";
 import { TaskAgent } from "../agent";
 import { FakeLlmClient, callTool, type FakeTurn } from "../llm/fakeClient";
 import type { LlmClient, LlmRequest, UserItem } from "../llm/types";

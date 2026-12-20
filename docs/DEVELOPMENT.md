@@ -10021,6 +10021,15 @@ machine without a fan.
    - **pub11** (a clone on Windows with the rule and without; the six test files that read line ends): `.gitattributes`
      checks every text file out with LF line ends, on Windows too, the owner's yes of 2026-12-19: nine unit tests that
      failed in a checkout with CRLF pass there. [`docs/phases/pub11.md`](phases/pub11.md).
+   - **pub12** (the suite of the commit before the publication's rounds on Linux with Node 22 and 24, for comparison;
+     the changed test files on Linux three times with each; no server, no model): the unit tests on Linux and on Node
+     22, after the CI's first run on the public repository failed 7 tests and cancelled 53. One failure was clean1's (a
+     digest test's own inputs, clean1c); the rest was there before and is the tests': Node 22 ends a test file while a
+     test waits for something that does not hold the event loop (`src/core/testing/keepLoop.ts`, imported by the
+     eleven files it cancelled), two lag watches and the lava hand-over's time were read at the wrong moment, and
+     three of the supervisor's tests held only on Windows. No code under test changed. The ladder test of
+     `vines19f5.test.ts` still fails now and then on every system, its cause not found.
+     [`docs/phases/pub12.md`](phases/pub12.md).
    - **en1** (unit tests; the five series with the real model: one run of the old instructions and three of the new,
      three more of each where the new missed more; no eval run): the small model's instructions and the words under
      them in English, the owner's word of 2026-12-19 (translated: "Change the instructions away from German and adapt

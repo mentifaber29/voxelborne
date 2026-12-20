@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "../core/testing/keepLoop";
 import { taskToolsOf } from "../build/agentTools";
 import { isManagerGoal } from "../build/goals";
 import { managerGoal } from "../build/townTools";

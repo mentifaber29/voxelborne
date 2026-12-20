@@ -1167,6 +1167,9 @@ Rules that follow for any change:
   round's case; keep it with the code it guards.
 - CI (`.github/workflows/build.yml`) starts from Actions → CI → Run workflow (on the branch chosen there). It runs
   `npm ci`, the typecheck and the unit tests on Node 22.
+- A test that waits for something that does not hold the event loop (a timer the code unrefs, the looks' thread, a
+  child's exit) imports `src/core/testing/keepLoop.ts` (pub12): Node 22 ends the file's process otherwise and cancels
+  that test and every test after it in the file; Node 24 does not, so the fault shows only in the CI.
 - Text files are checked out with LF line ends on every system (`.gitattributes`, pub11): some unit tests
   compare a file's text with what the code writes and fail in a checkout with CRLF.
 

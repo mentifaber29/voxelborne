@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import "../core/testing/keepLoop";
 import type { Bot } from "mineflayer";
 import { STONE_ENOUGH, collectRefusal, oreStep, searchingWithStone, setStepMarks, setTaskStep, stepMarksOf, type StepMarks } from "../body/oreSearch";
 import { cubesWanted, stepWantsCubes } from "../body/smallCubes";

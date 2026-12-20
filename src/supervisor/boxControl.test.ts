@@ -54,7 +54,10 @@ async function refused(p: Promise<unknown>, status: number, text?: RegExp): Prom
 }
 
 const changes = (fake: FakeBox): string[][] => fake.calls.map((c) => c.args).filter((a) => a[0] === "compose" || a[0] === "stop");
-const mine = (c: ReturnType<typeof boxContainer>, image = "voxelborne-box:abc", from = "C:\\checkout") => ({ ...c, Image: image, Labels: { ...c.Labels, [WORKDIR]: from } });
+/** The checkout as Docker gives it back, written another way than the control's `C:/checkout`: with backslashes on Windows;
+ *  elsewhere (pub12: no backslash is a separator there) with a slash at the end. */
+const WRITTEN = process.platform === "win32" ? "C:\\checkout" : "C:/checkout/";
+const mine = (c: ReturnType<typeof boxContainer>, image = "voxelborne-box:abc", from = WRITTEN) => ({ ...c, Image: image, Labels: { ...c.Labels, [WORKDIR]: from } });
 
 test("the state: up, partly, down; the image the box runs, the checkout it came from; a pool server is never the box's", async () => {
   const fake = new FakeBox([mine(boxContainer(), "voxelborne-box:main", "C:\\main"), mine(dashboardContainer(), "voxelborne-box:main", "C:\\main"), poolContainer(1)]);
@@ -68,7 +71,7 @@ test("the state: up, partly, down; the image the box runs, the checkout it came 
   assert.deepEqual([up.startedFrom, up.ownCheckout], ["C:\\main", false]);
   fake.containers = [mine(boxContainer()), mine({ ...dashboardContainer(), Running: false, Status: "exited" })];
   const partly = await box.view({ fresh: true });
-  assert.deepEqual([partly.state, partly.ownCheckout], ["partly", true], "C:\\checkout and C:/checkout are one directory");
+  assert.deepEqual([partly.state, partly.ownCheckout], ["partly", true], `${WRITTEN} and C:/checkout are one directory`);
   fake.containers = [poolContainer(1)];
   fake.images.clear();
   const down = await box.view({ fresh: true });
