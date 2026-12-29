@@ -1,5 +1,13 @@
 # Voxelborne
 
+**An autonomous, LLM-powered AI agent for Minecraft. Give it any task in plain words: it plays,
+gathers, builds, teams up, and beats the game from nothing.**
+
+[![Java Edition 1.21.11](https://img.shields.io/badge/Java_Edition-1.21.11-3c8527)](guide/getting-started.md)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Mineflayer-3178c6)](https://github.com/PrismarineJS/mineflayer)
+[![Models](https://img.shields.io/badge/LLM-OpenAI_%7C_Anthropic_%7C_Gemini_%7C_OpenRouter_%7C_local-8957e5)](guide/models-and-cost.md)
+[![MIT license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+
 <table>
 <tr>
 <td width="62%" align="center">
@@ -17,38 +25,54 @@ https://github.com/user-attachments/assets/cf78e84a-5ade-4706-9ebc-80987b3b1e30
 </tr>
 </table>
 
-An autonomous LLM agent for Minecraft. A freshly spawned bot gets a task in plain words, up to
-"Kill the ender dragon", and works through it with no human input: it plans, writes small
-programs against a library of game actions, sees what happened and decides the next step.
-Built in TypeScript on [Mineflayer](https://github.com/PrismarineJS/mineflayer) for Minecraft
-Java Edition 1.21.11.
+You say what you want, in the game's chat or on the command line. Voxelborne plans the way itself,
+writes small JavaScript programs while it plays, reads what happened and decides the next step,
+with no human input. There is no fixed list of tasks: whatever a survival player can do, you can
+ask for.
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
-> **Alpha, a hobby project.** Things break and change without notice. A whole run from an empty
-> inventory, with no human input, has killed the ender dragon at least 40 times so far (as of
-> 17 December 2026), but often not at the first try: most runs still end at their first death.
-> The single stages pass on their own.
+## What you can ask for
+
+| | For example |
+| --- | --- |
+| **Beat the game** | "Kill the ender dragon." |
+| **Get and make things** | "Get a diamond pickaxe." · "Put 16 iron ingots into the chest next to me." |
+| **Build** | "Build a small stone house with a chimney here." · "Build a village of five houses and a well, with a road between them." |
+| **Work as a team** | "Use three agents: get 64 iron ingots into the chest at spawn." |
+| **Play along** | "Follow me." · "Give me 16 cobblestone." · "Get on the horse." · "What are you doing?" |
+
+## What it does
+
+- **Beats the game from an empty inventory.** At least 40 ender dragon kills so far (as of
+  17 December 2026), one of them [on video](https://youtu.be/Fsrps9R0d_k): a random seed, 2h 42m 58s.
+- **Plays by a player's rules.** No operator, no cheat commands. Reach and line of sight are
+  enforced. The whole runs were played without X-ray: the agent knew only what it saw and heard. For
+  your own tasks that is a setting, `MC_PERCEPTION=vanilla`; by default it also finds blocks behind
+  walls.
+- **Splits work among agents.** It starts sub-agents as further players in the world, each with a
+  part of the task and a plan of its own. Several agents can also play as a team with a shared
+  board of tasks.
+- **Builds block by block.** From a schematic file, or designed by a model for the place: a house, a
+  settlement with roads and a wall, a town in districts. Code checks the result against the plan.
+- **Talks with you.** It takes tasks, answers questions and reports in the game's chat, in your
+  language, and every agent has a personality of its own.
+- **Looks after itself.** About eighty reflexes for mobs, lava, falls and drowning take over between
+  the model's decisions.
+- **Keeps track.** A plan with steps that code checks, a queue of tasks, and a memory of places and
+  lessons for each world.
+- **Runs on the model you choose.** OpenAI, Anthropic, Gemini, OpenRouter, or a local
+  OpenAI-compatible server.
+- **Shows and measures it all.** A live dashboard with costs, a spending limit and replays, and about
+  130 repeatable eval scenarios.
+
+> **Alpha, a hobby project.** Things break and change without notice. Not every task succeeds, and
+> most whole runs still end at their first death. Teams and building are newer and less tested than
+> a single agent; building is off until you [switch it on](guide/building.md).
 >
 > **It runs code that an LLM writes, and every model call costs money.** Run it in the Docker
 > container it starts in by default, and use a model key with a spending limit. See
 > [Safety](guide/safety.md).
-
-## What it does
-
-- Plays survival from nothing: wood, stone, iron and diamond tools, food, armour, a Nether portal
-  cast with buckets, blaze rods, ender pearls, the stronghold, the End and the dragon fight.
-- Plays as a player does: no operator or cheat command. Reach, line of sight and, if you choose,
-  what it can perceive are those of a survival player.
-- Reacts on its own to danger (mobs, lava, falls, drowning) with reflexes that take over between
-  the model's decisions.
-- Keeps a plan with checkable steps, a queue of tasks, and a memory of places and lessons per
-  world.
-- Talks with players in the game's chat and takes tasks from its owners. Teams of agents,
-  sub-agents and building (houses, settlements, towns) exist and are experimental.
-- Works with OpenAI, Anthropic, Google, OpenRouter or a local OpenAI-compatible server.
-- Comes with an eval harness of about 130 scenarios and a dashboard with a live view, replays and
-  run statistics.
 
 ## Quick start
 
