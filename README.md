@@ -1,12 +1,21 @@
 # Voxelborne
 
-<p align="center">
-  <a href="https://youtu.be/Fsrps9R0d_k"><img src="https://i.ytimg.com/vi/Fsrps9R0d_k/maxresdefault.jpg" width="400" alt="Watch the whole run on YouTube"></a>
-  <br>
-  <a href="https://youtu.be/Fsrps9R0d_k"><b>▶ Watch the whole run on YouTube</b></a>
-  <br>
-  From an empty inventory to the ender dragon in 2h 42m 58s, with no human input.
-</p>
+<table>
+<tr>
+<td width="62%" align="center">
+<a href="https://youtu.be/Fsrps9R0d_k"><img src="https://i.ytimg.com/vi/Fsrps9R0d_k/maxresdefault.jpg" width="400" alt="Watch the whole run on YouTube"></a>
+<br>
+<a href="https://youtu.be/Fsrps9R0d_k"><b>▶ Watch the whole run on YouTube</b></a>
+<br>
+From an empty inventory to the ender dragon in 2h 42m 58s, with no human input.
+</td>
+<td width="38%">
+
+https://github.com/user-attachments/assets/cf78e84a-5ade-4706-9ebc-80987b3b1e30
+
+</td>
+</tr>
+</table>
 
 An autonomous LLM agent for Minecraft. A freshly spawned bot gets a task in plain words, up to
 "Kill the ender dragon", and works through it with no human input: it plans, writes small
