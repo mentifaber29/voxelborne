@@ -14,9 +14,9 @@
 // The prices are claude-haiku-5-5's, in dollars a million tokens: fresh input 0.10, cache read 0.01, cache write 0.125,
 // output 0.50 (thinking included); a request whose prompt (all its input) is over 100,000 tokens costs five times all
 // four, and the line counts such requests (over100k). The four are DEFAULT_PRICES' for that model in
-// src/control/settings.ts. src/control/price.ts holds no table: its costOf reckons one price for every request, so the
-// ledger leaves the long prompt's price out (the loop compacts at 100K). Another model's calls are counted in tokens,
-// and the line says usd=?.
+// src/control/settings.ts, which has the long prompt's prices too since llm5 (the ledger counted every request at the
+// short ones until then); this file keeps its own reckoning. Another model's calls are counted in tokens, and the line
+// says usd=?.
 import type { LlmClient, LlmRequest, LlmUsage } from "../llm/types";
 
 /** claude-haiku-5-5, dollars a million tokens. */

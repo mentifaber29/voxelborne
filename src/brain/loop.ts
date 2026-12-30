@@ -8,10 +8,11 @@ import { DEATH_MESSAGE_MS, matchDeaths, type DeathSeen } from "./deaths";
 import type { ConversationItem, LlmClient, LlmRequest, LlmResponse, ToolCallItem, ToolDefinition } from "./llm/types";
 import { memoryDigest, nearbyPlacesLine, type Here } from "./memory/digest";
 import { MemoryRecorder, takenBackNote } from "./memory/recorder";
-import { packText, type Pack } from "./packs/library";
+import { packClosed, packText, type Pack } from "./packs/library";
 import { DeathWatch } from "./deathWatch";
 import { woodLine } from "./woodLine";
 import { villageLine } from "./villageLine";
+import { modesAmong } from "../core/taskModes";
 import { endHoldWords, endRunGoal, endStayGoal, finishHomeWords } from "./endRun";
 import { isBuildingGoal } from "../build/goals";
 import { withBuiltins } from "./builtinHelpers";
@@ -545,6 +546,8 @@ export class Brain {
       this.options.body.setRoomAdvisor?.(null);
       this.options.body.setTaskStep?.(null);
     this.options.body.setStepMarks?.(null);
+      // mode14: the task's modes end with its run, however it ended (see end()).
+      this.options.body.setTaskModes?.([]);
       // The task stays open for the next process; the session says how it ended.
       if (this.role === "task" && this.task) {
         try {
@@ -589,6 +592,10 @@ export class Brain {
     // 20f4: a building task (w10: the router's building group, else the goal's words, as the build tools and the packs read it):
     // the body's "some wood" rule holds not in it (src/body/legLogs.ts).
     body.setBuildingTask?.(this.options.groups ? this.options.groups.includes("building") : isBuildingGoal(goal));
+    // mode1: the task's modes (src/core/taskModes.ts), the router's word among its groups; none without a route. Told at every
+    // task's start, and taken back at its end (mode14, end()): a mode ends with its task (src/body/taskMode.ts).
+    const modes = modesAmong(this.options.groups);
+    body.setTaskModes?.(modes);
     // 14m: after the dragon home through the exit portal (src/body/endExit.ts), unless the ask names more to do in the End.
     body.setEndStay?.(endStay);
     // 19j3: the first way into the Nether kept on disk per world and bot (memory/netherRecord.ts), beside the journal: the
@@ -612,7 +619,9 @@ export class Brain {
       firstMessage: first,
       task: { id: this.task?.id ?? null, role: this.role, resumed: this.resumed, planFile: this.tasks.planFile, ...(opened.abandoned ? { abandoned: opened.abandoned } : {}) },
       // rt1: the End run's mode as the body was told it, and who said so.
-      endRun: { on: endRun, stay: endStay, by: this.options.endRun !== undefined ? "route" : "words" }
+      endRun: { on: endRun, stay: endStay, by: this.options.endRun !== undefined ? "route" : "words" },
+      // mode1: the task's modes as the body was told them; absent for a task with none, so its record is as before.
+      ...(modes.length > 0 ? { modes } : {})
     });
 
     let textAnswers = 0;
@@ -881,7 +890,7 @@ export class Brain {
       let output: string;
       if (MEMORY_TOOL_NAMES.has(call.name)) {
         const parsed = parseArguments(call.arguments);
-        output = parsed.error !== undefined ? `error: the arguments are not valid JSON (${parsed.error})` : runMemoryTool(call.name, parsed.value, this.memory, () => this.options.body.snapshot(), this.tasks.journal, (pack, again) => this.packRead(pack, call.name, again), (id) => this.packsHere.has(id));
+        output = parsed.error !== undefined ? `error: the arguments are not valid JSON (${parsed.error})` : runMemoryTool(call.name, parsed.value, this.memory, () => this.options.body.snapshot(), this.tasks.journal, (pack, again) => this.packRead(pack, call.name, again), (id) => this.packsHere.has(id), (pack) => packClosed(pack, this.options.groups));
         if (!output.startsWith("error")) saved.push(output);
       } else {
         output = "skipped: only save_place, save_note, save_helper and recall now; the context is being compacted";
@@ -935,6 +944,10 @@ export class Brain {
     this.options.body.setRoomAdvisor?.(null);
     this.options.body.setTaskStep?.(null);
     this.options.body.setStepMarks?.(null);
+    // mode14 (docs/phases/mode14.md): the task's modes end with it. Until the round the body kept them until the next
+    // task's start, so an agent that waited after a task of the deep dark had the ancient city's zone off and let two
+    // warnings of a sculk shrieker pass. From here the body has the rules of every task, which are the careful ones there.
+    this.options.body.setTaskModes?.([]);
     const result: BrainResult = { outcome, success, summary, turns: this.turns, usage: this.usage(), compactions: this.compactions };
     let journal: unknown = null;
     try {
@@ -1105,7 +1118,7 @@ export class Brain {
       }
       if (this.options.extra?.tools.some((t) => t.name === call.name)) return { output: await this.options.extra.execute(call.name, args) };
       if (MEMORY_TOOL_NAMES.has(call.name)) {
-        return { output: runMemoryTool(call.name, args, this.memory, () => this.options.body.snapshot(), this.tasks.journal, (pack, again) => this.packRead(pack, call.name, again), (id) => this.packsHere.has(id)) };
+        return { output: runMemoryTool(call.name, args, this.memory, () => this.options.body.snapshot(), this.tasks.journal, (pack, again) => this.packRead(pack, call.name, again), (id) => this.packsHere.has(id), (pack) => packClosed(pack, this.options.groups)) };
       }
       switch (call.name) {
         case "run_program":

@@ -28,6 +28,19 @@
 // wants it (6p: mining is the same by day and by night; a reflex would pull the bot out of a strip mine for iron), and the
 // walk that wants the surface is the body's own call; the night's rule is the model's to keep (it chooses the restocking),
 // the body's legs keep it where they would break it.
+//
+// Round rise1 (docs/phases/rise1.md), the owner's word (2026-12-18, translated): "first up, then throw, at night too, provided he
+// has his full gear; he needs no reserve of food: as long as he has his armour and full health he can go up normally. Should he not
+// meet that, he is to go straight up all the same and wait walled in at the top; waiting or searching down in a cave makes no sense
+// in that case." The case: 13 returns from the Nether deep underground (runs tobycm12 to tobycm14); at night the search went on
+// below, as the line above has it for a bot that did not go below tonight: the first eye thrown at y -54 (below y 40 nine of ten
+// eyes thrown were lost, above it four of eighteen), the legs through caves and tunnels, 12.6 minutes to the surface at the median
+// where by day it took 3.9 and the straight way up takes 2 to 3.
+// - `deep`: at night too a leg from below ground climbs first. With the gear whole (gearMissing) and the health full it goes on at
+//   the surface; else it goes up all the same and waits under the top of its shaft, walled in (topWait.ts), until the day or until
+//   that is made good. No food is asked for, after tonight's way below neither (`night`'s UP_FOOD).
+// - `throws`: an eye is thrown at the surface: the climb comes before the search's throws as before its legs.
+// Tonight's way below (goBelow) keeps its own rule: below whole, until day; the gear short, made again below.
 import type { Bot } from "mineflayer";
 import { countInventory, normalizeDimension } from "../core/worldState";
 import { countMeals } from "../core/meals";
@@ -35,7 +48,7 @@ import { nightHour } from "./caution";
 import { chooseWeapon } from "./combat";
 import type { ActionContext } from "./context";
 import { ActionError } from "./errors";
-import { climbToSurface, undergroundAt } from "./gatherFood";
+import { CLIMB_NEAR, NO_DRY_GROUND, climbToSurface, columnTop, undergroundAt } from "./gatherFood";
 import { shieldNow } from "./gearDanger";
 import { KIT_FOOD } from "./netherKit";
 import { wornOut } from "./caution";
@@ -44,12 +57,16 @@ export const dayUpKnobs = {
   /** By day a leg of the stronghold search from below ground climbs to the surface first. */
   legs: true,
   /** At night after the way below: below only the gear made again; up once it is whole with the food, else by day. */
-  night: true
+  night: true,
+  /** rise1: at night too up first, from any depth; not fit for the night, walled in under the top until it is. RISE1=off: the line. */
+  deep: (process.env.RISE1 ?? "on").trim().toLowerCase() !== "off",
+  /** rise1: up first before a throw too. */
+  throws: (process.env.RISE1 ?? "on").trim().toLowerCase() !== "off"
 };
 
 /** A way below this long ago or less is tonight's (a night is 10 minutes at 20 ticks a second; slack for a slow server). */
 export const WENT_BELOW_MS = 12 * 60_000;
-/** Enough food to go up with: the Nether gate's (netherKit.ts KIT_FOOD). */
+/** Enough food to go up with: the Nether gate's (netherKit.ts KIT_FOOD). rise1's `deep` asks for none. */
 export const UP_FOOD = KIT_FOOD;
 /** After a climb that did not get up, not again for this long. */
 export const CLIMB_AGAIN_MS = 120_000;
@@ -157,6 +174,13 @@ export interface UpState {
   went: { whole: boolean } | null;
   missing: readonly string[];
   meals: number;
+  health: number;
+}
+
+/** rise1 (pure): what the bot lacks for a night at the surface: a piece of its gear, its full health (as the hearts show it). */
+export function nightLacks(s: { missing: readonly string[]; health: number }): string[] {
+  const hearts = Math.ceil(s.health);
+  return [...s.missing.map((m) => `no ${m.replace(/^an? /, "")}`.replace(/^no (\w+) \(the .* worn out\)$/, "worn-out $1")), ...(hearts < 20 ? [`health ${hearts} of 20`] : [])];
 }
 
 export type UpCall = { what: "up"; why: string } | { what: "stay"; why: string };
@@ -165,6 +189,11 @@ export type UpCall = { what: "up"; why: string } | { what: "stay"; why: string }
 export function judgeUp(s: UpState): UpCall | null {
   if (!s.below) return null;
   if (!s.night) return dayUpKnobs.legs ? { what: "up", why: "day, the bot below ground" } : null;
+  // rise1: at night too, whatever the bot lacks; only tonight's way below with its gear whole, or short of it, stays (14w).
+  if (dayUpKnobs.deep && !(dayUpKnobs.night && s.went && (s.went.whole || s.missing.length > 0))) {
+    const lacks = nightLacks(s);
+    return { what: "up", why: lacks.length === 0 ? "night, the bot below ground, its gear whole and its health full" : `night, the bot below ground (${lacks.join(", ")}: walled in at the top until day or until that is made good)` };
+  }
   if (!dayUpKnobs.night || !s.went) return null;
   if (s.went.whole) return { what: "stay", why: "the night at the surface did not let the bot work even with its gear whole: below until day" };
   if (s.missing.length === 0 && s.meals >= UP_FOOD) return { what: "up", why: `the gear whole again and ${Math.floor(s.meals)} meals carried` };
@@ -181,56 +210,102 @@ export function upStateOf(bot: Bot, now = Date.now()): UpState {
   if (rec && (!below || now - rec.at > WENT_BELOW_MS)) wentBelow.delete(bot);
   const went = rec && below && now - rec.at <= WENT_BELOW_MS ? { whole: rec.whole } : null;
   const inventory = countInventory(bot.inventory.slots);
-  return { below, night, went, missing: gearMissing(gearHaveOf(bot)), meals: countMeals(inventory) };
+  return { below, night, went, missing: gearMissing(gearHaveOf(bot)), meals: countMeals(inventory), health: bot.health ?? 20 };
 }
 
 /** The night's words for a stay below: why, what to make again and how, when up (the model's; goBelow's and a leg's stop). */
 export function stayWords(bot: Bot, why: string, missing: readonly string[]): string {
   const time = bot.time?.timeOfDay ?? 6000;
   const restock = missing.length > 0 ? `: ${restockWords(missing, countInventory(bot.inventory.slots))}` : "";
-  return `${why}${restock}. Nothing else below at night (no long walk or tunnel); up to the surface by day (the time from ${DAY_FROM}, in about ${secondsToDay(time)} s)${missing.length > 0 ? ` or as soon as the gear is whole with ${UP_FOOD} meals` : ""}: mc.findStronghold's legs climb up first themselves then`;
+  return `${why}${restock}. Nothing else below at night (no long walk or tunnel); up to the surface by day (the time from ${DAY_FROM}, in about ${secondsToDay(time)} s)${missing.length > 0 ? ` or as soon as the gear is whole${dayUpKnobs.deep ? "" : ` with ${UP_FOOD} meals`}` : ""}: mc.findStronghold's legs climb up first themselves then`;
 }
 
 /**
- * Before a leg of the stronghold search (strongholdSearch.ts walkTo with a step): up to the surface first by day (or at
- * night once restocked after the way below), the step told; at night below after the way below and not restocked, throws
- * (the search stops with the night's words). A climb that did not get up: the leg from where it is, not again for a while.
+ * Before a leg of the stronghold search (strongholdSearch.ts walkTo with a step) and, rise1, before its throws (`what`): up to the
+ * surface first, the step told; at night below after the way below and not restocked, throws (the search stops with the night's
+ * words). A climb that did not get up: the leg or the throw from where it is, not again for a while. rise1: at night, not fit for
+ * it, walled in under the top until the day or until it is (topWait.ts); the time of the call over in there, throws with the words.
+ * True once it brought the bot up (the search looks again from there), false with nothing done or the climb failed.
  */
-export async function upFirst(ctx: ActionContext, deadline: number, step: (line: string) => void): Promise<void> {
+export async function upFirst(ctx: ActionContext, deadline: number, step: (line: string) => void, what: "leg" | "throw" = "leg"): Promise<boolean> {
   const { bot } = ctx;
-  if (!dayUpKnobs.legs && !dayUpKnobs.night) return;
+  if (what === "throw" ? !dayUpKnobs.throws : !dayUpKnobs.legs && !dayUpKnobs.night && !dayUpKnobs.deep) return false;
   const s = upStateOf(bot);
   const call = judgeUp(s);
-  if (!call) return;
+  if (!call) return false;
   if (call.what === "stay") {
     const words = stayWords(bot, call.why, s.missing);
-    step(`no leg from below at night: ${words}`);
-    throw new ActionError("failed", `no leg from below at night: ${words}`);
+    step(`no ${what} from below at night: ${words}`);
+    throw new ActionError("failed", `no ${what} from below at night: ${words}`);
   }
   const failedAt = climbFailed.get(bot);
-  if (failedAt !== undefined && Date.now() - failedAt < CLIMB_AGAIN_MS) return;
+  if (failedAt !== undefined && Date.now() - failedAt < CLIMB_AGAIN_MS) return false;
   const from = bot.entity.position.floored();
   const t0 = Date.now();
   step(`${call.why}: up to the surface first, from y ${from.y}`);
-  bot.emit("day_up" as never, { from: { x: from.x, y: from.y, z: from.z }, why: call.why } as never);
-  const stop = await climbToSurface(ctx, deadline, {
-    say: (b, data) => {
-      try {
-        (b.emit as (event: string, data: unknown) => boolean)("day_up", data);
-      } catch {
-        // the trace's trouble only
-      }
+  const say = (b: Bot, data: Record<string, unknown>): void => {
+    try {
+      (b.emit as (event: string, data: unknown) => boolean)("day_up", data);
+    } catch {
+      // the trace's trouble only
     }
-  });
+  };
+  say(bot, { from: { x: from.x, y: from.y, z: from.z }, why: call.why });
+  // rise1: asked under the top: a night's wait there, as the bot is then (it may have healed on the way, or the night come).
+  let held: string | null = null;
+  const underTop = async (): Promise<string | null> => {
+    if (!dayUpKnobs.deep) return null;
+    const { waitWalledIn } = await import("./topWait");
+    held = await waitWalledIn(ctx, deadline, { lacks: () => nightLacksNow(bot), step, say });
+    return held;
+  };
+  let stop = await climbToSurface(ctx, deadline, { say, underTop });
+  if (held !== null) throw new ActionError("failed", held);
+  const at = bot.entity.position.floored();
+  if (dayUpKnobs.deep && stop === NO_DRY_GROUND && coverShallow(bot)) {
+    // rise1: a hole a block or two under the top (the climb looks from 3 over the feet): the wait in it, then straight up through it.
+    if ((await underTop()) !== null) throw new ActionError("failed", held!);
+    const { pillar } = await import("./pillar");
+    const top = columnTop(bot, at.x, at.z)!;
+    const up = top + 1 - Math.floor(bot.entity.position.y);
+    stop = await pillar(ctx, up, { digCaps: true }).then(
+      () => null,
+      (error: unknown) => {
+        if (ctx.signal.aborted || (error instanceof ActionError && error.code === "aborted")) throw error;
+        return error instanceof Error ? error.message.slice(0, 200) : String(error);
+      }
+    );
+    if (stop) stop = `${NO_DRY_GROUND}; straight up out of the hole: ${stop}`;
+  }
   const p = bot.entity.position.floored();
+  // rise1: the call's time over on the way (the climb ends with 10 s left): no throw and no leg from down there, the next call climbs on.
+  if (dayUpKnobs.deep && !stop && undergroundAt(bot) && deadline - Date.now() < 15_000) throw new ActionError("failed", `on the way up to the surface at y ${p.y}, this call's time over: call mc.findStronghold() again, it climbs on first`);
   if (stop || undergroundAt(bot)) {
     // A shallow hole (go_below's shaft: the ground's top at the head's height over it) gives the climb no column to aim at
     // (gatherFood.ts surfaceSpot looks from 3 over the feet); it tried nothing, and the leg's own walk goes up through the
     // seal (the drill's night case: out in 3 to 6 s): not held against a later climb.
     if (!(stop && /^no way up: no dry ground over the bot/.test(stop))) climbFailed.set(bot, Date.now());
-    step(`the climb up: ${stop ?? `still below ground at y ${p.y}`}; the leg from here`);
-    return;
+    step(`the climb up: ${stop ?? `still below ground at y ${p.y}`}; the ${what} from here`);
+    return false;
   }
   wentBelow.delete(bot);
-  step(`up at (${p.x}, ${p.y}, ${p.z}) from y ${from.y} in ${Math.round((Date.now() - t0) / 1000)} s; the leg at the surface`);
+  step(`up at (${p.x}, ${p.y}, ${p.z}) from y ${from.y} in ${Math.round((Date.now() - t0) / 1000)} s; the ${what} at the surface`);
+  // rise1: come out into the open on the way (a cave's mouth), never asked under the top: not fit for the night, dug in there.
+  if (held === null && nightLacksNow(bot) !== null && (await underTop()) !== null) throw new ActionError("failed", held!);
+  return true;
+}
+
+/** rise1: what keeps the bot from the night at the surface now, in words; null by day, or with its gear whole and its health full. */
+function nightLacksNow(bot: Bot): string | null {
+  if (!nightHour(bot.time?.timeOfDay ?? 6000)) return null;
+  const lacks = nightLacks({ missing: gearMissing(gearHaveOf(bot)), health: bot.health ?? 20 });
+  return lacks.length > 0 ? lacks.join(", ") : null;
+}
+
+/** rise1: the ground's top no more than CLIMB_NEAR over the feet in the bot's own column, and dry. */
+function coverShallow(bot: Bot): boolean {
+  const f = bot.entity.position.floored();
+  const top = columnTop(bot, f.x, f.z);
+  if (top === null || top < f.y + 2 || top - f.y > CLIMB_NEAR) return false;
+  return bot.blockAt(bot.entity.position.offset(0, top - f.y, 0).floored())?.boundingBox === "block";
 }

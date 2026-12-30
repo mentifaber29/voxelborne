@@ -21,7 +21,20 @@ export const LOOKING: Pick<Record<keyof McApi, string>, "observe" | "inventory" 
   nearestLand: "mc.nearestLand({ maxDistance = 160 }) -> { position, distance } | null: the nearest dry ground among the loaded columns (out on the water: how far the shore is; null: none in sight)."
 };
 
-export const ACTING: Omit<Record<keyof McApi, string>, keyof typeof LOOKING> = {
+/**
+ * mode2: the functions that are a task mode's skill (src/core/taskModes.ts). They are no part of the reference every task
+ * reads: the model is told of each in its mode's knowledge pack, which only a task of that mode gets. The line here is what
+ * that pack says of the call, held to it by a test (apiReference.test.ts), so that the compiler still refuses a function
+ * with no line anywhere.
+ */
+export const MODE_SKILLS: Pick<Record<keyof McApi, string>, "sneakTo" | "buryWarden" | "fightGolem" | "fightWither"> = {
+  sneakTo: "await mc.sneakTo({x, y, z}, { range = 1, timeoutMs }) -> { position, distance, seconds, sneaking, standUp }",
+  buryWarden: "await mc.buryWarden({ shrieker }) -> { killed, catalyst, cell, seconds, said }",
+  fightGolem: "await mc.fightGolem({ at, golem, fight = true }) -> { killed, own, golem, stand, healthLost, seconds, collected }",
+  fightWither: "await mc.fightWither({ golems }) -> { killed, star, golems, ingots, healthLost, lowest, fightSeconds, seconds, said }"
+};
+
+export const ACTING: Omit<Record<keyof McApi, string>, keyof typeof LOOKING | keyof typeof MODE_SKILLS> = {
   goTo: "await mc.goTo({x, y, z}, { range = 1, timeoutMs }) -> { position, distance }. Walks there, digging or bridging when it must. range 0 means stand in exactly that block. Leave out y ({x, z}) to go to that column at any height: use that for far places whose height you do not know. Under water or across water (8 or more across) it swims and takes its air on the way (at the surface, from a door, from pockets dug with a pickaxe; its underWater options: the pack \"underwater\"); without the air for it, it throws unreachable saying what is needed. Crosses lava or a deadly drop only by mc.bridge's routine when safe, keeps a step back from a drop of 20 or more. Refused into a bastion's zone unless {bastion: true}, with 7 rods into a fortress's unless {fortress: true}. Throws unreachable or stuck.",
   breathe: "await mc.breathe() -> { breathed, text }. Under water: air from a carried door set at the feet (3 s, the door dug again); without one, back to the last air or from an air pocket it digs (the pack \"underwater\").",
   mine:

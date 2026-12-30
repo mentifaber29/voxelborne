@@ -18,6 +18,8 @@ import type { ModelPrice } from "../../control/types";
  *       }
  *     }
  *   }
+ *
+ * llm5: a model's prices may hold `long`, the same prices for a call whose prompt is over 100,000 tokens.
  */
 
 /** The API formats an entry may speak: the clients of llm1 to llm3 at another address. */

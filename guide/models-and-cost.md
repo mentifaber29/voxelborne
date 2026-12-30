@@ -70,12 +70,12 @@ you name another; a small, fast model is enough for them.
 
 ## What a run costs
 
-Cost depends on the model and on how long the task runs, so this guide gives no price. Two things
-help to estimate:
+Cost depends on the model and on how long the task runs. Two things help to estimate:
 
 - A short task is a handful of model calls: one short test run took five calls in three and a
   half minutes.
-- A whole run from nothing to the dragon took about four to five hours and some 500 model calls.
+- Most whole runs that finished the game took between three and a half and five hours and 330 to 520
+  model calls. What they cost with each model is in the [model comparison](./benchmarks/models.md).
   Every call sends the conversation so far, up to 100,000 tokens before it is compacted
   (`BRAIN_COMPACT_AT_TOKENS`); most of that is read from the provider's prompt cache at a lower
   price.
@@ -94,6 +94,12 @@ a number of dollars, or both.
 - Dollars are counted at the prices in **Settings**, **Prices**. The list has the default models;
   edit it for others. A model without a price is counted in tokens only, so a dollar limit cannot
   stop it: give it a price or a token limit.
+- A provider's higher price for a long prompt is counted where the list has it. Claude Haiku 5.5
+  costs five times as much in a call whose prompt is over 100,000 tokens, and a conversation
+  reaches that length before each compaction: the list has both sets of prices for it. For
+  another model with such prices, save the settings once and give the model's entry under
+  `prices` in `memory/settings.json` a `long` with the same fields, the prices of a prompt over
+  100,000 tokens; without it every call counts at the one price.
 - Eval runs are counted in **Usage** and never stopped by the limit: a scenario has a budget of
   its own.
 

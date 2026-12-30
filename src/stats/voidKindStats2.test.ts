@@ -91,7 +91,7 @@ test("stats2: a run's void deaths are grouped under void, a fall's under fall; w
     { t: minute(331), type: "death", x: 9, y: 50, z: 0 }
   ]);
   assert.equal(r.extractor, EXTRACTOR_VERSION);
-  assert.equal(EXTRACTOR_VERSION, 2, "the bump re-extracts the runs a backfill reads");
+  assert.ok(EXTRACTOR_VERSION >= 2, "the bump re-extracts the runs a backfill reads");
   assert.deepEqual(
     r.deaths.map((d) => [d.minute, d.kind, d.label, d.killer, d.dimension]),
     [

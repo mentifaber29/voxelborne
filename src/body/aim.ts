@@ -215,11 +215,27 @@ function startsInside(bot: Bot, eyes: Vec3, dir: Vec3, cell: Vec3): boolean {
 }
 
 /**
+ * web1 (docs/phases/web1.md): a dig of a cobweb is met on the web. xh1 leaves the web out of the outlines (crosshair.ts LEFT_OUT:
+ * 20e4 and 20e6 keep their own rule for the digs behind one) and it has no collision shape, so since dig1's watch (digWatch.ts asks
+ * lookMeets each tick of a dig) no look met one and every dig of a web was given up on its first tick, "the look could not follow it
+ * (0 degrees in a tick)": the walks, cut_web, break_spawner's way, mc.mine (the cloud's runs from tobycm1 on: "cut 0" each time). In
+ * the 1.21.11 client a web's outline is its whole cell. Counted for the dig's own web only: a hit or a dig behind a web is as before.
+ * Knob webDigKnobs.on (WEB1=off: the line, no web dug).
+ */
+export const webDigKnobs = { on: !["off", "line"].includes((process.env.WEB1 ?? "").trim().toLowerCase()) };
+
+/** web1: how far along `dir` from `eyes` the cobweb at `cell` is met (0 from inside it); null for another block or a look past it. */
+function webAhead(bot: Bot, eyes: Vec3, dir: Vec3, cell: Vec3): number | null {
+  if (!webDigKnobs.on || typeof bot.blockAt !== "function" || bot.blockAt(cell)?.name !== "cobweb") return null;
+  return rayBoxDistance(eyes, dir, cell, cell.offset(1, 1, 1));
+}
+
+/**
  * Whether a ray from `eyes` along `look` clicks the target as a player's crosshair would: the block (on the face) first within
  * reach, the entity's box first within 3. nm1 (neutralSwing.ts, docs/phases/nm1.md): a hit's ray that meets a mob to spare or a
  * player before the target does not click it either (with neutralSwingKnobs.crosshair). xh1 (crosshair.ts): nor one that meets
  * the outline of a block with no collision shape first (grass, a flower, a torch); a block of that kind is clicked on its outline.
- * head1: a dig's ray that starts inside its block's shape meets it there.
+ * head1: a dig's ray that starts inside its block's shape meets it there. web1: a dig's cobweb is met on its cell.
  */
 export function lookMeets(bot: Bot, eyes: Vec3, look: Look, target: Target): boolean {
   const dir = lookDirection(look);
@@ -231,6 +247,8 @@ export function lookMeets(bot: Bot, eyes: Vec3, look: Look, target: Target): boo
   if ("block" in target) {
     // A place's click is left as it was (xh1 changed no placing: a plant a player's click meets first is an open point).
     const first = target.place ? null : outline(Math.min(tHit, BLOCK_REACH));
+    const web = target.place ? null : webAhead(bot, eyes, dir, target.block);
+    if (web !== null) return web <= BLOCK_REACH + 1e-6 && web <= tHit && (!first || web <= first.distance);
     if (first && first.distance < tHit) return first.cell.equals(target.block);
     return !!hit && hit.position.equals(target.block) && (target.face === null || hit.face === target.face) && tHit <= BLOCK_REACH + 1e-6;
   }

@@ -7,7 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { resolvePerception } from "../body/perception";
 import { AGENT_SPAWN_DEFAULTS, SPAWN_DEFAULTS, loadSpawnSettings } from "../brain/spawn/settings";
-import { AGENT_BOUNDS, SettingsError, applySettingsToEnv, defaultSettings, parseSettings, readSettings, saveSettings, settingsFile } from "./settings";
+import { AGENT_BOUNDS, DEFAULT_PRICES, SettingsError, applySettingsToEnv, defaultSettings, parseSettings, readSettings, saveSettings, settingsFile } from "./settings";
 
 const tempRoot = (): string => fs.mkdtempSync(path.join(os.tmpdir(), "mc-control-settings-"));
 
@@ -53,6 +53,24 @@ test("what is not a setting is refused with the field it is about", () => {
     "claude-x": { input: 1, cachedInput: 0.1, cacheWrite: 1.25, output: 2 },
     "gpt-x": { input: 1, cachedInput: 0.1, output: 2 }
   });
+  // llm5: the prices of a long prompt are optional, checked as the others are, and kept when given.
+  refused({ prices: { "claude-x": { input: 1, cachedInput: 0.1, output: 2, long: { input: 5, output: 10 } } } }, /prices\.claude-x\.long\.cachedInput/);
+  refused({ prices: { "claude-x": { input: 1, cachedInput: 0.1, output: 2, long: 5 } } }, /prices\.claude-x\.long must be/);
+  assert.deepEqual(parseSettings({ prices: { "claude-x": { input: 1, cachedInput: 0.1, output: 2, long: { input: 5, cachedInput: 0.5, cacheWrite: 6.25, output: 10 } } } }).prices["claude-x"], {
+    input: 1,
+    cachedInput: 0.1,
+    output: 2,
+    long: { input: 5, cachedInput: 0.5, cacheWrite: 6.25, output: 10 }
+  });
+  // A file written before the round has none for Claude Haiku 5.5: the list's is taken, whatever its other prices say;
+  // one that has its own keeps it, and a model the list has no such prices for gets none.
+  const before = parseSettings({ prices: { "claude-haiku-5-5": { input: 0.1, cachedInput: 0.01, cacheWrite: 0.125, output: 0.5 }, "claude-sonnet-5-5": { input: 2, cachedInput: 0.1, cacheWrite: 2.5, output: 10 } } }).prices;
+  assert.deepEqual(before["claude-haiku-5-5"].long, DEFAULT_PRICES["claude-haiku-5-5"].long);
+  assert.equal(before["claude-sonnet-5-5"].long, undefined);
+  const flat = { input: 0.1, cachedInput: 0.01, cacheWrite: 0.125, output: 0.5 };
+  assert.deepEqual(parseSettings({ prices: { "claude-haiku-5-5": { ...flat, long: flat } } }).prices["claude-haiku-5-5"].long, flat, "one price for every call, said so");
+  const once = parseSettings({ prices: { "claude-haiku-5-5": flat } });
+  assert.deepEqual(parseSettings(JSON.parse(JSON.stringify(once))).prices, once.prices, "written and read again: the same");
   refused({ buildPresets: [{ name: "a", prompt: "p", size: { x: 5, y: 5, z: 5 } }, { name: "A", prompt: "q", size: { x: 5, y: 5, z: 5 } }] }, /"A" is there twice/);
   refused({ buildPresets: [{ name: "big", prompt: "p", size: { x: 5, y: 500, z: 5 } }] }, /size\.y/);
   refused({ version: 2 }, /version must be 1/);

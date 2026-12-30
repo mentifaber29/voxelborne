@@ -18,8 +18,8 @@ test("woodLine: short in the overworld says what is carried, what for, where the
 test("woodLine: 8 logs of one kind hold it (the owner, 2026-11-28: the reserve 32 planks' worth); enough planks of many kinds but none for a boat, or only stems, do not", () => {
   assert.equal(woodLine(obs("overworld", { oak_log: 8 })), "");
   assert.match(woodLine(obs("overworld", { oak_log: 5 })), /20 planks' worth\); keep 32 planks' worth or more \(8 logs\)/, "5 logs are short now");
-  // 18j (woodReserve.ts WOOD_START): the first gathering and a restock 24 logs (96), 16 (64) on the line.
-  assert.match(woodLine(obs("overworld", { oak_log: 5 })), /to 24 logs/);
+  // 18j (woodReserve.ts WOOD_START): the first gathering and a restock 26 logs (104; wood1, 24 before it), 16 (64) on the line.
+  assert.match(woodLine(obs("overworld", { oak_log: 5 })), /to 26 logs/);
   assert.equal(woodLine(obs("overworld", { spruce_log: 8, oak_planks: 3 })), "");
   assert.match(woodLine(obs("overworld", { crimson_stem: 8 })), /not 5 planks of one overworld kind for a boat/);
   assert.match(woodLine(obs("overworld", { oak_log: 4, stick: 30 })), /16 planks' worth/, "sticks count for nothing");
@@ -30,7 +30,7 @@ test("woodLine: in the Nether stems are the wood there but make no boat; in the 
   assert.match(nether, /crimson_stem 12 blocks off/);
   assert.match(nether, /no boat \(boats need overworld wood\)/);
   assert.equal(woodLine(obs("the_nether", { crimson_stem: 8 })), "", "32 planks' worth of stems: not short there");
-  assert.match(woodLine(obs("the_nether", { crimson_stem: 6 })), /restock 24 overworld logs when back/, "24 planks' worth: short");
+  assert.match(woodLine(obs("the_nether", { crimson_stem: 6 })), /restock 26 overworld logs when back/, "24 planks' worth: short");
   assert.equal(woodLine(obs("the_end", {})), "");
 });
 

@@ -18,8 +18,9 @@
 //            the only one open); the "model's" mc.mine of the ore (blocks.ts digOne's clearLineTo).
 // One MEASURE line a case: the outcome (its error), the time, the cobwebs left of those laid, the webs broken (each web cell that
 // turned to another block, with the item held then: the hand's or a tool's), the uses lost by the pickaxe, the sword and the
-// shears, the case's own figures.
-//   MC_SERVER=8 npx tsx tools/coordinator/lockrun.ts 8 "20e3 web digs" --limit 60 -- npx tsx --test --test-concurrency=1 --test-force-exit src/body/webDigs20e3.itest.ts
+// shears, the case's own figures. Asserted since web1: with a sword or shears a web is cut, with neither (the fix) none.
+//   npm run test:file -- src/body/webDigs20e3.itest.ts
+import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { Vec3 } from "vec3";
 import { blockDataFor } from "../build/blockData";
@@ -247,6 +248,9 @@ async function digCase(name: string, arm: string, kitName: string, rep: number):
     ...(result !== null ? { result: JSON.stringify(result).slice(0, 900) } : {})
   };
   console.log(`MEASURE ${TAG} ${name} ${kitName} ${arm} ${rep} ${JSON.stringify(data_)}`);
+  // web1 (docs/phases/web1.md): this test only measured, and stayed green while no dig cut a web (dig1 to web1).
+  if (kitName !== "none") assert.ok(left < webs.length, `a web cut with the ${kitName}: ${outcome}`);
+  else if (arm === "fix") assert.equal(left, webs.length, `no web broken with neither a sword nor shears: ${outcome}`);
 }
 
 for (const name of ONLY) {

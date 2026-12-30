@@ -6,6 +6,7 @@ import { Vec3 } from "vec3";
 import { matchesName } from "../core/conditions";
 import type { Vec3Like } from "../core/worldState";
 import { guarded, insideHold, sleep, throwIfAborted, type ActionContext } from "./context";
+import { currentKnobs, diagonalAgainstCurrent } from "./currentCorner";
 import { ActionError } from "./errors";
 import { fixPickaxeMaterials } from "./knowledge";
 import { giveListenersRoom } from "./listenerRoom";
@@ -29,7 +30,7 @@ import { trailWords } from "./trail";
 import { followTrail, trailTick, type TrailFollow } from "./trailWalk";
 import { boxInLava, diagonalPastLava, lavaBesideTheCellOver, lavaOverTheFeetBeside, lavaStreamBeside } from "./lavaFlow";
 import { carriesWebCutter, cobwebKnobs, diagonalPastWeb, webDigCost, websPastDrop } from "./cobweb";
-import { BOAT_MIN_DROP, boatDown, carriedBoat, recentRefusal } from "./boatDrop";
+import { BOAT_MIN_DROP, boatDown, carriedBoat, landingFloor, recentRefusal } from "./boatDrop";
 import { worldStepCache } from "./stepCostCache";
 import { spawnBreakCost, spawnPlaceCost } from "./spawnCell";
 import { portalFrameBreakCost } from "./portalFrame";
@@ -52,7 +53,7 @@ import { shutWallsWords, wallGuardBreak, wallGuardPlace, wallsToStayShut } from 
 import { legsUnderWay, walkInLegs, type Aim } from "./walkLegs";
 import { watchIceDrift } from "./iceDrift";
 import { noStandOnStalks } from "./bamboo";
-import { climbControl, inClimbCell, ladderCatchesStep, noClimbTraps } from "./vines";
+import { aimAtLadderFeet, climbControl, inClimbCell, ladderCatchesStep, noClimbTraps } from "./vines";
 import { shutPortalsWhileHeld } from "./netherExit";
 import { voidAllowedEvery, voidDeathKnobs } from "./voidDeath";
 import { minYOf } from "./floorDig";
@@ -432,6 +433,8 @@ export function setupNavigation(bot: Bot): void {
   const stepHold = keepStepsOnTheirLanding(bot, () => movements.maxDropDown, () => driftHold.holding());
   // 11a: no node after a dig or placement aimed at its raw corner over a deadly drop (centreRawCornersOverDrops).
   centreRawCornersOverDrops(bot);
+  // ladder1 (vines.ts ladderFootNodes): a plan's node in a ladder's foot aimed at its floor, not at the ladder's top.
+  aimAtLadderFeet(bot);
   // 13r: no jump left held by a tower step whose plan is gone (releaseStaleJump).
   releaseStaleJump(bot);
   // 10c: the parkour jump's take-off (jumps.ts holdJumps): not a long one under fire, none onto a hostile, none into a shot.
@@ -2023,6 +2026,15 @@ export function keepOffLavaAndFire(bot: Bot, movements: Movements): void {
           continue;
         }
       }
+      // star1 (currentCorner.ts): none past a closed corner in running water; the current holds the body there, straight steps get round.
+      if (currentKnobs.corner) {
+        const dug = (x: number, y: number, z: number): boolean => next.toBreak.some((b) => b.x === x && b.y === y && b.z === z);
+        const blockedAt = (dx: number, dy: number, dz: number): boolean => self.getBlock(node, dx, dy, dz).physical && !dug(node.x + dx, node.y + dy, node.z + dz);
+        if (diagonalAgainstCurrent((c) => bot.blockAt(c), blockedAt, node, dir)) {
+          neighbors.splice(i, 1);
+          continue;
+        }
+      }
       // 12r (z11j-s4): in a flight no level or downward diagonal past a wall's corner with a hole beside (diagonalPastHoleCorner):
       // the box meets the corner, slides along the wall over the hole and falls when the keys go.
       if (next.y <= node.y && FLIGHT_STEERING.has(reactingOf(bot) ?? "")) {
@@ -3307,17 +3319,31 @@ async function walkThere(ctx: ActionContext, target: Vec3Like | { x: number; z: 
         // 18b (boatHole.ts): the boat asked again from where the walk ended; before, only from where it began (z17a-s1's way to
         // its portal began level with it, climbed, and ended 13 straight over it: the walk's "no path" with no boat asked for).
         const { askBoatAfterWalk, boatDownMade, madeEdgeFits } = await import("./boatHole");
-        const byBoatNow = byBoat || (askBoatAfterWalk(bot) && boatMayHelp(ctx, pos, options, descents.length));
+        let byBoatNow = byBoat || (askBoatAfterWalk(bot) && boatMayHelp(ctx, pos, options, descents.length));
+        // down1 (dropBoat.ts): the boat that would be asked for, but none carried: one crafted of the wood carried, then the
+        // boat as before; where none was made, why ends the error (before, it said nothing of a boat).
+        let noBoat = "";
         if (!byBoatNow) {
-          if (descents.length === 0) throw error;
-          throw new ActionError(error.code, `${error.message} (after ${descents.length} descent${descents.length > 1 ? "s" : ""} by boat, now at ${fmtPos(bot.entity.position)})`, { ...(error.data as object), boat: descents });
+          const { boatForDrop } = await import("./dropBoat");
+          const made = await boatForDrop(ctx, pos, boatMayHelp(ctx, pos, options, descents.length, true));
+          if (made?.made) byBoatNow = boatMayHelp(ctx, pos, options, descents.length);
+          else if (made) noBoat = `; by boat: ${made.words}`;
+        }
+        if (!byBoatNow) {
+          if (descents.length === 0) {
+            if (noBoat) throw new ActionError(error.code, `${error.message}${noBoat}`, error.data);
+            throw error;
+          }
+          throw new ActionError(error.code, `${error.message} (after ${descents.length} descent${descents.length > 1 ? "s" : ""} by boat, now at ${fmtPos(bot.entity.position)})${noBoat}`, { ...(error.data as object), boat: descents });
         }
         try {
           // Refused here a moment ago (the same edges looked down again): the reason as it was (5t part 2: five walks of one n4 search, each 20 s, from one spot).
-          const before = recentRefusal(bot);
+          // down2 (boatDrop.ts refusalKnobs): only a refusal judged with this call's lowest landing.
+          const boatOptions = { toward: pos, ...(options.boatLowestY !== undefined ? { lowestY: options.boatLowestY } : {}) };
+          const before = recentRefusal(bot, { lowestY: landingFloor(bot, boatOptions) });
           if (before) throw new ActionError("failed", `${before} (looked at here less than a minute ago)`);
           watch.pause(true);
-          const down = await boatDown(ctx, { toward: pos, ...(options.boatLowestY !== undefined ? { lowestY: options.boatLowestY } : {}) }).finally(() => watch.pause(false));
+          const down = await boatDown(ctx, boatOptions).finally(() => watch.pause(false));
           descents.push({ height: down.height, landedAt: down.landedAt, boatBack: down.boatBack });
         } catch (boatError) {
           if (!(boatError instanceof ActionError) || boatError.code === "aborted") throw boatError;
@@ -3383,11 +3409,12 @@ const fmtPos = (p: Vec3Like): string => `(${Math.round(p.x * 10) / 10}, ${Math.r
  * DANGER_NEAR (a descent stands the bot at an edge for seconds, the boat breaks at one blaze's shot).
  * Low health alone does not forbid it: in a boat no fall hurts, which no other way down offers.
  */
-export function boatMayHelp(ctx: ActionContext, pos: Vec3Like, options: GoToOptions, descents: number): boolean {
+export function boatMayHelp(ctx: ActionContext, pos: Vec3Like, options: GoToOptions, descents: number, boatless = false): boolean {
   const { bot } = ctx;
   if (options.boat === false || descents >= MAX_BOAT_DESCENTS || !bot.entity) return false;
   if (pos.y > bot.entity.position.y - BOAT_MIN_DROP) return false;
-  if (!carriedBoat(bot)) return false;
+  // down1: `boatless`, the rule but the boat (dropBoat.ts asks whether one crafted would be taken).
+  if (!boatless && !carriedBoat(bot)) return false;
   if (reactingOf(bot) || ctx.activity?.fighting) return false;
   // 5w: never out of the blaze cage by boat (its phase: cagePhase.ts).
   if (cagePhase(bot)) return false;

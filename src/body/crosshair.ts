@@ -17,8 +17,9 @@
 //   error: bot.attack returns as after a hit (nm1's held hit), and the caller's next swing hits.
 // - A dig (bot.dig): the point the dig aims at is one no outline stands before (the target's own cell not counted); with none, a
 //   plant in the way is dug first, then the block; anything else refuses the dig ("in the crosshair's way").
-// Left out (LEFT_OUT): the cobweb (20e4/20e6 keep their own rule for digs), the portals' planes (the dragon's fountain, a
-// portal's piglins), powder snow and the structure void. crosshairKnobs.on (XH1=off: the line, hits and digs through them).
+// Left out (LEFT_OUT): the cobweb (20e4/20e6 keep their own rule for digs; a dig of the web itself is met on it: aim.ts webDigKnobs,
+// web1), the portals' planes (the dragon's fountain, a portal's piglins), powder snow and the structure void.
+// crosshairKnobs.on (XH1=off: the line, hits and digs through them).
 // snow1 (docs/phases/snow1.md, the owner's word of 2026-12-13: the bot sinks in powder snow, and inside it sees nothing but the
 // block it is in): powder snow is in the rule. In the 1.21.11 game the block has a collision shape of its own (none, but for
 // leather boots or a fall of more than 2.5) and a visual shape of its own (none), but not an outline of its own: a full cube,

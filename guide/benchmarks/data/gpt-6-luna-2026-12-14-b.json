@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "gpt-6-luna-2026-12-14-b",
+  "title": "gpt-6-luna, 14 December 2026, second version",
+  "note": null,
+  "aim": "fast",
+  "selection": "all",
+  "conditions": {
+    "scenario": "z1-complete-minecraft",
+    "goal": "Complete Minecraft",
+    "agent": "brain",
+    "model": "gpt-6-luna",
+    "provider": "openai",
+    "effort": "model default",
+    "perception": "vanilla",
+    "personality": true,
+    "difficulty": "easy",
+    "minecraft": "1.21.11",
+    "spawnCheck": false,
+    "limitMinutes": 180,
+    "limitCalls": 3000
+  },
+  "code": "Development version of 14 December 2026, second of two",
+  "stopRules": [
+    "A run that two hours after its start had neither 7 blaze rods nor 12 ender pearls and was not in the End was stopped"
+  ],
+  "prices": {
+    "gpt-6-luna": {
+      "input": 0.1,
+      "cachedInput": 0.01,
+      "cacheWrite": 0.125,
+      "output": 0.5
+    }
+  },
+  "pricesAsOf": "2026-12-29",
+  "runs": [
+    {"id":"035d21a1","day":"2026-12-14","seed":"-4395667791848312027","outcome":"died","minutes":111.2,"milestones":{"gear":47,"nether":91.7,"fortress":93.8,"rods":110.1},"deaths":[{"minute":111.2,"kind":"melee","label":"wither_skeleton","dimension":"the_nether","phase":"pearls"}],"models":[{"model":"gpt-6-luna","calls":146,"inputTokens":6964094,"cachedInputTokens":6484659,"cacheWriteTokens":478231,"outputTokens":60689,"long":{"calls":6,"inputTokens":613730,"cachedInputTokens":410653,"cacheWriteTokens":202915,"outputTokens":3385}}],"evidence":[]},
+    {"id":"04d68d25","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121.4,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"09a6a1e1","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"0c015f23","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121.3,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"187a6222","day":"2026-12-14","seed":"-5253602009467290433","outcome":"died","minutes":58.3,"milestones":{"gear":33.6,"nether":44.8},"deaths":[{"minute":58.3,"kind":"fire","label":"fire","dimension":"the_nether","phase":"fortress"}],"models":[{"model":"gpt-6-luna","calls":87,"inputTokens":3544918,"cachedInputTokens":3260757,"cacheWriteTokens":283175,"outputTokens":37486,"long":{"calls":3,"inputTokens":312269,"cachedInputTokens":202002,"cacheWriteTokens":110186,"outputTokens":2463}}],"evidence":[]},
+    {"id":"350ca29a","day":"2026-12-14","seed":"-3682760182660623217","outcome":"died","minutes":98.2,"milestones":{"gear":40.2,"nether":73.8,"fortress":85.8,"rods":98},"deaths":[{"minute":98.2,"kind":"magic","label":"blaze","dimension":"the_nether","phase":"pearls"}],"models":[{"model":"gpt-6-luna","calls":191,"inputTokens":10194332,"cachedInputTokens":9548699,"cacheWriteTokens":643838,"outputTokens":70298,"long":{"calls":9,"inputTokens":923947,"cachedInputTokens":622659,"cacheWriteTokens":301045,"outputTokens":5932}}],"evidence":[]},
+    {"id":"5d428935","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121.8,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"5d7d8801","day":"2026-12-14","seed":null,"outcome":"culled","minutes":122.1,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"6a445ac7","day":"2026-12-14","seed":null,"outcome":"culled","minutes":120,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"6ea5d349","day":"2026-12-14","seed":"-935902699094803216","outcome":"timeout","minutes":180,"milestones":{"gear":42.6,"nether":110.6,"fortress":112.1,"rods":118.2},"deaths":[],"models":[{"model":"gpt-6-luna","calls":288,"inputTokens":14605590,"cachedInputTokens":13667328,"cacheWriteTokens":935933,"outputTokens":104320,"long":{"calls":12,"inputTokens":1227104,"cachedInputTokens":808763,"cacheWriteTokens":418017,"outputTokens":5380}}],"evidence":[]},
+    {"id":"72fd20bb","day":"2026-12-14","seed":"-4505090577271004372","outcome":"interrupted","minutes":42,"milestones":{},"deaths":[],"models":[{"model":"gpt-6-luna","calls":35,"inputTokens":1339681,"cachedInputTokens":1274121,"cacheWriteTokens":65170,"outputTokens":11410}],"evidence":[]},
+    {"id":"77b93b6e","day":"2026-12-14","seed":null,"outcome":"culled","minutes":122.5,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"90bce594","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121.8,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"949fc625","day":"2026-12-14","seed":"-3682760182660623217","outcome":"interrupted","minutes":18.8,"milestones":{},"deaths":[],"models":[{"model":"gpt-6-luna","calls":23,"inputTokens":511014,"cachedInputTokens":468729,"cacheWriteTokens":41834,"outputTokens":7254}],"evidence":[]},
+    {"id":"95b779df","day":"2026-12-14","seed":null,"outcome":"culled","minutes":122.1,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"9e2b30eb","day":"2026-12-14","seed":null,"outcome":"culled","minutes":122,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"a66f1bfd","day":"2026-12-14","seed":"8092870307783403653","outcome":"timeout","minutes":180,"milestones":{"gear":46.2,"nether":55.2,"fortress":57.1,"rods":95.5},"deaths":[],"models":[{"model":"gpt-6-luna","calls":312,"inputTokens":16707208,"cachedInputTokens":15493331,"cacheWriteTokens":1210457,"outputTokens":157015,"long":{"calls":18,"inputTokens":1858868,"cachedInputTokens":1231868,"cacheWriteTokens":626514,"outputTokens":16301}}],"evidence":[]},
+    {"id":"a74b724e","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121.2,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"a8aab290","day":"2026-12-14","seed":null,"outcome":"culled","minutes":120.5,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"a8f50075","day":"2026-12-14","seed":"-3130034092283031279","outcome":"interrupted","minutes":2.1,"milestones":{},"deaths":[],"models":[{"model":"gpt-6-luna","calls":8,"inputTokens":99385,"cachedInputTokens":80630,"cacheWriteTokens":18586,"outputTokens":1549}],"evidence":[]},
+    {"id":"b0a2362a","day":"2026-12-14","seed":null,"outcome":"culled","minutes":120.8,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"b12adb26","day":"2026-12-14","seed":null,"outcome":"culled","minutes":120.8,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"bd1e308a","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121.1,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"bd6fcda5","day":"2026-12-14","seed":"9012378565559628959","outcome":"timeout","minutes":180,"milestones":{"gear":34,"nether":51.4,"fortress":90.7,"rods":116.9},"deaths":[],"models":[{"model":"gpt-6-luna","calls":328,"inputTokens":17812232,"cachedInputTokens":16731244,"cacheWriteTokens":1078715,"outputTokens":117455,"long":{"calls":15,"inputTokens":1539620,"cachedInputTokens":1037763,"cacheWriteTokens":501452,"outputTokens":8032}}],"evidence":[]},
+    {"id":"c878186d","day":"2026-12-14","seed":"1021619247063060607","outcome":"timeout","minutes":180,"milestones":{"gear":75.6,"nether":83,"fortress":94.2,"rods":102.3,"pearls":140.6},"deaths":[],"models":[{"model":"gpt-6-luna","calls":294,"inputTokens":14206578,"cachedInputTokens":13300506,"cacheWriteTokens":903993,"outputTokens":120658,"long":{"calls":12,"inputTokens":1223776,"cachedInputTokens":809685,"cacheWriteTokens":413767,"outputTokens":6065}}],"evidence":[]},
+    {"id":"c9b991c6","day":"2026-12-14","seed":null,"outcome":"culled","minutes":122,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"d09261ee","day":"2026-12-14","seed":"-4354719453907950539","outcome":"interrupted","minutes":19.6,"milestones":{},"deaths":[],"models":[{"model":"gpt-6-luna","calls":17,"inputTokens":369131,"cachedInputTokens":326987,"cacheWriteTokens":41809,"outputTokens":5719}],"evidence":[]},
+    {"id":"d248737b","day":"2026-12-14","seed":"1393180058248080960","outcome":"died","minutes":12.7,"milestones":{},"deaths":[{"minute":12.7,"kind":"fall","label":"fall","dimension":"overworld","phase":"gear"}],"models":[{"model":"gpt-6-luna","calls":48,"inputTokens":1870361,"cachedInputTokens":1799621,"cacheWriteTokens":70445,"outputTokens":16119}],"evidence":[]},
+    {"id":"e4e23e1a","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121.2,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"e7390dd5","day":"2026-12-14","seed":"7110617949621743184","outcome":"interrupted","minutes":35.1,"milestones":{},"deaths":[],"models":[{"model":"gpt-6-luna","calls":23,"inputTokens":543098,"cachedInputTokens":492323,"cacheWriteTokens":50421,"outputTokens":6783}],"evidence":[]},
+    {"id":"eaa6b700","day":"2026-12-14","seed":null,"outcome":"culled","minutes":122.2,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"f08a6978","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"f27f07d0","day":"2026-12-14","seed":null,"outcome":"culled","minutes":121.4,"milestones":null,"deaths":[],"models":null,"evidence":[]},
+    {"id":"f792079b","day":"2026-12-14","seed":"339245101827940690","outcome":"interrupted","minutes":74.3,"milestones":{"gear":73},"deaths":[],"models":[{"model":"gpt-6-luna","calls":57,"inputTokens":2376571,"cachedInputTokens":2255748,"cacheWriteTokens":120291,"outputTokens":28873}],"evidence":[]},
+    {"id":"fc56a309","day":"2026-12-14","seed":"-8783071601646262640","outcome":"interrupted","minutes":45.5,"milestones":{},"deaths":[],"models":[{"model":"gpt-6-luna","calls":34,"inputTokens":885390,"cachedInputTokens":813651,"cacheWriteTokens":71404,"outputTokens":15648}],"evidence":[]}
+  ]
+}

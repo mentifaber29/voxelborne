@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { checkHelper } from "../../body/program";
 import { isBuildingGoal, isSettlementGoal } from "../../build/goals";
+import { TASK_MODES, taskMode } from "../../core/taskModes";
 
 /**
  * Knowledge packs (phase 5b): facts that serve some tasks only, kept out of the system prompt
@@ -18,6 +19,8 @@ import { isBuildingGoal, isSettlementGoal } from "../../build/goals";
  *   when: building                     optional, instead of goals: a test in code decides (GOAL_TESTS;
  *                                      the merge of the Windows rounds: a building or a settlement,
  *                                      not "Build a Nether portal", src/build/goals.ts)
+ *                                      or a task mode's id (mode1, src/core/taskModes.ts): the pack
+ *                                      is that mode's, there only for a task the router gave it
  *   dimension: the_nether              optional: it is offered while the bot is there
  *   before: nether                     optional: a goal that fits one of these packs fits this one
  *                                      too while the bot is not in that pack's dimension (5k: the
@@ -73,8 +76,19 @@ const ID = /^[a-z][a-z0-9_]{1,30}$/;
 /** The tests a pack's `when:` names: what the asking part of a goal is about, decided in code. */
 export const GOAL_TESTS: Record<string, { test: (goal: string) => boolean; why: string }> = {
   building: { test: isBuildingGoal, why: "a building to build" },
-  settlement: { test: isSettlementGoal, why: "a settlement to build" }
+  settlement: { test: isSettlementGoal, why: "a settlement to build" },
+  // mode1 (src/core/taskModes.ts): a pack with `when: <a task mode's id>` is that mode's alone. A mode is the router's to
+  // give (the id among a route's groups); with no route no task has it, so the words never mark such a pack.
+  ...Object.fromEntries(TASK_MODES.map((m) => [m.id, { test: () => false, why: m.title }]))
 };
+
+/**
+ * mode1: a task mode's pack in a task that has not the mode: not listed, not offered to the step router (both read `when:`
+ * against the task's groups already) and not given by recall either, so no line of it reaches another task's context.
+ */
+export function packClosed(pack: Pick<Pack, "when">, groups: readonly string[] | null | undefined): boolean {
+  return pack.when !== undefined && taskMode(pack.when) !== null && !(groups ?? []).includes(pack.when);
+}
 
 /** Lower-case words of a text and their pairs and triples joined with "_": "blaze rods" gives blaze, rods, blaze_rods. */
 export function wordsOf(text: string): Set<string> {

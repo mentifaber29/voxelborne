@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BOAT_PLANKS, WOOD_RESERVE_MIN, WOOD_RESERVE_TARGET, woodKind, woodReserve } from "./woodReserve";
 
-test("the amount: 20 planks' worth does a table, sticks for three stone tools, a shield and a boat once; the owner's floor of 32 (8 logs) and restock of 64 (16 logs) hold more", () => {
+test("the amount: 20 planks' worth does a table, sticks for three stone tools, a shield and a boat once; the owner's floor of 32 (8 logs) and restock of 104 (26 logs) hold more", () => {
   const table = 4;
   const sticks = 4; // 5 sticks (pickaxe 2, sword 1, axe 2): two crafts of 2 planks
   const shield = 6;

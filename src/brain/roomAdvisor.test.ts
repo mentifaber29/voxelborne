@@ -39,8 +39,8 @@ test("the request's text: the goal, the step and the plan, what asks and what is
   assert.match(text, /^Free slots: 0 of 36; wanted free: 4\. Dimension: overworld\.$/m);
   assert.match(text, /cocoa_beans 64; wooden_pickaxe 1 \(uses 29\/59\)/);
   assert.match(text, /^Worn: head golden_helmet, chest iron_chestplate, legs iron_leggings, feet iron_boots, offhand shield\.$/m);
-  // 18j (woodReserve.ts WOOD_START): the first gathering and a restock 24 logs (96), 16 (64) on the line.
-  assert.match(text, /^- Wood always carried: 96 planks' worth \(24 logs/m);
+  // 18j (woodReserve.ts WOOD_START): the first gathering and a restock 26 logs (104; wood1, 24 before it), 16 (64) on the line.
+  assert.match(text, /^- Wood always carried: 104 planks' worth \(26 logs/m);
   assert.match(text, /^- Go in with a sword, 3 shields, carried food\. \(pack nether\)$/m);
   assert.doesNotMatch(text, /Fortresses stand/, "a pack's lines on other things are not sent");
   assert.ok(text.length < 4000, `${text.length} characters`);

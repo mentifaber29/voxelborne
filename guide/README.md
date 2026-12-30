@@ -28,7 +28,7 @@ step.
 - **Work with the model you choose**: OpenAI, Anthropic, Google, OpenRouter, or a server of your
   own that speaks one of their formats.
 - **Show what it does**: a dashboard with a live view, costs, replays and run statistics, and an
-  eval harness of about 130 scenarios.
+  eval harness of about 140 scenarios.
 
 Teams of agents, sub-agents and building (houses, settlements, towns) exist and are experimental.
 
@@ -37,9 +37,10 @@ Teams of agents, sub-agents and building (houses, settlements, towns) exist and 
 Voxelborne is an alpha and a hobby project. Things break and change without notice.
 
 - Each stage of the game passes as its own scenario of the eval harness.
-- A whole run from an empty inventory, with no human input, has killed the ender dragon at least
-  40 times so far (as of 17 December 2026), but often not at the first try: most runs still end at
-  their first death.
+- Whole runs from an empty inventory, with no human input, have killed the ender dragon at least
+  54 times so far (as of 30 December 2026). In the newest measurement 12 of 24 whole runs finished
+  the game, played by four Claude models with eight hours a run. The
+  [Benchmarks](./benchmarks/index.md) have every run.
 - All of these runs were made on the project's own servers. Playing in a singleplayer world of
   yours, which is now the usual way to start, is new (December 2026) and was tried with single
   agents on short tasks.
@@ -78,6 +79,15 @@ Voxelborne is an alpha and a hobby project. Things break and change without noti
 - [Building](./building.md): houses, settlements and towns
 - [Evals and replays](./evals.md): scenarios, results, statistics, recordings
 - [Runs in the cloud](./cloud.md): many whole runs at once, a VM for each
+
+**Benchmarks**
+
+- [Benchmarks](./benchmarks/index.md): what the agent has been measured to do
+- [Whole survival runs](./benchmarks/whole-runs.md): from an empty inventory to the dragon
+- [Search for a fast run](./benchmarks/fast-runs.md): the runs that had three hours to finish the game
+- [Model comparison](./benchmarks/models.md): the same task with different models
+- [How it is measured](./benchmarks/method.md): conditions, what counts, time and cost
+- [Data and evidence](./benchmarks/data.md): downloads, the format, how runs are added
 
 **Reference**
 

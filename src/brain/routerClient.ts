@@ -2,7 +2,7 @@ import { loadBrainConfig } from "./config";
 import { llmClient } from "./llm/clients";
 import { REASONING_EFFORTS, type ReasoningEffort } from "./llm/openaiClient";
 import type { LlmClient } from "./llm/types";
-import { TaskRouter, routerSetting, type TaskRouting } from "./router";
+import { RulesRouter, TaskRouter, routerSetting, type TaskRouting } from "./router";
 
 /**
  * The router's own model client (BRAIN_ROUTER_MODEL, BRAIN_ROUTER_REASONING_EFFORT, on
@@ -26,12 +26,13 @@ export function routerClient(env: NodeJS.ProcessEnv = process.env): LlmClient | 
 }
 
 /**
- * The router of a process, or null with BRAIN_ROUTER=rules: `working` is the working model's
- * client, asked when no model of the router's own is named; `wrap` puts a client under the owner's
- * budget and names its calls (src/control), as every model client of a process is.
+ * The router of a process: the model's, or the rules' with BRAIN_ROUTER=rules (RulesRouter: the goal's words, no model asked).
+ * `working` is the working model's client, asked when no model of the router's own is named; `wrap` puts a client under the
+ * owner's budget and names its calls (src/control), as every model client of a process is. Both choose from ROUTER_GROUPS: the
+ * tool groups and every task mode (mode13).
  */
-export function taskRouterFor(env: NodeJS.ProcessEnv, fallback: "model" | "rules", working: LlmClient, wrap: (client: LlmClient, own: boolean) => LlmClient = (c) => c): (TaskRouting & { model: string }) | null {
-  if (routerSetting(env, fallback) !== "model") return null;
+export function taskRouterFor(env: NodeJS.ProcessEnv, fallback: "model" | "rules", working: LlmClient, wrap: (client: LlmClient, own: boolean) => LlmClient = (c) => c): TaskRouting & { model: string } {
+  if (routerSetting(env, fallback) !== "model") return new RulesRouter();
   const own = routerClient(env);
   return new TaskRouter({ llm: wrap(own ?? working, own !== null), cacheKey: "mc-task-router" });
 }

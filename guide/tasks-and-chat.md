@@ -19,6 +19,20 @@ There are three ways to give one:
 A building task (a house, a village) needs building switched on first. See
 [Building](./building.md).
 
+Some kinds of task come with knowledge and skills of their own: the run for the ender dragon, an
+iron golem to build or to beat, the wither, a warden or an ancient city. There is nothing to switch
+on. The agent reads from the task whether it is of such a kind, and every other task goes on
+without them. What to expect:
+
+- **An iron golem**: it builds one from iron and a pumpkin, or fights one it meets, from a hole the
+  golem cannot reach into.
+- **The wither**: it goes deep below ground, summons it beside an iron golem and mends the golem
+  with iron ingots until the wither is dead. It has to have the three wither skeleton skulls
+  already; it does not look for them by itself. The wither breaks the blocks around it, and one
+  that outlives a failed fight stays in the world: ask for it in a world you can afford to lose.
+- **A warden, an ancient city**: the hardest of them. It goes into the city only for such a task and
+  keeps out of it in every other. Expect deaths.
+
 ## The queue
 
 Every agent has a queue and works through it in turn. The queue is kept on disk, so it outlives a

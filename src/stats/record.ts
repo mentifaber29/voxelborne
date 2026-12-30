@@ -6,6 +6,7 @@ import { countMeals } from "../core/meals";
 import { pearlsOf, rodsOf } from "../core/runItems";
 import {
   EXTRACTOR_VERSION,
+  LONG_PROMPT_TOKENS,
   MILESTONES,
   PEARLS_TARGET,
   RODS_TARGET,
@@ -15,12 +16,28 @@ import {
   type DeathKind,
   type DeathRecord,
   type Milestone,
+  type ModelUsage,
+  type RunBrain,
   type RunRecord,
-  type RunUsage
+  type RunUsage,
+  type TokenCount
 } from "./types";
 
+/**
+ * bench1: the records that each stand for one call of a model (or a few, `calls`), with its tokens as `usage`. Records whose
+ * `usage` is a running total (run_end, brain_end, agent_end, agent_task_end, spawn_left) are none of them.
+ */
+const CALL_TYPES = [
+  "brain_llm", "brain_beside", "brain_warm", "brain_room", "brain_navigate", "brain_stuck", "brain_step_packs", "director_llm",
+  "agent_task_route", "spawn_plan", "talk_turn", "talk_voice", "talk_promise"
+] as const;
+const CALLS = new Set<string>(CALL_TYPES);
+
 /** The trace's record types the extraction reads; every other line is skipped before it is parsed. */
-export const READ_TYPES = new Set(["run_start", "run_end", "state", "death", "equipment", "overlay_start", "chat", "hurt", "brain_tool", "brain_llm", "end_exit"]);
+export const READ_TYPES = new Set<string>([
+  "run_start", "run_end", "state", "death", "equipment", "overlay_start", "chat", "hurt", "brain_tool", "end_exit",
+  "brain_config", "brain_start", "director_start", "fresh_world", "spawn_biomes", ...CALL_TYPES
+]);
 
 /** A trace with no end whose file changed within this long is a run still going, else one that was stopped. */
 export const RUNNING_WITHIN_MS = 10 * 60 * 1000;
@@ -326,6 +343,12 @@ export class RunCollector {
   private readonly chats: Array<{ t: number; message: string }> = [];
   private readonly hurts: Array<{ t: number; by: string | null; damage: string | null }> = [];
   private usageSeen: RunUsage | null = null;
+  /** bench1: the working model as brain_config and brain_start name it, the tokens by model, the world's seed. */
+  private config: Record<string, unknown> | null = null;
+  private llm: string | null = null;
+  private readonly byModel = new Map<string, ModelUsage & { priced: number }>();
+  private seed: string | null = null;
+  private spawnCheck = false;
 
   /** A line of a type not read: counted, and its time kept as the trace's last. */
   skip(t: number): void {
@@ -355,6 +378,24 @@ export class RunCollector {
       this.startT = t;
       return;
     }
+    // bench1: the world is made, and the brain set up, before the run starts.
+    if (type === "fresh_world") {
+      this.seed = str(record.seed) ?? (num(record.seed) !== null ? String(record.seed) : null);
+      return;
+    }
+    if (type === "spawn_biomes") {
+      this.spawnCheck = true;
+      return;
+    }
+    if (type === "brain_config") {
+      this.config = record;
+      return;
+    }
+    if (type === "brain_start" || type === "director_start") {
+      this.llm = str(record.llm) ?? this.llm;
+      return;
+    }
+    if (CALLS.has(type)) this.addCall(record);
     if (!this.start) return;
     switch (type) {
       case "run_end":
@@ -446,6 +487,50 @@ export class RunCollector {
     }
   }
 
+  /** bench1: one call's tokens to its model: the record's own when it names one (the router's), else the working model. */
+  private addCall(record: Record<string, unknown>): void {
+    const u = obj(record.usage);
+    if (!u || num(u.inputTokens) === null) return;
+    const named = str(record.model) ?? this.llm ?? str(this.config?.model);
+    if (named === null) return;
+    const model = named.slice(named.indexOf(":") + 1);
+    const row = this.byModel.get(model) ?? { model, ...noTokens(), priced: 0 };
+    this.byModel.set(model, row);
+    const calls = num(record.calls);
+    const one: TokenCount = {
+      calls: calls !== null && calls > 0 ? calls : 1,
+      inputTokens: num(u.inputTokens) ?? 0,
+      cachedInputTokens: num(u.cachedInputTokens) ?? 0,
+      cacheWriteTokens: num(u.cacheWriteTokens) ?? 0,
+      outputTokens: num(u.outputTokens) ?? 0
+    };
+    addTokens(row, one);
+    if (one.inputTokens > LONG_PROMPT_TOKENS && one.calls === 1) addTokens((row.long ??= noTokens()), one);
+    const cost = num(u.costDollars);
+    if (cost !== null) {
+      row.costDollars = (row.costDollars ?? 0) + cost;
+      row.priced += one.calls;
+    }
+  }
+
+  private modelUsage(): ModelUsage[] {
+    const working = this.workingModel();
+    return [...this.byModel.values()]
+      .map(({ priced, costDollars, ...row }) => ({ ...row, ...(costDollars !== undefined && priced === row.calls ? { costDollars: Math.round(costDollars * 1e6) / 1e6 } : {}) }))
+      .sort((a, b) => Number(b.model === working) - Number(a.model === working) || b.inputTokens - a.inputTokens);
+  }
+
+  private workingModel(): string | null {
+    return str(this.config?.model) ?? (this.llm !== null ? this.llm.slice(this.llm.indexOf(":") + 1) : null);
+  }
+
+  private brainOf(): RunBrain | null {
+    const model = this.workingModel();
+    if (model === null) return null;
+    const colon = this.llm?.indexOf(":") ?? -1;
+    return { model, provider: str(this.config?.provider) ?? (colon > 0 ? (this.llm as string).slice(0, colon) : null), effort: str(this.config?.reasoningEffort), personality: this.config?.personality === "on" };
+  }
+
   /** The run's record; null when the trace has no run_start (not an eval run's, or cut before it began) or is a check run's (fw3). */
   finish(meta: ExtractMeta): RunRecord | null {
     const start = this.start;
@@ -479,6 +564,11 @@ export class RunCollector {
     const server = serverFromLedger ? Number(serverFromLedger[1]) : end ? num(end.server) : null;
     const budget = obj(start.budget);
     const budgetSeconds = num(budget?.maxSeconds);
+    const budgetCalls = num(budget?.maxLlmCalls);
+    const brain = this.brainOf();
+    const models = this.modelUsage();
+    const goal = str(start.goal);
+    const difficulty = str(start.difficulty);
     const dimensionMinutes: Record<string, number> = {};
     for (const [d, ms] of Object.entries(this.dimensionMs)) dimensionMinutes[d] = round1(ms / 60_000);
     const usage = end && obj(end.usage) ? usageOf(obj(end.usage) as Record<string, unknown>) : this.usageSeen;
@@ -515,6 +605,13 @@ export class RunCollector {
         : null,
       dimensionMinutes,
       usage,
+      ...(brain ? { brain } : {}),
+      ...(models.length > 0 ? { models } : {}),
+      ...(this.seed !== null ? { seed: this.seed } : {}),
+      ...(this.spawnCheck ? { spawnCheck: true } : {}),
+      ...(goal !== null ? { goal } : {}),
+      ...(difficulty !== null ? { difficulty } : {}),
+      ...(budgetCalls !== null ? { budgetCalls } : {}),
       ...(resumed ? { resumedFrom: { id: str(resumed.id), trace: str(resumed.trace), seconds: num(resumed.seconds) ?? 0 } } : {}),
       trace: { path: meta.tracePath, bytes: meta.bytes, records: this.records },
       extractedAt: new Date(now).toISOString()
@@ -580,6 +677,16 @@ export function phaseAt(milestones: Partial<Record<Milestone, number>>, minute: 
     if (at !== undefined && at <= minute) furthest = i;
   });
   return furthest + 1 < MILESTONES.length ? MILESTONES[furthest + 1] : "done";
+}
+
+const noTokens = (): TokenCount => ({ calls: 0, inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0 });
+
+function addTokens(into: TokenCount, one: TokenCount): void {
+  into.calls += one.calls;
+  into.inputTokens += one.inputTokens;
+  into.cachedInputTokens += one.cachedInputTokens;
+  into.cacheWriteTokens += one.cacheWriteTokens;
+  into.outputTokens += one.outputTokens;
 }
 
 function usageOf(o: Record<string, unknown>): RunUsage {

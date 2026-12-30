@@ -28,18 +28,36 @@
 //      out over the hole, the landing in sight) and rides. Off: boatDown's refusal is the walk's, as before.
 // The place is chosen on the loaded world, as the walks plan theirs (the pathfinder's, the legs'); the ride's go is boatDown's.
 // Neither change outside the Nether (a goal below in the Overworld is a cave's, under the cave rules; the End's void).
+//
+// Round down2 (docs/phases/down2.md), the owner's choice of the way down after mode8 (docs/phases/mode8.md, section 5):
+// twice in mode8's runs at an ancient city the model's mc.digDown came out in the ceiling of the city's hall, in a stair
+// one block wide (C: on the ceiling's last layer at y -25 with 29 of air under it; E: on sculk at -32 with 10 under), and
+// from there no call got down: mc.goTo found no way on land and "no edge with a drop of 4 or more within 10 blocks in
+// sight" (the floor whole round the bot, as in 18b's pit), mc.digDown and mc.pillar(-n) no floor to dig down, mc.mine
+// refused the floor under the feet, the water bucket no cell to pour into. It is 18b's case in the Overworld. So
+// `overworld`: there too goTo makes a boat edge where boatDown has none, but only where the bot's own floor block stands
+// over open air of BOAT_MIN_DROP or more down to ground (dropUnderFloor: no way down by digging there, the drop is the
+// way), for a goal BOAT_MIN_DROP or more below, at any distance across (the walk goes on from the drop's foot). Where none
+// can be made goTo's error says why, as in the Nether. After its runs with the model two more (down2's run of
+// `ac2-city-centre` at C): `digAgain`, a cell of the edge whose dig ran out of time is dug once more (a stone pickaxe broke
+// in the dig, which went on by hand, and the made edge ended "digging deepslate did not finish within 6 s"); and a refusal
+// remembered holds only for a call judged with the same lowest landing (boatDrop.ts refusalKnobs). DOWN2=off: the line.
 import type { Bot } from "mineflayer";
 import { goals } from "mineflayer-pathfinder";
 import { Vec3 } from "vec3";
 import { normalizeDimension, type Vec3Like } from "../core/worldState";
-import { BOAT_MIN_DROP, DIRS, boatDown, botView, carriedBoat, findEdges, judgeRide, landingFloor, placeable, planFromEdge, type BoatDownOptions, type BoatDownResult, type Dir, type DropView, type ViewBlock } from "./boatDrop";
+import { BOAT_MIN_DROP, DIRS, boatDown, botView, carriedBoat, findEdges, judgeRide, landingFloor, placeable, planFromEdge, refusalHolds, type BoatDownOptions, type BoatDownResult, type Dir, type DropView, type Refusal, type ViewBlock } from "./boatDrop";
 import { BOAT_WIDTH } from "./boatPhysics";
 import { throwIfAborted, waitFor, type ActionContext } from "./context";
 import { ActionError } from "./errors";
 import { working } from "./lag";
 
-/** 18b: goTo asks for the boat again where its walk ended (afterWalk); a boat edge made where boatDown has none (made). */
-export const boatHoleKnobs = { afterWalk: true, made: true };
+/**
+ * 18b: goTo asks for the boat again where its walk ended (afterWalk); a boat edge made where boatDown has none (made). down2:
+ * the made edge in the Overworld too, from a floor over a drop (overworld).
+ */
+const DOWN2_ON = (process.env.DOWN2 ?? "on").trim().toLowerCase() !== "off";
+export const boatHoleKnobs = { afterWalk: true, made: true, overworld: DOWN2_ON, digAgain: DOWN2_ON };
 /** A boat edge is made only for a goal within this across of the bot (straight below: the walk's way down is the drop). */
 export const MADE_WITHIN = 12;
 /** Its floor block within this across of the bot, at the bot's floor level. */
@@ -270,17 +288,55 @@ export function askBoatAfterWalk(bot: Bot): boolean {
 
 /**
  * 18b: whether a boat edge may be made for goTo's goal at `pos` (boatHoleKnobs.made): in the Nether, the goal straight below
- * (BOAT_MIN_DROP or more down, within MADE_WITHIN across). goTo asks it after boatDown found no safe edge.
+ * (BOAT_MIN_DROP or more down, within MADE_WITHIN across). goTo asks it after boatDown found no safe edge. down2
+ * (boatHoleKnobs.overworld): in the Overworld, the goal BOAT_MIN_DROP or more down at any distance across, with the bot's own
+ * floor block over BOAT_MIN_DROP or more of open air to ground (dropUnderFloor).
  */
 export function madeEdgeFits(bot: Bot, pos: Vec3Like): boolean {
   if (!boatHoleKnobs.made || !bot.entity) return false;
-  if (normalizeDimension(bot.game?.dimension) !== "the_nether") return false;
   const p = bot.entity.position;
+  const dimension = normalizeDimension(bot.game?.dimension);
+  if (dimension === "overworld") return boatHoleKnobs.overworld && pos.y <= p.y - BOAT_MIN_DROP && (dropUnderFloor(floorCells(bot), p, minYOfBot(bot)) ?? 0) >= BOAT_MIN_DROP;
+  if (dimension !== "the_nether") return false;
   return pos.y <= p.y - BOAT_MIN_DROP && Math.hypot(pos.x - p.x, pos.z - p.z) <= MADE_WITHIN;
 }
 
+/** A cell as dropUnderFloor reads it: its name and whether it is a full block (a collision box); null when not loaded. */
+export type FloorCell = (x: number, y: number, z: number) => { name: string; full: boolean } | null;
+
+/**
+ * down2 (pure): the open cells under the bot's own floor block (the block under the middle of its feet) before the first full
+ * block, the ground; null where that floor is no full block, or what lies under it is a fluid, not loaded or the world's floor.
+ */
+export function dropUnderFloor(read: FloorCell, feet: Vec3Like, minY: number): number | null {
+  const x = Math.floor(feet.x);
+  const z = Math.floor(feet.z);
+  const floorY = floorYOf(feet.y);
+  if (!read(x, floorY, z)?.full) return null;
+  let open = 0;
+  for (let y = floorY - 1; y >= minY; y--) {
+    const b = read(x, y, z);
+    if (!b || FLUIDS.has(b.name)) return null;
+    if (b.full) return open;
+    open++;
+  }
+  return null;
+}
+
+function floorCells(bot: Bot): FloorCell {
+  return (x, y, z) => {
+    const b = typeof bot.blockAt === "function" ? bot.blockAt(new Vec3(x, y, z), false) : null;
+    return b ? { name: b.name, full: b.boundingBox === "block" } : null;
+  };
+}
+
+const minYOfBot = (bot: Bot): number => {
+  const y = (bot.game as { minY?: number } | undefined)?.minY;
+  return typeof y === "number" ? y : -64;
+};
+
 /** Where a made edge was last found to be none, and until when (the same floor looked at again would say the same). */
-const refusals = new WeakMap<Bot, { at: Vec3Like; until: number; why: string }>();
+const refusals = new WeakMap<Bot, Refusal>();
 const REFUSAL_MS = 60000;
 
 function note(bot: Bot, what: string): void {
@@ -304,11 +360,12 @@ export async function boatDownMade(ctx: ActionContext, options: BoatDownOptions 
   if (!bot.entity.onGround && !(await waitFor(ctx, () => bot.entity.onGround, 2000, 50))) throw new ActionError("failed", "a boat edge made: not standing on the ground");
   const r = refusals.get(bot);
   const here = bot.entity.position;
-  if (r && Date.now() < r.until && Math.hypot(here.x - r.at.x, here.y - r.at.y, here.z - r.at.z) <= 2) throw new ActionError("failed", `${r.why} (looked at here less than a minute ago)`);
+  const lowestY = landingFloor(bot, options);
+  // down2 (boatDrop.ts refusalKnobs): a refusal judged with another lowest landing does not hold.
+  if (refusalHolds(r, here, Date.now(), { lowestY })) throw new ActionError("failed", `${r!.why} (looked at here less than a minute ago)`);
   const floorY = floorYOf(here.y);
   const feet = { x: Math.floor(here.x), y: floorY + 1, z: Math.floor(here.z) };
   const minDrop = options.minDrop ?? BOAT_MIN_DROP;
-  const lowestY = landingFloor(bot, options);
   const o: MadeOptions = { ...(options.toward ? { toward: options.toward } : {}), minDrop, ...(lowestY !== undefined ? { lowestY } : {}) };
   // The loaded world, as the walks plan (the go is boatDown's, by its own sight rules).
   const view = botView(bot, false);
@@ -335,7 +392,7 @@ export async function boatDownMade(ctx: ActionContext, options: BoatDownOptions 
   if (safe.length === 0) {
     const top = [...whys.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, n]) => `${n}: ${w}`).join("; ");
     const why = candidates.length === 0 ? `no boat edge to make within ${MADE_SEARCH} at the floor's level y ${floorY} (no hole of ${HOLE_DEPTH} or less with room to dig)` : `no boat edge to make within ${MADE_SEARCH} whose ride lands safely (${judged} judged${top ? `: ${top}` : ""})`;
-    refusals.set(bot, { at: { x: here.x, y: here.y, z: here.z }, until: Date.now() + REFUSAL_MS, why });
+    refusals.set(bot, { at: { x: here.x, y: here.y, z: here.z }, until: Date.now() + REFUSAL_MS, why, lowestY });
     note(bot, `refused: ${why}`);
     throw new ActionError("failed", why);
   }
@@ -365,7 +422,15 @@ async function makeEdge(ctx: ActionContext, e: MadeEdge): Promise<number> {
   const dig = async (c: Vec3Like): Promise<void> => {
     throwIfAborted(ctx);
     if (!solidNow(c)) return;
-    await mine(ctx, c, { pickUp: false });
+    try {
+      await mine(ctx, c, { pickUp: false });
+    } catch (error) {
+      // down2 (digAgain): a dig whose time ran out is dug once more (the run's stone pickaxe broke in the dig, which went on
+      // by hand past its limit; the next dig takes another tool).
+      if (!boatHoleKnobs.digAgain || !(error instanceof ActionError) || error.code !== "timeout" || !solidNow(c)) throw error;
+      throwIfAborted(ctx);
+      await mine(ctx, c, { pickUp: false });
+    }
     dug++;
   };
   for (const c of [...e.room].sort((a, b) => near(a) - near(b))) await dig(c);

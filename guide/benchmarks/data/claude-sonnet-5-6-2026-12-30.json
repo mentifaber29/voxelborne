@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "claude-sonnet-5-6-2026-12-30",
+  "title": "claude-sonnet-5-6, 30 December 2026",
+  "note": "One of four series that were started together on one version of the code and under the same conditions but for the model: 17 runs of claude-haiku-5-5, 4 of claude-sonnet-5-6, 2 of claude-opus-5-6 and 1 of claude-fable-5-2. Each run was started once, in a world of its own; none was stopped early on purpose or started again. Four runs are few for a rate to rely on.",
+  "aim": "finish",
+  "selection": "all",
+  "conditions": {
+    "scenario": "z1-complete-minecraft",
+    "goal": "Complete Minecraft",
+    "agent": "brain",
+    "model": "claude-sonnet-5-6",
+    "provider": "anthropic",
+    "effort": "high",
+    "perception": "vanilla",
+    "personality": true,
+    "difficulty": "easy",
+    "minecraft": "1.21.11",
+    "spawnCheck": true,
+    "limitMinutes": 480,
+    "limitCalls": 3000
+  },
+  "code": "Development version of 29 December 2026",
+  "stopRules": [],
+  "prices": {
+    "claude-sonnet-5-6": {
+      "input": 2,
+      "cachedInput": 0.1,
+      "cacheWrite": 2.5,
+      "output": 10
+    }
+  },
+  "pricesAsOf": "2026-12-30",
+  "runs": [
+    {"id":"55ca6d96","day":"2026-12-30","seed":"-5526797313783125428","outcome":"success","minutes":314.1,"milestones":{"gear":56.4,"nether":108.7,"fortress":142.8,"rods":158.4,"pearls":259,"end":292.6,"dragon":313.9},"home":314.1,"deaths":[],"models":[{"model":"claude-sonnet-5-6","calls":322,"inputTokens":17593534,"cachedInputTokens":16768011,"cacheWriteTokens":797532,"outputTokens":179021,"long":{"calls":21,"inputTokens":2181823,"cachedInputTokens":2133999,"cacheWriteTokens":47754,"outputTokens":16620}}],"evidence":[]},
+    {"id":"b1eaecc0","day":"2026-12-30","seed":"6284102953180058745","outcome":"died","minutes":218.8,"milestones":{"gear":62,"nether":71.8,"fortress":216.8},"deaths":[{"minute":218.8,"kind":"magic","label":"magic","dimension":"the_nether","phase":"rods"}],"models":[{"model":"claude-sonnet-5-6","calls":214,"inputTokens":13251518,"cachedInputTokens":12724647,"cacheWriteTokens":515498,"outputTokens":102848,"long":{"calls":17,"inputTokens":1761299,"cachedInputTokens":1730174,"cacheWriteTokens":31071,"outputTokens":11599}}],"evidence":[]},
+    {"id":"c825a94f","day":"2026-12-30","seed":"294256195342369721","outcome":"success","minutes":332.9,"milestones":{"gear":52.1,"nether":83.3,"fortress":198.1,"rods":212.8,"pearls":158.3,"end":315.9,"dragon":332.7},"home":332.9,"deaths":[],"models":[{"model":"claude-sonnet-5-6","calls":420,"inputTokens":24435617,"cachedInputTokens":23325473,"cacheWriteTokens":1091004,"outputTokens":259405,"long":{"calls":34,"inputTokens":3517018,"cachedInputTokens":3438855,"cacheWriteTokens":78051,"outputTokens":26741}}],"evidence":[]},
+    {"id":"f1e1c1dc","day":"2026-12-30","seed":"-3688437830006647845","outcome":"success","minutes":206.2,"milestones":{"gear":27.9,"nether":82.3,"fortress":83.6,"rods":90.4,"pearls":142.4,"end":180,"dragon":206},"home":206.1,"deaths":[],"models":[{"model":"claude-sonnet-5-6","calls":265,"inputTokens":15191078,"cachedInputTokens":14543155,"cacheWriteTokens":632158,"outputTokens":130394,"long":{"calls":19,"inputTokens":1961136,"cachedInputTokens":1923880,"cacheWriteTokens":37194,"outputTokens":13209}}],"evidence":[]}
+  ]
+}

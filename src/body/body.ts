@@ -49,6 +49,7 @@ import { wallHoldLeftMs } from "./wallHold";
 import { Vec3 } from "vec3";
 import { HELD_END_SAID_MS, HELD_WAIT_MS, heldWallsActive, heldWallsOf, takeHeldWords } from "./wallsBeside";
 import { watchVillages } from "./villageWatch";
+import { RUN_HOLD_SLACK_MS, runHoldLeftMs } from "./wardenRun";
 import { watchWarpedForests } from "./warpedForest";
 import { watchLavaLakes } from "./lavaLakes";
 import { watchFortresses } from "./fortressSight";
@@ -66,6 +67,7 @@ import { alignSlotAfterDeath } from "./respawnSlot";
 import { LOW_HOLD_MS, watchRespawns } from "./respawnNight";
 import { keepPathsOutOfOutposts, watchOutposts } from "./outpost";
 import { keepPathsOutOfBastions, watchBastions } from "./bastion";
+import { keepPathsOutOfNests, watchNests } from "./nest";
 import { watchCities } from "./ancientCity";
 import { watchShriekers } from "./deepDark";
 import { watchNightFlights } from "./nightBelow";
@@ -265,6 +267,8 @@ export class Body implements ReflexHost {
     keepPathsOutOfOutposts(bot);
     // 14e: and round a bastion remnant of the Nether while the bot is outside it, not deeper into it from inside (bastion.ts).
     keepPathsOutOfBastions(bot);
+    // nest1: and round a nest of cave spider spawners (nest.ts).
+    keepPathsOutOfNests(bot);
     trackPaths(bot);
     trackAttackers(bot);
     // witch1 (unnamedHarm.ts): the harms the server names no one for (a witch's splashes, poison's and wither's ticks), for the
@@ -300,6 +304,8 @@ export class Body implements ReflexHost {
     watchNightFlights(bot);
     // 8g: a monster spawner of the overworld in sight told once (spawners.ts); the reflexes put it out of action.
     watchSpawners(bot, (detail) => this.events.add({ type: "reflex", name: "spawner", detail }));
+    // nest1: several cave spider spawners in sight near each other told once as what they are (nest.ts).
+    watchNests(bot, (detail) => this.events.add({ type: "reflex", name: "nest", detail }));
     // 7t: the warped forests the eyes see in the Nether, for the pearl hunt and the reminder at the portal (warpedForest.ts).
     watchWarpedForests(bot);
     // 9c: the lava lakes the eyes see in the overworld, for mc.castPortal and the observation (lavaLakes.ts).
@@ -393,12 +399,14 @@ export class Body implements ReflexHost {
     // 10g: a whole load the body waits for at its station (the owner: cooking waits until it is done), to its end.
     // 14m: the way home through the End's exit portal (endExit.ts), to its end: the run's own finish, not cut for a program.
     // 20d: the golden helmet's gold in the Nether (netherGold.ts goldHoldLeftMs), to its end: z20g-s8's strips were stopped 20 s in.
-    const holding = (): boolean => this.reflexes.holdingWalls() || this.reflexes.holdingLow() || cookHoldLeftMs(this.bot) > 0 || homeHoldLeftMs(this.bot) > 0 || goldHoldLeftMs(this.bot) > 0;
+    // mode5 (wardenRun.ts runHoldLeftMs): the run from a warden that attacks, to its end: stopped 20 s in, the body stood in its reach.
+    const holding = (): boolean => this.reflexes.holdingWalls() || this.reflexes.holdingLow() || cookHoldLeftMs(this.bot) > 0 || homeHoldLeftMs(this.bot) > 0 || goldHoldLeftMs(this.bot) > 0 || runHoldLeftMs(this.bot) > 0;
     if (late.length && holding()) {
       const cooking = cookHoldLeftMs(this.bot);
       const home = homeHoldLeftMs(this.bot);
       const gold = goldHoldLeftMs(this.bot);
-      const until = Date.now() + (this.reflexes.holdingLow() ? LOW_HOLD_SETTLE_MS : cooking > 0 ? cooking + COOK_HOLD_SLACK_MS : home > 0 ? home + HOME_HOLD_SLACK_MS : gold > 0 ? gold + GOLD_HOLD_SLACK_MS : Math.max(WALL_HOLD_SETTLE_MS, wallHoldLeftMs(this.bot) + WALL_HOLD_SLACK_MS));
+      const run = runHoldLeftMs(this.bot);
+      const until = Date.now() + (this.reflexes.holdingLow() ? LOW_HOLD_SETTLE_MS : cooking > 0 ? cooking + COOK_HOLD_SLACK_MS : home > 0 ? home + HOME_HOLD_SLACK_MS : gold > 0 ? gold + GOLD_HOLD_SLACK_MS : run > 0 ? run + RUN_HOLD_SLACK_MS : Math.max(WALL_HOLD_SETTLE_MS, wallHoldLeftMs(this.bot) + WALL_HOLD_SLACK_MS));
       while (this.reflexBusy() && holding() && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 500));
       // 10g: the cook's hold over, its reaction ends a moment after (its words, the trace): not stopped for that moment (20d: the gold's too).
       if (cooking > 0 || gold > 0) for (const end = Date.now() + 2000; this.reflexBusy() && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 50));

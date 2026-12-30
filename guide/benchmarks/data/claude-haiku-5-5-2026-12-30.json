@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "id": "claude-haiku-5-5-2026-12-30",
+  "title": "claude-haiku-5-5, 30 December 2026",
+  "note": "One of four series that were started together on one version of the code and under the same conditions but for the model: 17 runs of claude-haiku-5-5, 4 of claude-sonnet-5-6, 2 of claude-opus-5-6 and 1 of claude-fable-5-2. Each run was started once, in a world of its own; none was stopped early on purpose or started again.",
+  "aim": "finish",
+  "selection": "all",
+  "conditions": {
+    "scenario": "z1-complete-minecraft",
+    "goal": "Complete Minecraft",
+    "agent": "brain",
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "effort": "high",
+    "perception": "vanilla",
+    "personality": true,
+    "difficulty": "easy",
+    "minecraft": "1.21.11",
+    "spawnCheck": true,
+    "limitMinutes": 480,
+    "limitCalls": 3000
+  },
+  "code": "Development version of 29 December 2026",
+  "stopRules": [],
+  "prices": {
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "cachedInput": 0.01,
+      "cacheWrite": 0.125,
+      "output": 0.5,
+      "long": {
+        "input": 0.5,
+        "cachedInput": 0.05,
+        "cacheWrite": 0.625,
+        "output": 2.5
+      }
+    }
+  },
+  "pricesAsOf": "2026-12-30",
+  "runs": [
+    {"id":"0197b4fc","day":"2026-12-30","seed":"2763960232181773226","outcome":"died","minutes":363.7,"milestones":{"gear":87.3,"nether":129.7,"fortress":207.7,"rods":321.5,"pearls":192.6,"end":360.3},"deaths":[{"minute":363.7,"kind":"magic","label":"ender_dragon","dimension":"the_end","phase":"dragon"}],"models":[{"model":"claude-haiku-5-5","calls":592,"inputTokens":34405207,"cachedInputTokens":32823014,"cacheWriteTokens":1567139,"outputTokens":473676,"long":{"calls":48,"inputTokens":4979970,"cachedInputTokens":4865588,"cacheWriteTokens":114222,"outputTokens":47360}}],"evidence":[]},
+    {"id":"1c20259a","day":"2026-12-30","seed":"7046665499792203960","outcome":"success","minutes":168.5,"milestones":{"gear":44.5,"nether":71.5,"fortress":100.9,"rods":111.2,"pearls":121.9,"end":154.4,"dragon":168.3},"home":168.5,"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":286,"inputTokens":15770024,"cachedInputTokens":15018316,"cacheWriteTokens":743560,"outputTokens":219614,"long":{"calls":21,"inputTokens":2201417,"cachedInputTokens":2139116,"cacheWriteTokens":62231,"outputTokens":20981}}],"evidence":[]},
+    {"id":"2676cf4b","day":"2026-12-30","seed":"-5243282779623856153","outcome":"died","minutes":164.3,"milestones":{"gear":64.3,"nether":90.2,"fortress":120.5},"deaths":[{"minute":164.3,"kind":"melee","label":"blaze","dimension":"the_nether","phase":"rods"}],"models":[{"model":"claude-haiku-5-5","calls":246,"inputTokens":13414012,"cachedInputTokens":12713848,"cacheWriteTokens":685016,"outputTokens":272921,"long":{"calls":18,"inputTokens":1875882,"cachedInputTokens":1828471,"cacheWriteTokens":47351,"outputTokens":21614}}],"evidence":[]},
+    {"id":"3b0e579b","day":"2026-12-30","seed":"-590254318958280885","outcome":"success","minutes":362.5,"milestones":{"gear":58.7,"nether":75.6,"fortress":176.3,"rods":183.7,"pearls":123.8,"end":269.3,"dragon":362.3},"home":362.5,"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":655,"inputTokens":40323955,"cachedInputTokens":38521235,"cacheWriteTokens":1780360,"outputTokens":514549,"long":{"calls":58,"inputTokens":6019798,"cachedInputTokens":5889263,"cacheWriteTokens":130343,"outputTokens":57263}}],"evidence":[]},
+    {"id":"4dd0fc2d","day":"2026-12-30","seed":"8056261296617365970","outcome":"died","minutes":90,"milestones":{"gear":42.8,"nether":66.6,"fortress":80.6},"deaths":[{"minute":90,"kind":"fire","label":"fire","dimension":"the_nether","phase":"rods"}],"models":[{"model":"claude-haiku-5-5","calls":119,"inputTokens":6421142,"cachedInputTokens":6082617,"cacheWriteTokens":333030,"outputTokens":98876,"long":{"calls":9,"inputTokens":940383,"cachedInputTokens":902100,"cacheWriteTokens":38253,"outputTokens":9813}}],"evidence":[]},
+    {"id":"604c2a3b","day":"2026-12-30","seed":"8691939950557115236","outcome":"success","minutes":225.6,"milestones":{"gear":29.7,"nether":74.7,"fortress":139.6,"rods":162.4,"pearls":103,"end":212.6,"dragon":225.4},"home":225.5,"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":322,"inputTokens":18547417,"cachedInputTokens":17628295,"cacheWriteTokens":908170,"outputTokens":300516,"long":{"calls":28,"inputTokens":2902913,"cachedInputTokens":2828898,"cacheWriteTokens":73923,"outputTokens":33478}}],"evidence":[]},
+    {"id":"6c85f776","day":"2026-12-30","seed":"2793935040736404052","outcome":"died","minutes":103.6,"milestones":{"gear":75.9,"nether":100.7},"deaths":[{"minute":103.6,"kind":"melee","label":"hoglin","dimension":"the_nether","phase":"fortress"}],"models":[{"model":"claude-haiku-5-5","calls":113,"inputTokens":6103084,"cachedInputTokens":5829878,"cacheWriteTokens":270289,"outputTokens":73345,"long":{"calls":6,"inputTokens":622733,"cachedInputTokens":608628,"cacheWriteTokens":14085,"outputTokens":6165}}],"evidence":[]},
+    {"id":"82b85c45","day":"2026-12-30","seed":"1771797268861924652","outcome":"stage_cut","minutes":480,"milestones":{"gear":43.5,"nether":106.1,"fortress":350.7},"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":570,"inputTokens":35365012,"cachedInputTokens":33896365,"cacheWriteTokens":1451440,"outputTokens":411733,"long":{"calls":45,"inputTokens":4677029,"cachedInputTokens":4571717,"cacheWriteTokens":105162,"outputTokens":48167}}],"evidence":[]},
+    {"id":"861ae2ab","day":"2026-12-30","seed":"-921725661026359544","outcome":"stage_cut","minutes":480,"milestones":{"gear":46.4,"nether":69.6,"fortress":220.3,"pearls":147.5},"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":618,"inputTokens":38236271,"cachedInputTokens":36484802,"cacheWriteTokens":1729930,"outputTokens":497428,"long":{"calls":53,"inputTokens":5513501,"cachedInputTokens":5392024,"cacheWriteTokens":121303,"outputTokens":56967}}],"evidence":[]},
+    {"id":"94355e93","day":"2026-12-30","seed":"-5540478238371373542","outcome":"died","minutes":296.7,"milestones":{"gear":31.9,"nether":52.6,"fortress":212.4},"deaths":[{"minute":296.7,"kind":"fire","label":"fire","dimension":"the_nether","phase":"rods"}],"models":[{"model":"claude-haiku-5-5","calls":420,"inputTokens":26447754,"cachedInputTokens":25342127,"cacheWriteTokens":1097805,"outputTokens":303175,"long":{"calls":35,"inputTokens":3607743,"cachedInputTokens":3532492,"cacheWriteTokens":75137,"outputTokens":34549}}],"evidence":[]},
+    {"id":"9b9efbee","day":"2026-12-30","seed":"-5884573440419546412","outcome":"died","minutes":305.2,"milestones":{"gear":27.6,"nether":94,"fortress":94.8,"rods":105.1,"pearls":162.6},"deaths":[{"minute":305.2,"kind":"drowning","label":"drowning","dimension":"overworld","phase":"end"}],"models":[{"model":"claude-haiku-5-5","calls":500,"inputTokens":28884837,"cachedInputTokens":27449941,"cacheWriteTokens":1412644,"outputTokens":520017,"long":{"calls":42,"inputTokens":4359341,"cachedInputTokens":4247782,"cacheWriteTokens":111419,"outputTokens":46746}}],"evidence":[]},
+    {"id":"a93efffe","day":"2026-12-30","seed":"7194078742331916170","outcome":"success","minutes":359.3,"milestones":{"gear":56.5,"nether":129.7,"fortress":156.4,"rods":188.6,"pearls":198.5,"end":322.8,"dragon":359.2},"home":359.3,"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":515,"inputTokens":30711156,"cachedInputTokens":29241287,"cacheWriteTokens":1449068,"outputTokens":439516,"long":{"calls":46,"inputTokens":4797304,"cachedInputTokens":4672954,"cacheWriteTokens":124198,"outputTokens":49823}}],"evidence":[]},
+    {"id":"aa0c6a80","day":"2026-12-30","seed":"3832923933630205627","outcome":"died","minutes":112.7,"milestones":{"gear":52,"nether":58.5,"fortress":100.8,"pearls":96.1},"deaths":[{"minute":112.7,"kind":"fire","label":"fire","dimension":"the_nether","phase":"end"}],"models":[{"model":"claude-haiku-5-5","calls":208,"inputTokens":11020927,"cachedInputTokens":10511484,"cacheWriteTokens":504247,"outputTokens":163862,"long":{"calls":15,"inputTokens":1548841,"cachedInputTokens":1504181,"cacheWriteTokens":44610,"outputTokens":17885}}],"evidence":[]},
+    {"id":"b164f509","day":"2026-12-30","seed":"1390427503267034102","outcome":"died","minutes":189.6,"milestones":{"gear":57.4,"nether":100.1,"fortress":169.3},"deaths":[{"minute":189.5,"kind":"melee","label":"magma_cube","dimension":"the_nether","phase":"rods"}],"models":[{"model":"claude-haiku-5-5","calls":301,"inputTokens":17196680,"cachedInputTokens":16386064,"cacheWriteTokens":806230,"outputTokens":260006,"long":{"calls":24,"inputTokens":2479213,"cachedInputTokens":2426356,"cacheWriteTokens":52777,"outputTokens":23809}}],"evidence":[]},
+    {"id":"bbb5d909","day":"2026-12-30","seed":"5566626348524210668","outcome":"success","minutes":228.6,"milestones":{"gear":41,"nether":66.2,"fortress":114,"rods":121.9,"pearls":97.3,"end":194.5,"dragon":228.4},"home":228.6,"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":428,"inputTokens":25305710,"cachedInputTokens":24102730,"cacheWriteTokens":1197231,"outputTokens":391547,"long":{"calls":37,"inputTokens":3856714,"cachedInputTokens":3755395,"cacheWriteTokens":101197,"outputTokens":44225}}],"evidence":[]},
+    {"id":"c555aa56","day":"2026-12-30","seed":"-5629316393344341397","outcome":"success","minutes":228.9,"milestones":{"gear":47.6,"nether":83,"fortress":83.1,"rods":93.6,"pearls":165.9,"end":208,"dragon":228.7},"home":228.9,"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":331,"inputTokens":18476178,"cachedInputTokens":17651424,"cacheWriteTokens":816010,"outputTokens":232342,"long":{"calls":25,"inputTokens":2589119,"cachedInputTokens":2532621,"cacheWriteTokens":56416,"outputTokens":23587}}],"evidence":[]},
+    {"id":"fdcc7086","day":"2026-12-30","seed":"-1292891009617002593","outcome":"died","minutes":105.4,"milestones":{"gear":62,"nether":72.2,"fortress":80.7},"deaths":[{"minute":105.4,"kind":"melee","label":"wither_skeleton","dimension":"the_nether","phase":"rods"}],"models":[{"model":"claude-haiku-5-5","calls":143,"inputTokens":7421769,"cachedInputTokens":7054655,"cacheWriteTokens":360027,"outputTokens":106505,"long":{"calls":9,"inputTokens":927530,"cachedInputTokens":908151,"cacheWriteTokens":19349,"outputTokens":9673}}],"evidence":[]}
+  ]
+}

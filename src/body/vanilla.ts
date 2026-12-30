@@ -365,6 +365,25 @@ function boxOf(entity: { position: Vec3; width?: number; height?: number; name?:
   return { min: new Vec3(p.x - half, p.y, p.z - half), max: new Vec3(p.x + half, p.y + height, p.z + half) };
 }
 
+/** wither1: whether the entity's box lies on the line from the eyes to `point`: a player's click there finds it, not the block behind it. */
+export function boxInLine(entity: { position: Vec3; width?: number; height?: number }, eye: Vec3, point: Vec3): boolean {
+  const { min, max } = boxOf(entity);
+  let from = 0;
+  let to = 1;
+  for (const axis of ["x", "y", "z"] as const) {
+    const d = point[axis] - eye[axis];
+    if (Math.abs(d) < 1e-9) {
+      if (eye[axis] < min[axis] || eye[axis] > max[axis]) return false;
+      continue;
+    }
+    const a = (min[axis] - eye[axis]) / d;
+    const b = (max[axis] - eye[axis]) / d;
+    from = Math.max(from, Math.min(a, b));
+    to = Math.min(to, Math.max(a, b));
+  }
+  return from <= to;
+}
+
 /** The box of what `bot.attack` is given: an entity, or `{ id }` of one of the dragon's parts. */
 function targetBox(bot: Bot, target: { id: number; position?: Vec3 }): Box | null {
   const known = bot.entities[target.id];

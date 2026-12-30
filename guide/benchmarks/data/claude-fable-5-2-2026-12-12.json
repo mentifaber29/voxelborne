@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "claude-fable-5-2-2026-12-12",
+  "title": "claude-fable-5-2, 12 December 2026",
+  "note": "One run on each of two versions of that day. Each of the two worlds was played by all four models of the comparison. Two runs are far too few for a rate to rely on.",
+  "aim": "finish",
+  "selection": "all",
+  "conditions": {
+    "scenario": "z1-dragon-from-nothing",
+    "goal": "Kill the ender dragon. You start as a new player in a part of the world no one has been to, with an empty inventory: everything from the first log to the End is yours to do.",
+    "agent": "brain",
+    "model": "claude-fable-5-2",
+    "provider": "anthropic",
+    "effort": "high",
+    "perception": "vanilla",
+    "personality": true,
+    "difficulty": "easy",
+    "minecraft": "1.21.11",
+    "spawnCheck": false,
+    "limitMinutes": 240,
+    "limitCalls": 3000
+  },
+  "code": "Two development versions of 12 December 2026, one run on each",
+  "stopRules": [],
+  "prices": {
+    "claude-fable-5-2": {
+      "input": 8,
+      "cachedInput": 0.2,
+      "cacheWrite": 10,
+      "output": 40
+    }
+  },
+  "pricesAsOf": "2026-12-29",
+  "runs": [
+    {"id":"65293192","day":"2026-12-12","seed":"-3040014369211986473","outcome":"timeout","minutes":240,"milestones":{"gear":27,"nether":82.4,"fortress":128.3,"rods":157.5,"pearls":113.3},"deaths":[],"models":[{"model":"claude-fable-5-2","calls":285,"inputTokens":16235387,"cachedInputTokens":15436020,"cacheWriteTokens":798691,"outputTokens":184301,"long":{"calls":21,"inputTokens":2169757,"cachedInputTokens":2122554,"cacheWriteTokens":47133,"outputTokens":23364}}],"evidence":[]},
+    {"id":"bd5be97a","day":"2026-12-12","seed":"173971766479823815","outcome":"died","minutes":202.1,"milestones":{"gear":57.2,"nether":81.9,"fortress":189.8,"pearls":131.4},"deaths":[{"minute":202.1,"kind":"melee","label":"blaze","dimension":"the_nether","phase":"end"}],"models":[{"model":"claude-fable-5-2","calls":234,"inputTokens":13357593,"cachedInputTokens":12740861,"cacheWriteTokens":616184,"outputTokens":120326,"long":{"calls":15,"inputTokens":1562372,"cachedInputTokens":1516851,"cacheWriteTokens":45471,"outputTokens":15829}}],"evidence":[]}
+  ]
+}

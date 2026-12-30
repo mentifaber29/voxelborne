@@ -25,7 +25,7 @@
 //    call), the pie chart's spawners and chests as a lead, until end_portal_frame is in sight; then beside the frames.
 //    The owner (2026-11-27): walk through the stronghold, keep where it has been, no passages dug over it (z11f-s5r2
 //    dug its own tunnels along and above the corridors for minutes): inside, its walls are never dug, rock only where
-//    no open way goes; a door that shuts a way is taken (one block: the walks pass no door, and a fifth of its
+//    no open way goes; a wooden door in the way is opened and walked through (door2), an iron one dug (a fifth of its
 //    doorways are iron doors), a cobweb cut.
 // The stronghold seen on any walk before (strongholdSight.ts, Eye Spy included) is where it goes in, no eye thrown;
 // its own walks stop for one newly seen (z11f-s5r's goTo dug up through the stronghold and on).
@@ -111,6 +111,9 @@
 // water with no dry ground within old5b's 16 is gone down at the column itself, through a hole dug in the bed from a door's air
 // and roofed (seaHole.ts: no door carried, one made at a table set on the bed), then the tunnel down the column; twice failed,
 // the stair as before.
+// door2 (the owner's word of 2026-12-18, after tobycm14's run 28 dug out six wooden doors its walks open; docs/phases/door2.md;
+// strongholdDoor.ts strongholdDoorKnobs): a wooden door is a way on the search's map, gone into and so opened by the walk
+// (doorWalk.ts); iron doors, doors with water beside them and a door the walk does not get into are dug as before.
 import type { Bot } from "mineflayer";
 import type { Block } from "prismarine-block";
 import { goals } from "mineflayer-pathfinder";
@@ -129,6 +132,7 @@ import { holeAtSeaBed } from "./seaHole";
 import { digDown } from "./descend";
 import { upFirst } from "./dayUp";
 import { mine } from "./blocks";
+import { afloatWanted, waitAfloat } from "./underwater";
 import { useItemTraced, type UseItemResult } from "./use";
 import { capRefusal, pillar } from "./pillar";
 import { sideWays, type SideWay } from "./floodClimb";
@@ -150,6 +154,8 @@ import { heardSounds } from "./hearing";
 import { blockInSight, cellInfo, eyePosition, lineOfSight, viewDistance } from "./sight";
 import { CaveMap, FREE, LAVA, SOLID, WATER, compassVector, frontierGroups, type CellAt, type FaceInView, type FrontierGroup, type LookResult } from "./caves";
 import { LEAD_BLOCKS, ownFrontier, reachedFrontiers, standBesideFrontier, walkKey, walkReach, wayTo, type LowAt, type StateAt, type WalkNode } from "./strongholdWalk";
+import { standsOpen } from "./doorWalk";
+import { doorway, seenThrough, woodenDoorAt } from "./strongholdDoor";
 import { floorUnder, holeInto, insideFrontier, insideNear, onItsFloor, ownCell, roofOver, standKind, type InsideCell } from "./strongholdInside";
 import {
   BASELINE_MIN,
@@ -288,6 +294,10 @@ interface StrongholdMemory {
   confirmTried: boolean;
   digIns: number;
   doors: Set<string>;
+  /** door2: the wooden doors gone into (their lower half's cell): a way from then on, water seen beside them since or not. */
+  doorsOpened: Set<string>;
+  /** door2: the wooden doors the walk did not get into: for the pickaxe, as every door was before. */
+  doorsShut: Set<string>;
   walkFails: number;
   /** mon1: dives down outside an ocean monument's reach that failed (downOutside). */
   diveFails?: number;
@@ -343,7 +353,7 @@ const memories = new WeakMap<Bot, StrongholdMemory>();
 function memoryOf(bot: Bot): StrongholdMemory {
   let m = memories.get(bot);
   if (!m) {
-    m = { throws: [], throwCount: 0, eyesLost: 0, atCrossing: 0, side: 1, sideTried: 0, legFails: 0, startedAt: Date.now(), stairStops: 0, columnShift: 0, probed: new Set(), reachFails: new Map(), reachFailed: 0, reachSeen: 0, tunnels: 0, leadTunnels: 0, deadCleared: 0, nearEyes: 0, confirmTried: false, climbFails: 0, climbLeft: new Set(), climbSides: 0, climbAvoid: [], inDug: [], holeFails: new Map(), digIns: 0, doors: new Set(), walkFails: 0, sightFails: 0, nodeFails: new Map(), wallsBroken: 0, walls: new Set(), wallTries: [], samePick: 0, swings: new Map(), stuckAt: [], inSaid: false, lastOnFloorAt: 0, entryFails: new Map(), anchorFails: 0, steps: [] };
+    m = { throws: [], throwCount: 0, eyesLost: 0, atCrossing: 0, side: 1, sideTried: 0, legFails: 0, startedAt: Date.now(), stairStops: 0, columnShift: 0, probed: new Set(), reachFails: new Map(), reachFailed: 0, reachSeen: 0, tunnels: 0, leadTunnels: 0, deadCleared: 0, nearEyes: 0, confirmTried: false, climbFails: 0, climbLeft: new Set(), climbSides: 0, climbAvoid: [], inDug: [], holeFails: new Map(), digIns: 0, doors: new Set(), doorsOpened: new Set(), doorsShut: new Set(), walkFails: 0, sightFails: 0, nodeFails: new Map(), wallsBroken: 0, walls: new Set(), wallTries: [], samePick: 0, swings: new Map(), stuckAt: [], inSaid: false, lastOnFloorAt: 0, entryFails: new Map(), anchorFails: 0, steps: [] };
     memories.set(bot, m);
   }
   return m;
@@ -904,7 +914,9 @@ async function throwEye(ctx: ActionContext, m: StrongholdMemory, why: string, st
     m.throws.push(kept);
   };
   try {
-    const { result, flight } = await useItemTraced(ctx, "ender_eye", { onFlight });
+    const throwIt = (): ReturnType<typeof useItemTraced> => useItemTraced(ctx, "ender_eye", { onFlight });
+    // rise1 (seaRise.ts): up at the sea's top with no land near, the throw is made afloat, the jump held.
+    const { result, flight } = afloatWanted(bot) ? await afloatMeanwhile(ctx, throwIt) : await throwIt();
     const lost = result.lost.ender_eye ?? 0;
     m.eyesLost += lost;
     const reading = flight ? readEye(flight) : null;
@@ -922,6 +934,15 @@ async function throwEye(ctx: ActionContext, m: StrongholdMemory, why: string, st
   if (i >= 0) m.throws[i] = outcome;
   else m.throws.push(outcome);
   return undefined;
+}
+
+/** rise1: `work` with the bot held at the water's top meanwhile (underwater.ts waitAfloat). */
+async function afloatMeanwhile<T>(ctx: ActionContext, work: () => Promise<T>): Promise<T> {
+  let value: { of: T } | undefined;
+  await waitAfloat(ctx, 0, async () => {
+    value = { of: await work() };
+  });
+  return value!.of;
 }
 
 /** What a walk of the search says when it stopped for a stronghold newly seen. */
@@ -1102,6 +1123,8 @@ async function locate(ctx: ActionContext, m: StrongholdMemory, deadline: number,
   const pos = bot.entity.position;
   if (lines.length === 0) {
     if (!throwAllowed(eyes, true)) return { stage: "throwing", stop: "no ender_eye carried" };
+    // rise1 (dayUp.ts): no throw from below ground, up to the surface first (the eye rises into the rock there and its drop is lost).
+    if (await upFirst(ctx, deadline, step, "throw")) return { stage: "throwing" };
     const stop = await throwEye(ctx, m, "the first", step);
     return { stage: "throwing", ...(stop ? { stop } : {}) };
   }
@@ -1113,6 +1136,7 @@ async function locate(ctx: ActionContext, m: StrongholdMemory, deadline: number,
     const farFromLast = flat(pos, last.at) >= BASELINE_MIN;
     if (farFromLast && across(base, pos) >= BASELINE_MIN && across(first, pos) >= BASELINE_MIN) {
       if (!throwAllowed(eyes, true)) return { stage: "throwing", stop: "no ender_eye carried" };
+      if (await upFirst(ctx, deadline, step, "throw")) return { stage: "throwing" };
       const stop = await throwEye(ctx, m, lines.length === 1 ? "the second, to the side" : "further to the side: the lines nearly parallel", step);
       return { stage: "throwing", ...(stop ? { stop } : {}) };
     }
@@ -1159,6 +1183,7 @@ async function locate(ctx: ActionContext, m: StrongholdMemory, deadline: number,
     step(`no eye to spare for another throw (${eyes} carried, 12 kept for the frames): the nearest chunk corner ${fmt(m.corner)}`);
     return { stage: "located" };
   }
+  if (await upFirst(ctx, deadline, step, "throw")) return { stage: "walking" };
   const spot = crossingSpot(fit, pos);
   const failed = await walkTo(ctx, spot, 1.5, deadline);
   if (failed === SEEN) return { stage: "walking" };
@@ -1895,7 +1920,11 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
     m.map.reopenAir = true;
   }
   const map = m.map;
-  const cellAt: CellAt = (x, y, z) => cellInfo(bot, x, y, z);
+  // door2: an open wooden door is looked through (from its doorway the eyes are in its cell).
+  const cellAt: CellAt = (x, y, z) => seenThrough(cellInfo(bot, x, y, z), () => {
+    const door = bot.blockAt(new Vec3(x, y, z));
+    return !!door && standsOpen(door);
+  });
   const faceInView: FaceInView = (eye, u, point) => lineOfSight(bot, eye, point, u);
   const out: LookResult = { added: 0, open16: 0, rays: 0, ores: [], stands: [] };
   const eye = eyePosition(bot);
@@ -1917,7 +1946,9 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
     const st = map.stateAt(x, y, z);
     if (st !== SOLID) return st;
     const name = cellInfo(bot, x, y, z)?.name;
-    return name === "air" || name === "cave_air" ? FREE : st;
+    if (name === "air" || name === "cave_air") return FREE;
+    // door2: a wooden door is a way, shut or open: the walk opens it.
+    return name?.endsWith("_door") && handDoorAt(bot, map, m, { x, y, z }) ? FREE : st;
   };
   const lowAt: LowAt = (x, y, z) => lowCell(bot, x, y, z);
   const feet = feetCell(bot, stateAt, lowAt);
@@ -2121,7 +2152,7 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
     const kept = keptKey === undefined ? undefined : alive.find((g) => g.keys.includes(keptKey));
     const target = kept ?? alive.reduce((a, b) => (cost(a) <= cost(b) ? a : b));
     const to = kept && keepTo ? keepTo : target.nearest;
-    const moved = await tunnelToward(ctx, to, step);
+    const moved = await tunnelToward(ctx, m, to, step);
     m.tunnels++;
     m.tunnelTo = moved ? { x: to.x, y: to.y, z: to.z } : undefined;
     m.tunnelFrom = moved ? bot.entity.position.clone() : undefined;
@@ -2179,7 +2210,7 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
     if (inside && strongholdReachKnobs.on) {
       if (lead && m.leadTunnels < LEAD_TUNNELS) {
         m.leadTunnels++;
-        await tunnelToward(ctx, { x: pos.x + lead.x * 8, y: pos.y, z: pos.z + lead.z * 8 }, step);
+        await tunnelToward(ctx, m, { x: pos.x + lead.x * 8, y: pos.y, z: pos.z + lead.z * 8 }, step);
         return undefined;
       }
       if (map.dead.size > 0 && m.deadCleared < DEAD_CLEARS) {
@@ -2264,6 +2295,8 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
   // swim there", ten times): else the walk, which wades and climbs out itself.
   const under = way.findIndex((n) => n.under > 0);
   const firstUnder = under > 0 && way[0].wetCells === 0 && way.slice(under).filter((n) => n.under > 0).length >= 2 ? under : -1;
+  // door2: a wooden door is gone into, not up to: the walk opens it, and the next look is from its doorway.
+  const into = pick.door && firstUnder < 0 ? handDoorAt(bot, map, m, pick.door) : null;
   const there = (): boolean => Math.hypot(bot.entity.position.x - target.x - 0.5, bot.entity.position.y - target.y, bot.entity.position.z - target.z - 0.5) <= 2.5;
   const timeoutMs = Math.max(8000, Math.min(deadline - Date.now() - 1000, 12_000 + target.cost * 1000, 60_000));
   try {
@@ -2276,7 +2309,8 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
       step(`into the water at ${fmt(edge)}: a swim of ${way.length - firstUnder} cells to ${fmt(target)} (${pick.what})`);
       await floorWatch(ctx, m, (w) => insideWalk(w, (c) => goTo(c, { x: target.x + 0.5, y: target.y, z: target.z + 0.5 }, { range: 1, timeoutMs, underWater: "swim", bridges: false, boat: false })));
     } else {
-      await floorWatch(ctx, m, (w) => insideWalk(w, (c) => goTo(c, { x: target.x + 0.5, y: target.y, z: target.z + 0.5 }, { range: 1, timeoutMs, bridges: false, boat: false })));
+      const to = into ?? target;
+      await floorWatch(ctx, m, (w) => insideWalk(w, (c) => goTo(c, { x: to.x + 0.5, y: to.y, z: to.z + 0.5 }, { range: into ? DOORWAY_RANGE : 1, timeoutMs, bridges: false, boat: false })));
     }
     map.visited.push({ x: target.x, y: target.y, z: target.z });
     visited();
@@ -2287,7 +2321,12 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
       map.visited.push({ x: target.x, y: target.y, z: target.z });
       visited();
     }
-    else {
+    else if (into) {
+      // The doorway not got into and the bot not by it: the door to the pickaxe, by the walk to the stand beside it.
+      m.doorsShut.add(doorKey(into));
+      step(`into the doorway at ${fmt(into)}: ${error.code}: ${error.message.slice(0, 100)}`);
+      return undefined;
+    } else {
       m.lastTarget = undefined;
       map.failed.push({ x: target.x, y: target.y, z: target.z });
       m.nodeFails.set(pick.nodeKey, (m.nodeFails.get(pick.nodeKey) ?? 0) + 1);
@@ -2315,6 +2354,15 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
   if (pick.door) {
     const door = pick.door;
     m.doors.add(`${door.x},${door.y},${door.z}`);
+    if (into && inDoorway(bot, into)) {
+      wentInto(bot, map, m, into);
+      step(`a door in the way at ${fmt(door)} opened`);
+      return undefined;
+    }
+    if (into) {
+      m.doorsShut.add(doorKey(into));
+      step(`the walk did not get into the doorway at ${fmt(into)}, now at ${fmt(here(bot))}: the door dug`);
+    }
     try {
       await mine(ctx, new Vec3(door.x, door.y, door.z), { allowNoDrop: true, pickUp: false });
       opened(bot, map, [door, { x: door.x, y: door.y + 1, z: door.z }]);
@@ -2327,13 +2375,41 @@ async function explore(ctx: ActionContext, m: StrongholdMemory, deadline: number
   return undefined;
 }
 
+/** door2: a walk into a doorway ends in the door's own cell. */
+const DOORWAY_RANGE = 0.4;
+const DOORWAY_MS = 10_000;
+
+const doorKey = (lower: Vec3Like): string => `${lower.x},${lower.y},${lower.z}`;
+
+/** door2: the lower half's cell of the door at `cell` that the search walks through (strongholdDoor.ts), or null: no such door. */
+function handDoorAt(bot: Bot, map: CaveMap | undefined, m: StrongholdMemory, cell: Vec3Like): Vec3Like | null {
+  const nameAt = (x: number, y: number, z: number): string | undefined => cellInfo(bot, x, y, z)?.name;
+  const lower = woodenDoorAt(nameAt, cell);
+  if (!lower || m.doorsShut.has(doorKey(lower))) return null;
+  const opened = m.doorsOpened.has(doorKey(lower));
+  return doorway(nameAt, (x, y, z) => !opened && map?.stateAt(x, y, z) === WATER, lower);
+}
+
+/** door2: whether the bot stands in the door's cell. */
+function inDoorway(bot: Bot, lower: Vec3Like): boolean {
+  const p = bot.entity.position;
+  return Math.floor(p.x) === lower.x && Math.floor(p.z) === lower.z && Math.abs(p.y - lower.y) < 1;
+}
+
+/** door2: the bot is in the doorway: a way on the map from now on. */
+function wentInto(bot: Bot, map: CaveMap | undefined, m: StrongholdMemory, lower: Vec3Like): void {
+  m.doorsOpened.add(doorKey(lower));
+  if (map) opened(bot, map, [lower, { x: lower.x, y: lower.y + 1, z: lower.z }]);
+}
+
 /**
  * 14x2: a step of a tunnel toward `to` (a frontier's nearest cell no way goes to, or the frames), as a player digs one:
  * up a pillar step (the block over the head dug), down a stair step, or across: the head's and the feet's cells ahead dug
- * (the stronghold's own blocks, doors and bars as rock), a block under the next cell if it has no floor, then the step.
+ * (the stronghold's own blocks, iron doors and bars as rock; door2: a wooden door gone into), a block under the next cell
+ * if it has no floor, then the step.
  * mine's own refusals hold (lava touching, water let in). True when the bot moved.
  */
-async function tunnelToward(ctx: ActionContext, to: Vec3Like, step: (line: string) => void): Promise<boolean> {
+async function tunnelToward(ctx: ActionContext, m: StrongholdMemory, to: Vec3Like, step: (line: string) => void): Promise<boolean> {
   const { bot } = ctx;
   const feet = bot.entity.position.floored();
   const dx = to.x - feet.x;
@@ -2354,11 +2430,14 @@ async function tunnelToward(ctx: ActionContext, to: Vec3Like, step: (line: strin
     } else {
       const d = Math.abs(dx) >= Math.abs(dz) ? new Vec3(Math.sign(dx) || 1, 0, 0) : new Vec3(0, 0, Math.sign(dz) || 1);
       const next = feet.plus(d);
-      for (const cell of [next.offset(0, 1, 0), next]) {
-        const name = bot.blockAt(cell)?.name;
-        if (name && name !== "air" && name !== "cave_air" && !/water/.test(name)) await mine(ctx, cell, { allowNoDrop: true, pickUp: false });
+      const door = handDoorAt(bot, m.map, m, next) ?? handDoorAt(bot, m.map, m, next.offset(0, 1, 0));
+      if (!door || !(await intoDoorway(ctx, m, door, step))) {
+        for (const cell of [next.offset(0, 1, 0), next]) {
+          const name = bot.blockAt(cell)?.name;
+          if (name && name !== "air" && name !== "cave_air" && !/water/.test(name)) await mine(ctx, cell, { allowNoDrop: true, pickUp: false });
+        }
+        await goTo(ctx, { x: next.x + 0.5, y: next.y, z: next.z + 0.5 }, { range: 0.4, timeoutMs: 10_000, bridges: false, boat: false });
       }
-      await goTo(ctx, { x: next.x + 0.5, y: next.y, z: next.z + 0.5 }, { range: 0.4, timeoutMs: 10_000, bridges: false, boat: false });
     }
   } catch (error) {
     if (!(error instanceof ActionError) || error.code === "aborted") throw error;
@@ -2603,7 +2682,7 @@ async function getIn(ctx: ActionContext, m: StrongholdMemory, map: CaveMap, mapC
     if (off > 2.5) {
       if (m.anchorFails >= ANCHOR_FAILS) {
         say(`tunnel ${fmt(first)}`, `${why}: a tunnel toward its block at ${fmt(first)}, where it came upon it`);
-        if (!(await tunnelToward(ctx, first, step))) m.anchorFails = 0;
+        if (!(await tunnelToward(ctx, m, first, step))) m.anchorFails = 0;
         return undefined;
       }
       say(`back ${fmt(first)}`, `${why}: back to its block at ${fmt(first)}, where it came upon it, to get in there`);
@@ -2887,8 +2966,8 @@ function underBudget(bot: Bot): number {
  * The doors that shut a way: a door (its lower half) the eyes have seen (a solid cell of the map that holds one) beside
  * a cell the walk reaches, and on its other side a cell the walk does not reach (unseen, or open but cut off), not tried
  * before; each with that cell. Not only those in sight now: at the drill's site the iron door at (5621, 6, 762), seen on
- * an earlier walk, was out of sight when the ways ran out, and walls were broken instead. The walks pass no door (the
- * pathfinder opens none).
+ * an earlier walk, was out of sight when the ways ran out, and walls were broken instead. door2: a wooden one is gone into
+ * (the walk opens it) and is a way of the walk's from then on, an iron one is dug.
  */
 function doorsBeside(bot: Bot, map: CaveMap, nodes: Map<number, WalkNode>, origin: { x: number; z: number }, m: StrongholdMemory): Array<{ door: Vec3Like; node: WalkNode; nodeKey: number }> {
   const out: Array<{ door: Vec3Like; node: WalkNode; nodeKey: number }> = [];
@@ -2954,7 +3033,19 @@ function digTarget(bot: Bot, left: ReadonlySet<string> = new Set()): { name: str
 
 /** The flee reflex's creeper range and a block more: no stand and a dear step within it. */
 const CREEPER_KEEP = 7;
-const CREEPER_STEP_COST = 40;
+/**
+ * creep1 (docs/phases/creep1.md): what a cell within CREEPER_KEEP of a creeper adds to a walk inside, dear and never forbidden. The
+ * pathfinder asks for it for each cell a move takes (three times a step forward or up, four a diagonal, five or six a diagonal up)
+ * and drops a move that costs more than 100: 12e's 40 shut every step within 7 blocks of a creeper, through walls too ("the
+ * pathfinder found no move from here", some 45 walks in 30 s from a doorway with a creeper 4 off behind a wall). At 10 the dearest
+ * move is at 63, and a web cut on the way (44 more with a sword, INSIDE_DIG_COST) still fits; a step costs 30 more, so a way round
+ * is taken while it is not some 30 steps longer for each step it saves. Knob creeperWayKnobs.stepCost (CREEP1=off: 40).
+ */
+export const creeperWayKnobs = { stepCost: ["off", "line"].includes((process.env.CREEP1 ?? "").trim().toLowerCase()) ? 40 : 10 };
+/** 12e, creep1: the rule of the walks' steps (the pathfinder's exclusionAreasStep) for the creepers at `creepers`. */
+export function creeperStep(creepers: readonly Vec3[]): (block: { position?: Vec3 }) => number {
+  return (block) => (block.position && creepers.some((c) => c.distanceTo(block.position!) <= CREEPER_KEEP) ? creeperWayKnobs.stepCost : 0);
+}
 /** A frontier's cell within CREEPER_KEEP of a creeper the body knows weighs this much less. */
 const CREEPER_STAND_COST = 80;
 
@@ -2971,9 +3062,9 @@ const INSIDE_DIG_COST = 20;
 const INSIDE_PLACE_COST = 8;
 /**
  * Of its own blocks a walk inside may take a door and a cobweb (a way shut by one block), never its walls. An iron door
- * too: a fifth of a stronghold's doorways are iron doors (the game's rule for its small doors), the walks take any door
- * for a wall (the pathfinder opens none), and gone round they shut off much of it (the fresh drill's third arm: 55
- * places walked, then only ways behind doors left).
+ * too: a fifth of a stronghold's doorways are iron doors (the game's rule for its small doors), the walks take one
+ * for a wall, and gone round they shut off much of it (the fresh drill's third arm: 55 places walked, then only ways
+ * behind doors left). A wooden one the walks open (doorWalk.ts): none is dug for a way.
  */
 const INSIDE_PASSABLE = new Set(["oak_door", "iron_door", "cobweb"]);
 const NO_DIG = 1000;
@@ -2989,7 +3080,7 @@ async function insideWalk<T>(ctx: ActionContext, run: (c: ActionContext) => Prom
   // Round a creeper where it is now (the flee reflex runs from one within 6, in sight or not: the drill's walks went
   // back to the same one 77 times in 15 minutes); no memory of it, only the walk's own way.
   const creepers = creepersNear(ctx.bot);
-  const nearCreeper = (block: { position?: Vec3 }): number => (block.position && creepers.some((c) => c.distanceTo(block.position!) <= CREEPER_KEEP) ? CREEPER_STEP_COST : 0);
+  const nearCreeper = creeperStep(creepers);
   const digCost = movements.digCost;
   const placeCost = movements.placeCost;
   movements.exclusionAreasBreak.push(walls);
@@ -3006,6 +3097,23 @@ async function insideWalk<T>(ctx: ActionContext, run: (c: ActionContext) => Prom
     movements.digCost = digCost;
     movements.placeCost = placeCost;
   }
+}
+
+/** door2: into a wooden door's doorway, the door opened by the walk (doorWalk.ts); false when the bot does not get there (then it is dug). */
+async function intoDoorway(ctx: ActionContext, m: StrongholdMemory, lower: Vec3Like, step: (line: string) => void): Promise<boolean> {
+  try {
+    await insideWalk(ctx, (c) => goTo(c, { x: lower.x + 0.5, y: lower.y, z: lower.z + 0.5 }, { range: DOORWAY_RANGE, timeoutMs: DOORWAY_MS, bridges: false, boat: false }));
+  } catch (error) {
+    if (!(error instanceof ActionError) || error.code === "aborted") throw error;
+    step(`into the doorway at ${fmt(lower)}: ${error.code}: ${error.message.slice(0, 100)}`);
+  }
+  if (!inDoorway(ctx.bot, lower)) {
+    m.doorsShut.add(doorKey(lower));
+    return false;
+  }
+  wentInto(ctx.bot, m.map, m, lower);
+  step(`a door in the way at ${fmt(lower)} opened`);
+  return true;
 }
 
 /** Frames in sight: to a stand beside them (a seen floor within BESIDE_FRAMES of a frame), then the room is reached. */
@@ -3030,7 +3138,7 @@ async function besideFrames(ctx: ActionContext, m: StrongholdMemory, frames: Vec
     if (m.walkFails >= WALK_FAILS) {
       if (!strongholdReachKnobs.on) return `the frames are in sight at ${fmt(f)} but the walks there failed: ${error.message.slice(0, 160)}`;
       // 14x2: the frames in sight: a tunnel toward them, a step, then the walk again.
-      await tunnelToward(ctx, f, step);
+      await tunnelToward(ctx, m, f, step);
       m.walkFails = FRAMES_WALL_AFTER;
     }
     return undefined;

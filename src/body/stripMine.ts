@@ -68,6 +68,7 @@ import { guarded, sleep, throwIfAborted, waitFor, type ActionContext } from "./c
 import { attackedWhy, digDown, perchOverFall, wayBackUnder, type DigDownResult, type Direction } from "./descend";
 import { ActionError } from "./errors";
 import { cityAhead } from "./bastion";
+import { columnClearOfNests, stepIntoNest } from "./nest";
 import { heardSounds, soundSource, soundsKept } from "./hearing";
 import { equipUnlocked, inventoryCount } from "./items";
 import { isLakeLava, lavaAtOf } from "./lavaKind";
@@ -165,7 +166,7 @@ export const stripLavaKnobs = {
 };
 
 /** 16p: a stop the stair starts again from, in words. */
-const RESTART_WORDS: Readonly<Record<RestartWhy, string>> = { water: "water round its step", cave: "an open cave under its next step, out of full gear", drop: "open space under its next step every way", perch: "a perch" };
+const RESTART_WORDS: Readonly<Record<RestartWhy, string>> = { water: "water round its step", cave: "an open cave under its next step, out of full gear", drop: "open space under its next step every way", perch: "a perch", nest: "a nest of cave spider spawners ahead" };
 
 export interface StripMineOptions {
   /** What to look for: counts of iron, gold, coal, diamond (carried, raw or ore), lava: true for lava to cast the portal at. Default { iron: 20 }. */
@@ -1425,6 +1426,9 @@ async function stripMineHere(ctx: ActionContext, options: StripMineOptions, neth
     // 15k: an ancient city's zone ahead, or deeper into it from inside (bastion.ts cityAhead): the way turns.
     const city = cityAhead(bot, here, mm.dir, CITY_AHEAD);
     if (city) return { turn: `the ancient city's zone about (${city.x}, ${city.z}) ahead` };
+    // nest1 (nest.ts): nor into the reach of a nest of cave spider spawners.
+    const nest = stepIntoNest(bot, here, nextCells(here, mm.dir)[1]);
+    if (nest) return { turn: `${nest.text} ahead` };
     // Back on the tunnel's newest cell when an ore's walk or a reflex left the bot elsewhere.
     const last = mm.trail[mm.trail.length - 1];
     if (last && (here.x !== last.x || here.y !== last.y || here.z !== last.z) && !(await standAt(last, "back onto the strip mine's tunnel"))) {
@@ -1498,7 +1502,8 @@ async function stripMineHere(ctx: ActionContext, options: StripMineOptions, neth
    */
   const newStairStart = async (stop: Vec3Like, earlier: readonly Vec3Like[], n: number, own: readonly Vec3Like[]): Promise<{ at: Vec3Like; ways: Direction[]; walked: number } | { none: string }> => {
     const ownKeys = new Set(own.map(keyOf));
-    const fit = (p: Vec3Like): boolean => p.y > level0 + LEVEL_SLACK && standable(p) && perchOverFall(bot, vec(p)) === null;
+    // nest1 (nest.ts): nor over the reach of a nest of cave spider spawners.
+    const fit = (p: Vec3Like): boolean => p.y > level0 + LEVEL_SLACK && standable(p) && perchOverFall(bot, vec(p)) === null && columnClearOfNests(bot, p);
     const failed = new Set<string>();
     let lastWhy = "";
     for (let pass = 0; pass < 2; pass++) {

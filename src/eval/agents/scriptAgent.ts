@@ -4,6 +4,7 @@ import { idleRoutine } from "../../brain/idle";
 import { orderProgram, orderRepeats } from "../../brain/talk/orders";
 import type { Order } from "../../brain/talk/tools";
 import { setGiveRecipients } from "../../body/give";
+import { setTaskModes } from "../../body/taskMode";
 import { NO_USAGE, type AgentAdapter, type AgentFinish } from "./agent";
 
 /**
@@ -706,6 +707,228 @@ const LIGHT_THE_MINE = `
   return { placed, cells: floor.length, torchesLeft: mc.inventory().torch ?? 0 };
 `;
 
+/**
+ * mode1 (ac2-city-centre): the plainest way in, as the body's line: a walk to the city's middle at its depth, then to the
+ * frame of reinforced deepslate when it is in sight. No sneaking, no wool: what the walk does to the sensors is the measure.
+ */
+const CITY_CENTRE = `
+  const [, x, z] = GOAL.match(/its middle is at about \\((-?\\d+), (-?\\d+)\\)/);
+  const middle = { x: Number(x), z: Number(z) };
+  const said = (e) => ({ error: (e.code || "error") + ": " + String(e.message).slice(0, 240) });
+  // The frame stands high on a wall over the middle's column: the floor under it is the place. A leg that ends short is
+  // walked on from where it ended.
+  for (const range of [3, 3, 6]) {
+    const leg = await mc.sneakTo(middle, { range, timeoutMs: 400000 }).catch(said);
+    log("toward the middle", leg);
+    if (!leg.error) break;
+  }
+  await mc.wait(3000);
+  const frame = mc.findBlocks("reinforced_deepslate", { maxDistance: 32, count: 1 })[0];
+  return { frame: frame ?? null, position: mc.observe().position };
+`;
+
+/**
+ * mode1 (ac1-warden): the plainest fight, as the body's line: the warden shot with the bow from where it comes in sight,
+ * eight arrows a call, until it is dead or the arrows are gone. What the body's own reactions make of it is the measure.
+ */
+// mode1b: the line of ac3 and ac4 (scenarios/deepDark.ts): a plain walk to the place beyond the city, as any task's program
+// walks (no { city: true }: what the body does at a city in its way), and a walk to the chests and their shards taken.
+// mode2: the walks into the city (ac2's to the centre, ac4's to the chests) are mc.sneakTo; the plain walks' numbers are
+// mode1's and mode1b's records. The chests are opened as they stand: what a lid costs is part of the measure.
+const CITY_PASS = `
+  const m = /^Walk to the place \\((-?\\d+), (-?\\d+)\\)/.exec(GOAL);
+  if (!m) throw new Error("no place in the goal");
+  const to = { x: Number(m[1]), z: Number(m[2]) };
+  let went = null;
+  try { went = await mc.goTo(to, { range: 4, timeoutMs: 570000 }); } catch (e) { went = { error: (e.code || "error") + ": " + String(e.message).slice(0, 300) }; }
+  log("to the place", went);
+  const p = mc.observe().position;
+  if (Math.hypot(p.x - to.x, p.z - to.z) > 6) throw new Error("not there: " + JSON.stringify(went).slice(0, 300));
+  return { position: p };
+`;
+
+/**
+ * mode4 (ac7-city-portal): a portal of ten obsidian where the bot stands, as the body's line: the Nether rung's frame with
+ * cobblestone for its four corners, lit and not entered. Nothing quiet about it: what the build does to the city's sensors
+ * is the measure.
+ */
+const PORTAL_PLACE = `      await mc.place("obsidian", c);`;
+const PORTAL_ENTER = `  return await mc.enterPortal();`;
+if (!ENTER_NETHER.includes(PORTAL_PLACE) || !ENTER_NETHER.includes(PORTAL_ENTER)) throw new Error("the Nether rung's frame is no longer what ac7's line is cut from");
+const PORTAL_HERE = ENTER_NETHER.replace(
+  PORTAL_PLACE,
+  `      const corner = [at(0, 0), at(3, 0), at(0, 4), at(3, 4)].some((k) => k.x === c.x && k.y === c.y && k.z === c.z);
+      await mc.place(corner ? "cobblestone" : "obsidian", c);`
+).replace(PORTAL_ENTER, `  return { portal: mc.findBlocks("nether_portal", { maxDistance: 16 }).length, obsidian: mc.inventory().obsidian ?? 0 };`);
+
+/**
+ * mode4 (ac9-city-leave): out of the city to the surface over the start, as the body's line: one walk to that place.
+ */
+const CITY_LEAVE = `
+  const m = /go to the place \\((-?\\d+), (-?\\d+), (-?\\d+)\\)/.exec(GOAL);
+  if (!m) throw new Error("no place in the goal");
+  const to = { x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) };
+  let went = null;
+  try { went = await mc.goTo(to, { range: 6, timeoutMs: 570000 }); } catch (e) { went = { error: (e.code || "error") + ": " + String(e.message).slice(0, 300) }; }
+  log("to the surface", went);
+  const p = mc.observe().position;
+  if (Math.hypot(p.x - to.x, p.y - to.y, p.z - to.z) > 10) throw new Error("not there: " + JSON.stringify(went).slice(0, 300));
+  return { position: p };
+`;
+
+const CITY_CHEST = `
+  const head = GOAL.slice(0, GOAL.indexOf(" in the ancient city"));
+  const chests = [...head.matchAll(/\\((-?\\d+), (-?\\d+), (-?\\d+)\\)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) }));
+  if (chests.length === 0) throw new Error("no chest in the goal");
+  const said = (e) => ({ error: (e.code || "error") + ": " + String(e.message).slice(0, 240) });
+  const have = () => mc.inventory().echo_shard || 0;
+  for (const chest of chests) {
+    if (have() >= 3) break;
+    log("to the chest", chest, await mc.sneakTo(chest, { range: 2, timeoutMs: 300000 }).catch(said));
+    const inside = await mc.chestContents(chest).catch(said);
+    const n = (inside && inside.items && inside.items.echo_shard) || 0;
+    log("holds", inside);
+    if (n > 0) log("taken", await mc.withdraw({ echo_shard: n }, { position: chest }).catch(said));
+  }
+  await mc.wait(3000);
+  if (have() < 3) throw new Error("only " + have() + " shards");
+  return { inventory: mc.inventory() };
+`;
+
+const WARDEN_BY_BOW = `
+  const [, x, y, z] = GOAL.match(/out of the ground near \\((-?\\d+), (-?\\d+), (-?\\d+)\\)/);
+  const place = { x: Number(x), y: Number(y), z: Number(z) };
+  const warden = () => mc.nearbyEntities({ maxDistance: 64, name: "warden" })[0];
+  let rounds = 0;
+  let hits = 0;
+  while (!mc.inventory().sculk_catalyst && (mc.inventory().arrow ?? 0) > 0 && rounds < 30) {
+    rounds += 1;
+    let target = warden();
+    // Not in sight (the vanilla profile sees no mob through rock): toward where it came out, a step nearer each time.
+    for (const range of [30, 24, 18, 12, 8, 4]) {
+      if (target) break;
+      log("no warden in sight: toward its place, within " + range, await mc.goTo(place, { range, timeoutMs: 120000, city: true }));
+      target = warden();
+    }
+    if (!target) break;
+    const shot = await mc.shoot(target.id, { shots: 8, timeoutMs: 90000 });
+    hits += shot.hits;
+    log("shot", { from: target.distance, ...shot });
+    if (shot.killed) break;
+  }
+  return { rounds, hits, catalyst: mc.inventory().sculk_catalyst ?? 0, arrows: mc.inventory().arrow ?? 0 };
+`;
+
+/**
+ * wither1 (wi1-wither, wi2-nether-star): down to y -30 and the mode's skill there (mc.fightWither); where it finds no solid rock
+ * for its room, a stair on down and once more. A fight that failed is not begun again: its skulls are used up.
+ */
+const WITHER_DOWN = `
+  if ((mc.inventory().nether_star || 0) > 0) return "the star is carried";
+  // A stair that ends at a cave, at water or in a dig that hangs: on from there, 8 lower each time.
+  for (let i = 0; i < 12 && mc.observe().position.y > -20; i++) {
+    const y = Math.floor(mc.observe().position.y);
+    try {
+      log("down", (await mc.digDown(i === 0 ? -30 : Math.max(-30, y - 8))).position.y);
+    } catch (e) {
+      log("down", { code: e.code, message: String(e.message).slice(0, 200) });
+      if (e.code === "aborted") throw e;
+    }
+  }
+`;
+/** In a program of its own: with the way down in it one was cut at 600 s with the wither out. */
+const WITHER_BY_GOLEMS = `
+  if ((mc.inventory().nether_star || 0) > 0) return "the star is carried";
+  for (let i = 0; i < 8; i++) {
+    try {
+      const out = await mc.fightWither();
+      log("fight", out);
+      return out;
+    } catch (e) {
+      log("fight", { code: e.code, message: String(e.message).slice(0, 500) });
+      if (e.code !== "cannot_place") throw e;
+      log("on", await mc.digDown(Math.floor(mc.observe().position.y) - 6));
+    }
+  }
+`;
+
+/**
+ * mode3 (ac5-warden-called): the kill by sand, as the body's line: to the nearest sculk shrieker in sight, sneaking, and
+ * the mode's skill there (mc.buryWarden); a shrieker whose ground the skill refuses, or where the trap failed, is left
+ * for the next. The stage starts over when it is cut: its first call goes on with a warden that is buried already.
+ */
+const WARDEN_BY_SAND = `
+  const said = (e) => ({ error: (e.code || "error") + ": " + String(e.message).slice(0, 700), ...(e.data && e.data.room ? { room: e.data.room } : {}) });
+  const m = /whose middle is at about \\((-?\\d+), (-?\\d+)\\)/.exec(GOAL);
+  const city = { x: Number(m[1]), z: Number(m[2]) };
+  const have = () => mc.inventory().sculk_catalyst || 0;
+  const key = (p) => p.x + "," + p.y + "," + p.z;
+  const warden = () => mc.nearbyEntities({ name: "warden", maxDistance: 64 })[0] || null;
+  // Away from a warden that is out, sneaking, and there until it has gone back into the ground.
+  const away = async () => {
+    for (let i = 0; i < 16; i++) {
+      const w = warden();
+      if (!w) return true;
+      if (w.distance < 40) {
+        const p = mc.observe().position;
+        const d = Math.hypot(p.x - w.position.x, p.z - w.position.z) || 1;
+        const to = { x: Math.round(p.x + ((p.x - w.position.x) / d) * 24), z: Math.round(p.z + ((p.z - w.position.z) / d) * 24) };
+        log("away from the warden", Math.round(w.distance), await mc.sneakTo(to, { range: 4, timeoutMs: 90000 }).catch(said));
+      }
+      await mc.wait(15000);
+    }
+    return !warden();
+  };
+  const done = (out) => have() > 0 || !!(out && out.killed);
+  let out = have() > 0 ? { killed: true } : await mc.buryWarden().catch(said);
+  log("first call", out);
+  if (!done(out) && warden()) await away();
+  // The shriekers on the way in, each asked what room its ground gives the trap; the first with one place in two is used.
+  const rooms = [];
+  const seen = [];
+  for (let round = 0; round < 14 && rooms.length < 6 && !done(out); round++) {
+    const shriekers = mc.findBlocks("sculk_shrieker", { maxDistance: 40, count: 24 }).filter((s) => !seen.includes(key(s.position)));
+    if (shriekers.length === 0) {
+      // Further in; at the middle, round it 28 blocks out.
+      const p = mc.observe().position;
+      const a = (round * 70 * Math.PI) / 180;
+      const d = Math.hypot(city.x - p.x, city.z - p.z) || 1;
+      const on = d > 34 ? { x: Math.round(p.x + ((city.x - p.x) / d) * 16), z: Math.round(p.z + ((city.z - p.z) / d) * 16) } : { x: Math.round(city.x + 28 * Math.cos(a)), z: Math.round(city.z + 28 * Math.sin(a)) };
+      log("further in", await mc.sneakTo(on, { range: 3, timeoutMs: 120000 }).catch(said));
+      continue;
+    }
+    const s = shriekers[0].position;
+    seen.push(key(s));
+    const walk = await mc.sneakTo(s, { range: 3, timeoutMs: 180000 }).catch(said);
+    if (walk.error) {
+      log("no way to the shrieker", s, walk);
+      continue;
+    }
+    out = await mc.buryWarden({ shrieker: s }).catch(said);
+    log("buryWarden at", s, out);
+    const room = /room at (\\d+) of the (\\d+) places/.exec(out.error || "");
+    if (room) rooms.push({ s, fits: Number(room[1]), of: Number(room[2]) });
+    else if (out.error && /Get away from it/.test(out.error)) {
+      rooms.push({ s, fits: 1, of: 1 });
+      await away();
+      break;
+    }
+  }
+  // None with room enough: the best of them all the same, again after a warden that came out where the trap has none.
+  rooms.sort((a, b) => b.fits / Math.max(1, b.of) - a.fits / Math.max(1, a.of));
+  log("rooms", rooms);
+  for (let attempt = 0; attempt < 5 && rooms.length > 0 && !done(out); attempt++) {
+    const s = rooms[0].s;
+    const walk = await mc.sneakTo(s, { range: 3, timeoutMs: 180000 }).catch(said);
+    log("to the best shrieker", s, walk);
+    out = await mc.buryWarden({ shrieker: s, anyRoom: true }).catch(said);
+    log("buryWarden, any room, try " + (attempt + 1), out);
+    if (!done(out)) await away();
+  }
+  if (have() === 0) throw new Error("no catalyst: " + JSON.stringify(out).slice(0, 500));
+  return { catalyst: have(), out };
+`;
+
 interface ScriptEntry {
   matches: RegExp;
   /** Programs run one after the other; the run fails at the first that does not end "ok". */
@@ -719,7 +942,25 @@ interface ScriptEntry {
 
 const single = (matches: RegExp, timeoutMs: number, code: string): ScriptEntry => ({ matches, stages: [{ name: "main", code, timeoutMs }] });
 
+const GOLEM_MET = `
+  const [golem] = mc.nearbyEntities({ name: "iron_golem", maxDistance: 48 });
+  if (!golem) throw new Error("no iron golem in sight");
+  return await mc.fightGolem({ golem: golem.id });
+`;
+
 const PROGRAMS: ScriptEntry[] = [
+  // mode1: the deep dark's two first (ac1's goal names diamond gear, which the diamond rungs' patterns below would take).
+  { matches: /^walk to the place \(-?\d+, -?\d+\), within \d+ blocks of it at any height\. You stand deep underground/i, stages: [{ name: "pass", code: CITY_PASS, timeoutMs: 600000 }], restarts: 6 },
+  { matches: /^build a nether portal where you are and light it/i, stages: [{ name: "portal", code: PORTAL_HERE, timeoutMs: 600000 }], restarts: 6 },
+  { matches: /^get out to the surface: go to the place/i, stages: [{ name: "leave", code: CITY_LEAVE, timeoutMs: 600000 }], restarts: 6 },
+  { matches: /^take the \d+ echo shards out of the chests? at/i, stages: [{ name: "chest", code: CITY_CHEST, timeoutMs: 600000 }], restarts: 12 },
+  { matches: /^kill the warden and pick up the sculk catalyst/i, stages: [{ name: "warden", code: WARDEN_BY_BOW, timeoutMs: 600000 }], restarts: 12 },
+  { matches: /^(summon the wither and kill it|get a nether star)/i, stages: [{ name: "down", code: WITHER_DOWN, timeoutMs: 600000 }, { name: "wither", code: WITHER_BY_GOLEMS, timeoutMs: 600000 }], restarts: 24 },
+  { matches: /^kill a warden and pick up the sculk catalyst/i, stages: [{ name: "sand", code: WARDEN_BY_SAND, timeoutMs: 600000 }], restarts: 24 },
+  { matches: /^go into the ancient city and stand at its centre/i, stages: [{ name: "city", code: CITY_CENTRE, timeoutMs: 600000 }], restarts: 12 },
+  // golem1 (ig1, ig2): the mode's skill alone, as the body's line; ig2's golem is the nearest in sight.
+  { matches: /^build an iron golem\b/i, stages: [{ name: "golem", code: `return await mc.fightGolem();`, timeoutMs: 300000 }], restarts: 3 },
+  { matches: /^kill the iron golem\b/i, stages: [{ name: "golem", code: GOLEM_MET, timeoutMs: 300000 }], restarts: 3 },
   // The second ladder first: its goals mention stone pickaxes and iron too.
   { matches: /^make a bed\./i, stages: [{ name: "bed", code: BED_FROM_SHEEP, timeoutMs: 600000 }], restarts: 4 },
   {
@@ -837,6 +1078,11 @@ const PROGRAMS: ScriptEntry[] = [
   )
 ];
 
+/** The stages the script has for a goal, by name; null when it has no program for it. */
+export function scriptStagesFor(goal: string): string[] | null {
+  return PROGRAMS.find((p) => p.matches.test(goal))?.stages.map((s) => s.name) ?? null;
+}
+
 interface ScriptTask {
   goal: string;
   urgent: boolean;
@@ -875,11 +1121,14 @@ export function readScriptLine(text: string): { kind: "task"; goal: string } | {
 export const scriptAgent: AgentAdapter = {
   name: "script",
   description: "Hand-written programs run through run_program, no LLM. Shows what the body's actions can do.",
-  async start({ bot, goal, trace, owners = [] }) {
+  async start({ bot, goal, trace, owners = [], modes = [] }) {
     if (goal.trim() && !PROGRAMS.some((p) => p.matches.test(goal))) {
       throw new Error(`script agent has no program for the goal "${goal}"`);
     }
     const body = new Body(bot);
+    // mode1: no router is asked here, so the scenario's task modes are the body's at once (src/body/taskMode.ts).
+    setTaskModes(bot, modes);
+    if (modes.length > 0) trace("script_modes", { modes: [...modes] });
     const shelter = (process.env.BRAIN_IDLE_SHELTER ?? "").trim().toLowerCase() !== "off";
     const queue: ScriptTask[] = goal.trim() ? [{ goal, urgent: false }] : [];
     const ended: Array<{ goal: string; outcome: string; claimedSuccess?: boolean; summary: string }> = [];

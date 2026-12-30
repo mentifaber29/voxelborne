@@ -356,6 +356,8 @@ export class StandstillWatch {
   private readonly sampleMs: number;
   private readonly started: number;
   private readonly unhook: Array<() => void> = [];
+  /** star1: puts the listener for the blocks dug back when it was taken away (null before the start and after the stop). */
+  private listenDug: (() => void) | null = null;
   /** What restarted the window at the last look, or null (the tests). */
   lastWork: string | null = null;
 
@@ -406,7 +408,13 @@ export class StandstillWatch {
     };
     bot.on("blockUpdate", onBlock as never);
     this.unhook.push(() => bot.removeListener("blockUpdate", onBlock as never));
-    bot.on("diggingCompleted", onDug);
+    // star1 (docs/phases/star1.md): mineflayer-pathfinder's reset while digging takes every diggingCompleted listener away (13b,
+    // fallLog.ts), this one too: from then on no block dug counted, and with a full inventory (the items the same) the room of
+    // the wither's fight, some 50 blocks dug from one spot, was cut as a stand. Put back at each look when gone.
+    this.listenDug = (): void => {
+      if (!bot.listeners("diggingCompleted").includes(onDug as never)) bot.on("diggingCompleted", onDug);
+    };
+    this.listenDug();
     bot.on("entityHurt", onHurt);
     this.unhook.push(() => bot.removeListener("diggingCompleted", onDug), () => bot.removeListener("entityHurt", onHurt));
     for (const event of CALL_LINE_EVENTS) {
@@ -426,6 +434,7 @@ export class StandstillWatch {
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.listenDug = null;
     for (const off of this.unhook.splice(0)) off();
   }
 
@@ -470,6 +479,7 @@ export class StandstillWatch {
 
   tick(): void {
     if (this.fired) return;
+    this.listenDug?.();
     const bot = this.bot;
     if (!bot.entity) return;
     const real = this.now();

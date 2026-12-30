@@ -252,13 +252,16 @@ export function nearbyPlacesLine(memory: MemoryStore, here: Here, radius = 64, m
  * The answer to recall, as text. A pack the query names (its id or one of its names) comes first,
  * whole, with the agent's own notes on it; then earlier tasks from the journal, then places, notes
  * and helpers that match. `onPack` hears of every pack given whole, and (again: true) of one this conversation has already.
+ * `closed`: packs this task is not given (mode1: another task mode's).
  */
-export function recallText(memory: MemoryStore, query: string, here: Here | null, now: Date = new Date(), journal: readonly JournalEntry[] = [], onPack?: (pack: Pack, again: boolean) => void, alreadyHere?: (id: string) => boolean): string {
+export function recallText(memory: MemoryStore, query: string, here: Here | null, now: Date = new Date(), journal: readonly JournalEntry[] = [], onPack?: (pack: Pack, again: boolean) => void, alreadyHere?: (id: string) => boolean, closed?: (pack: Pack) => boolean): string {
   const found = memory.recall(query);
   const lines: string[] = [];
   /** Notes already shown with a pack, so the plain list below does not show them again. */
   const shown = new Set<string>();
   for (const pack of memory.packs.named(query)) {
+    // mode1: a task mode's pack is given only in a task that has the mode (packs/library.ts packClosed).
+    if (closed?.(pack)) continue;
     // Once in a conversation it costs on every later turn: not a second time there.
     if (alreadyHere?.(pack.id)) {
       lines.push(`Pack "${pack.id}" is in this conversation already (read above); its text is not repeated.`);

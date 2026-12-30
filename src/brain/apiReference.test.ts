@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { ACTING, API_REFERENCE, ERROR_CODES, ERROR_REFERENCE, LOOKING } from "./apiReference";
+import { ACTING, API_REFERENCE, ERROR_CODES, ERROR_REFERENCE, LOOKING, MODE_SKILLS } from "./apiReference";
+import { TASK_MODES } from "../core/taskModes";
 import { SYSTEM_PROMPT } from "./prompt";
 
 const bodyDir = path.join(__dirname, "..", "body");
@@ -27,13 +28,32 @@ function actionErrorCodes(): string[] {
 test("every method of McApi is in the API reference, and nothing else", () => {
   const methods = mcApiMethods();
   assert.ok(methods.length >= 18, `found only ${methods.length} methods: ${methods.join(", ")}`);
+  const modes = Object.keys(MODE_SKILLS);
   for (const name of methods) {
-    assert.match(API_REFERENCE, new RegExp(`mc\\.${name}\\(`), `mc.${name} is missing from the API reference`);
+    // mode2: a task mode's skill is in its mode's pack, and in no task's reference.
+    if (modes.includes(name)) assert.doesNotMatch(API_REFERENCE, new RegExp(`mc\\.${name}\\b`), `mc.${name} is a mode's skill: not in the reference every task reads`);
+    else assert.match(API_REFERENCE, new RegExp(`mc\\.${name}\\(`), `mc.${name} is missing from the API reference`);
   }
-  assert.deepEqual([...Object.keys(LOOKING), ...Object.keys(ACTING)].sort(), [...methods].sort());
+  assert.deepEqual([...Object.keys(LOOKING), ...Object.keys(ACTING), ...modes].sort(), [...methods].sort());
   const mentioned = [...API_REFERENCE.matchAll(/mc\.(\w+)\(/g)].map((m) => m[1]);
   for (const name of mentioned) {
     assert.ok(methods.includes(name), `the reference mentions mc.${name}, which McApi does not have`);
+  }
+});
+
+test("mode2: a task mode's skill is told in a pack of its mode, as the table says it, and in no pack every task can read", () => {
+  const dir = path.join(__dirname, "..", "..", "packs");
+  const packs = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => ({ file: f, text: fs.readFileSync(path.join(dir, f), "utf8") }));
+  const modes = new Set(TASK_MODES.map((m) => m.id));
+  for (const [name, line] of Object.entries(MODE_SKILLS)) {
+    const telling = packs.filter((p) => p.text.includes(`mc.${name}`));
+    assert.ok(telling.length > 0, `mc.${name} is told in no pack: the model cannot know of it`);
+    for (const p of telling) assert.ok(modes.has(/^when: (\w+)$/m.exec(p.text)?.[1] ?? ""), `${p.file} names mc.${name} and is no task mode's pack`);
+    assert.ok(telling.some((p) => p.text.includes(line)), `no pack says mc.${name} as the table does: ${line}`);
+    assert.doesNotMatch(SYSTEM_PROMPT, new RegExp(`mc\\.${name}\\b`), "nor does the system prompt");
   }
 });
 

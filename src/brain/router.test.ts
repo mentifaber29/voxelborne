@@ -7,7 +7,7 @@ import { managerGoal } from "../build/townTools";
 import { FakeLlmClient, callTool } from "./llm/fakeClient";
 import type { LlmClient, LlmRequest } from "./llm/types";
 import { shippedPacks } from "./packs/library";
-import { TOOL_GROUPS, TaskRouter, askRouter, describeRoute, parseRoute, routeByRules, routeTool, routed, routerMessage, routerPrompt, routerSetting, withNeeds, type ToolGroup } from "./router";
+import { TOOL_GROUPS, TaskRouter, askRouter, describeRoute, parseRoute, reasonLeaks, routeByRules, routeTool, routed, routerMessage, routerPrompt, routerSetting, withNeeds, type ToolGroup } from "./router";
 import { partRouter } from "./spawn/hive";
 
 const VILLAGE = "build at your current location a fishing village with 5 buildings including a townhall, a market and some fishing huts by the water. buildings should be connected with small paths. use 10 sub-agents for this task.";
@@ -65,6 +65,34 @@ test("one call per task: the model's route, its usage and time; a part is told t
   assert.match(message, /It is a part of this larger task, handed on by the agent that does it \(it was given: building, settlement\): "build at your current location/);
   assert.match(describeRoute(route), /^building, settlement, 11 agents asked \(fake:scripted: a village with a team\)$/);
   assert.match(describeRoute(part), /^no extra tools \(fake:scripted: carrying\)$/);
+});
+
+test("rt11: an answer whose reason holds a piece of the call itself is no route: asked once more, then the rules", async () => {
+  const leaked = { reason: "The task is to loot an ancient city, so it needs the group; no number of agents is named.</reason>\n<parameter name=\"groups\">[\"building\"]", groups: [], agents: null, dragon_run: false, end_stay: null };
+  assert.equal(reasonLeaks(leaked), true);
+  assert.equal(reasonLeaks({ reason: "a house: building is needed; groups: building", groups: ["building"] }), false, "the word alone is no leak");
+  assert.equal(reasonLeaks({ reason: "a tag <b>bold</b> in a goal's words", groups: [] }), false);
+  assert.equal(reasonLeaks(null), false);
+  assert.equal(reasonLeaks({ groups: [] }), false);
+
+  // Once: the same request again, and the second answer is the route.
+  const once = new FakeLlmClient([callTool("route_task", leaked), callTool("route_task", { reason: "a house", groups: ["building"], agents: null })]);
+  const answer = await askRouter(once, "Build a house.");
+  assert.deepEqual(answer.route?.groups, ["building"]);
+  assert.equal(answer.calls, 2);
+  assert.deepEqual(once.requests[1]?.items, once.requests[0]?.items, "the same request, nothing of the faulty answer in it");
+
+  // Twice: no route, and the router falls back to the rules with the reason said.
+  const twice = await askRouter(new FakeLlmClient([callTool("route_task", leaked), callTool("route_task", leaked)]), "Build a house.");
+  assert.equal(twice.route, null);
+  assert.match(twice.error ?? "", /holds a part of the call itself/);
+  const fell = await new TaskRouter({ llm: new FakeLlmClient([callTool("route_task", leaked), callTool("route_task", leaked)]) }).route({ id: "leak", goal: "Build a house." });
+  assert.equal(fell.by, "rules");
+  assert.deepEqual(fell.groups, ["building"]);
+
+  // A clean answer is one call, as before.
+  const clean = await askRouter(new FakeLlmClient([callTool("route_task", { reason: "carrying", groups: [], agents: null })]), "Bring me a stone.");
+  assert.equal(clean.calls, 1);
 });
 
 test("never in the way: an answer without the call is asked once more; a failed, slow or refused call is the rules, and says so", async () => {

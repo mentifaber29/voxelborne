@@ -100,7 +100,7 @@ export interface FunnelRow {
   fastest: number | null;
 }
 
-export function funnel(runs: readonly RunRecord[]): FunnelRow[] {
+export function funnel(runs: ReadonlyArray<Pick<RunRecord, "milestones">>): FunnelRow[] {
   return MILESTONES.map((milestone) => {
     const minutes = runs.map((r) => r.milestones[milestone]).filter((m): m is number => m !== undefined);
     return {

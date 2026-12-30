@@ -44,8 +44,10 @@ ask for.
 
 ## What it does
 
-- **Beats the game from an empty inventory.** At least 40 ender dragon kills so far (as of
-  17 December 2026), one of them [on video](https://youtu.be/Fsrps9R0d_k): a random seed, 2h 42m 58s.
+- **Beats the game from an empty inventory.** At least 54 ender dragon kills so far (as of
+  30 December 2026), one of them [on video](https://youtu.be/Fsrps9R0d_k): a random seed, 2h 42m 58s.
+  In the newest measurement 12 of 24 whole runs finished the game, played by four Claude models with
+  eight hours a run. Every run is in the [Benchmarks](guide/benchmarks/index.md).
 - **Plays by a player's rules.** No operator, no cheat commands. Reach and line of sight are
   enforced. The whole runs were played without X-ray: the agent knew only what it saw and heard. For
   your own tasks that is a setting, `MC_PERCEPTION=vanilla`; by default it also finds blocks behind
@@ -64,11 +66,11 @@ ask for.
 - **Runs on the model you choose.** OpenAI, Anthropic, Gemini, OpenRouter, or a local
   OpenAI-compatible server.
 - **Shows and measures it all.** A live dashboard with costs, a spending limit and replays, and about
-  130 repeatable eval scenarios.
+  140 repeatable eval scenarios.
 
-> **Alpha, a hobby project.** Things break and change without notice. Not every task succeeds, and
-> most whole runs still end at their first death. Teams and building are newer and less tested than
-> a single agent; building is off until you [switch it on](guide/building.md).
+> **Alpha, a hobby project.** Things break and change without notice, and not every task succeeds.
+> Teams and building are newer and less tested than a single agent; building is off until you
+> [switch it on](guide/building.md).
 >
 > **It runs code that an LLM writes, and every model call costs money.** Run it in the Docker
 > container it starts in by default, and use a model key with a spending limit. See
@@ -132,6 +134,7 @@ The guide is in [`guide/`](guide/README.md):
 | **Start** | [Getting started](guide/getting-started.md) · [How it works](guide/how-it-works.md) |
 | **Use** | [Tasks and chat](guide/tasks-and-chat.md) · [Models and cost](guide/models-and-cost.md) · [Dashboard](guide/dashboard.md) · [Worlds and servers](guide/worlds-and-servers.md) · [Safety](guide/safety.md) |
 | **Advanced** | [Teams and sub-agents](guide/teams.md) · [Building](guide/building.md) · [Evals and replays](guide/evals.md) · [Runs in the cloud](guide/cloud.md) |
+| **Benchmarks** | [Results](guide/benchmarks/index.md) · [Whole survival runs](guide/benchmarks/whole-runs.md) · [Model comparison](guide/benchmarks/models.md) · [How it is measured](guide/benchmarks/method.md) |
 | **Reference** | [Commands](guide/reference/commands.md) · [Settings](guide/reference/settings.md) · [Files and ports](guide/reference/files-and-ports.md) · [Troubleshooting](guide/troubleshooting.md) |
 | **Contribute** | [Extending](guide/extending.md) · [AGENTS.md](AGENTS.md), the map of the code |
 

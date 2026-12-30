@@ -13,7 +13,8 @@ import { gained, inventoryCount } from "./items";
 import { recipesFor, requireItem, type RecipeInfo } from "./knowledge";
 import { GoalReach, REACH, goWithinReach } from "./nav";
 import { blockSight, eyesOf } from "./vanilla";
-import { cutsPickaxeWood, pickaxeWoodWords, woodKind, woodReserveKnobs } from "./woodReserve";
+import { cutsPickaxeWood, firstOfItsKind, pickaxeWoodWords, woodKind, woodReserveKnobs } from "./woodReserve";
+import { netherEnteredOf } from "./netherFirstFood";
 import { craftResultFits, craftRoomKnobs, noRoomWords } from "./craftRoom";
 import { freeSlotsOf, makeRoom, roomWords, withRoomPurpose, type RoomMade } from "./makeRoom";
 import { STEWS, STEW_FREE_SLOTS } from "./food";
@@ -1014,9 +1015,12 @@ async function craftAt(ctx: ActionContext, item: { id: number; name: string }, c
       if (program && (!woodReserveKnobs.endRun || isEndRun(bot))) {
         const own = ownTable ?? true;
         const { before: was, after: then } = stepInventories(bot, recipe);
-        if (cutsPickaxeWood(was, then, item.name, own)) {
-          if (made() > 0) throw new ActionError("missing_ingredients", `crafted ${made()} of ${count} ${item.name}, then stopped: ${pickaxeWoodWords(own)}`, { item: item.name, crafted: made() });
-          throw new ActionError("missing_ingredients", `cannot craft ${item.name}: ${pickaxeWoodWords(own)}`, { item: item.name });
+        // wood1: a whole log kept until the End run's first way into the Nether.
+        const wholeLog = woodReserveKnobs.wholeLog && isEndRun(bot) && !netherEnteredOf(bot);
+        if (cutsPickaxeWood(was, then, item.name, own, woodReserveKnobs.crafts, wholeLog)) {
+          const words = pickaxeWoodWords(own, wholeLog && !firstOfItsKind(was, item.name));
+          if (made() > 0) throw new ActionError("missing_ingredients", `crafted ${made()} of ${count} ${item.name}, then stopped: ${words}`, { item: item.name, crafted: made() });
+          throw new ActionError("missing_ingredients", `cannot craft ${item.name}: ${words}`, { item: item.name });
         }
       }
       // 20f (craftRoom.ts): no room for the result: stopped before the craft, nothing used (mineflayer would throw it on the ground).

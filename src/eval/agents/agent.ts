@@ -54,6 +54,11 @@ export interface AgentRunContext {
   commands?: (command: string) => Promise<string>;
   /** 11u: the run goes on with an earlier one (--resume): an agent with memory seeds its run's memory from it. */
   resume?: ResumeState;
+  /**
+   * mode1 (src/core/taskModes.ts, Scenario.modes): the task modes the scenario's task is of, set on the body by an agent
+   * that asks no task router (`script`).
+   */
+  modes?: readonly string[];
 }
 
 /** The build tools' scope for an eval run (src/build/agentTools.ts BuildAidScope). */

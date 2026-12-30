@@ -4,6 +4,7 @@ import { goals } from "mineflayer-pathfinder";
 import { Vec3 } from "vec3";
 import { normalizeDimension, type Vec3Like } from "../core/worldState";
 import { guarded, throwIfAborted, waitFor, type ActionContext } from "./context";
+import { stepIntoNest } from "./nest";
 import { ActionError } from "./errors";
 import { pickTool, place } from "./blocks";
 import { equipUnlocked } from "./items";
@@ -182,7 +183,7 @@ const fmt = (p: Vec3Like): string => `(${p.x}, ${p.y}, ${p.z})`;
 const isOpen = (name: string | undefined): boolean => name === undefined || AIR.has(name);
 
 interface Hazard {
-  kind: "lava" | "water" | "drop" | "unloaded" | "stair" | "web";
+  kind: "lava" | "water" | "drop" | "unloaded" | "stair" | "web" | "nest";
   /** The cell to fill to make the step safe: the water cell, or the missing floor. */
   at: Vec3;
   text: string;
@@ -216,6 +217,9 @@ function stepHazard(bot: Bot, feet: Vec3, dir: Vec3, cameBy: (c: Vec3) => boolea
   // 8f: never the way back up out from under the stair.
   const back = wayBackUnder((p) => bot.blockAt(p)?.name, feet, dir, cameBy);
   if (back) return { kind: "stair", at: ahead, text: back, fillable: false };
+  // nest1 (nest.ts): not into the reach of a nest of cave spider spawners.
+  const nest = stepIntoNest(bot, feet, ahead.offset(0, -1, 0));
+  if (nest) return { kind: "nest", at: new Vec3(nest.at.x, nest.at.y, nest.at.z), text: nest.text, fillable: false };
   const cells = [ahead.offset(0, 1, 0), ahead, ahead.offset(0, -1, 0)];
   const water: Vec3[] = [];
   for (const cell of cells) {

@@ -197,8 +197,8 @@ export interface BuildPreset {
   size: Vec3;
 }
 
-/** Dollars per million tokens. */
-export interface ModelPrice {
+/** One set of prices, in dollars per million tokens. */
+export interface PriceTier {
   input: number;
   cachedInput: number;
   output: number;
@@ -207,6 +207,15 @@ export interface ModelPrice {
    * bills writes from GPT-5.6). Unset: a written token costs as input, as before.
    */
   cacheWrite?: number;
+}
+
+/** A model's prices, in dollars per million tokens. */
+export interface ModelPrice extends PriceTier {
+  /**
+   * llm5: the prices of a call whose prompt (all its input tokens, the cached ones too) is over LONG_PROMPT_TOKENS
+   * (src/stats/types.ts), for a model whose provider charges such a call more. Unset: every call at the prices above.
+   */
+  long?: PriceTier;
 }
 
 /** The settings file (`<BRAIN_MEMORY_DIR>/settings.json`), as the dashboard writes it. */

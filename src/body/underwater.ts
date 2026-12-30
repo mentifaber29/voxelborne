@@ -499,11 +499,44 @@ function doorRoom(b: Block | null): boolean {
 }
 
 /**
+ * corner1 (docs/phases/corner1.md): `corner` (DOOR_CORNER1=off: the line): no door's spot diagonally behind a shut corner. A run's
+ * bot drowned in a shaft one wide that it had dug down through an iceberg: rising to the air a block over its head, at y 59.2
+ * it turned to a pocket of water at (2070, 60, 247), the diagonal neighbour of its column (2071, 246), and pressed into the
+ * shaft's corner until it was dead, 9 s. Both columns beside that step, (2070, 246) and (2071, 247), were ice: no body gets
+ * past there. The cells between were looked at for a spot two out, never for a diagonal one.
+ */
+export const doorCornerKnobs = { corner: (process.env.DOOR_CORNER1 ?? "on").trim().toLowerCase() !== "off" };
+
+/** corner1: a whole solid block, which no part of a body gets into. Anything less (a plant, a slab, a door, a cell not loaded) is none. */
+function wholeBlock(b: Block | null): boolean {
+  if (!b || b.boundingBox !== "block") return false;
+  const shapes = (b as Block & { shapes?: number[][] }).shapes;
+  if (!shapes) return true;
+  return shapes.some((s) => s[0] <= TOP_EPS && s[1] <= TOP_EPS && s[2] <= TOP_EPS && s[3] >= 1 - TOP_EPS && s[4] >= 1 - TOP_EPS && s[5] >= 1 - TOP_EPS);
+}
+
+/**
+ * corner1 (pure): the first step of the way from the cell `base` to a door's spot (`dx`, `dz` off, both not 0) goes across a shut
+ * corner: in neither of the two columns beside it is there room for a body, two cells on top of each other that are no whole
+ * block, anywhere from `from` to `to` (the lower cell's height). One of the two open: not shut, the spot as before.
+ */
+export function cornerShut(blockAt: (p: Vec3) => Block | null, base: Vec3Like, dx: number, dz: number, from: number, to: number): boolean {
+  const shut = (x: number, z: number): boolean => {
+    for (let y = from; y <= to; y++) if (!wholeBlock(blockAt(new Vec3(x, y, z))) && !wholeBlock(blockAt(new Vec3(x, y + 1, z)))) return false;
+    return true;
+  };
+  return shut(base.x + Math.sign(dx), base.z) && shut(base.x, base.z + Math.sign(dz));
+}
+
+/**
  * Where a door for air can go: the bot's own column first, onto the first solid block under the feet
  * within 2.5 (it sinks or swims down onto it), else the nearest cell within 2 across, 2 down and 1 up
  * with a solid block under it. Null when there is none (open water, far from anything).
  * 14y: `acrossDown`, how far down the cells beside are looked at (2, the line); deeper than 2 only a cell whose column is
  * open from the bot's height down to it (it swims across, then down that column).
+ * corner1 (doorCornerKnobs.corner): none whose way starts diagonally across a shut corner (cornerShut), looked at from the spot's
+ * floor up (nothing gets into it lower; a spot two out: from the bot's height, if that is lower, as its way has a cell between)
+ * to a block over the bot or the spot, whichever is higher.
  */
 export function doorSpot(blockAt: (p: Vec3) => Block | null, feet: Vec3Like, down = 2.5, acrossDown = 2): { cell: Vec3; own: boolean } | null {
   const base = new Vec3(Math.floor(feet.x), Math.floor(feet.y), Math.floor(feet.z));
@@ -531,6 +564,11 @@ export function doorSpot(blockAt: (p: Vec3) => Block | null, feet: Vec3Like, dow
           const mid = base.offset(Math.sign(dx), 0, Math.sign(dz));
           if (!doorRoom(blockAt(mid)) || !doorRoom(blockAt(mid.offset(0, 1, 0)))) continue;
         } else if (!doorRoom(blockAt(base.offset(dx, 0, dz))) && !doorRoom(blockAt(base.offset(dx, 1, dz)))) continue;
+        // corner1: not diagonally past a corner that no body gets through.
+        if (doorCornerKnobs.corner && dx !== 0 && dz !== 0) {
+          const two = Math.max(Math.abs(dx), Math.abs(dz)) === 2;
+          if (cornerShut(blockAt, base, dx, dz, two ? Math.min(cell.y, base.y) : cell.y, Math.max(cell.y, base.y) + 1)) continue;
+        }
         // 14y: deeper than the line's 2, the spot's column open from over its door up to the bot's height.
         if (dy < -2) {
           let open = true;

@@ -6,8 +6,10 @@ import type { Bot } from "mineflayer";
 import type { Block } from "prismarine-block";
 import type { Entity } from "prismarine-entity";
 import { Vec3 } from "vec3";
-import { CHARGE_HOLE_DEPTH, COMING_ABOVE, COMING_BELOW, COMING_WITHIN, holeDepth, LOW_UP_HIGH, PASSED_FAR, TARGET_NEAR, UP_HIGH_Y, boxesReachHeight, chargeBook, chargeKnobs, chargeThreat, courseOff, holeSite, inHole, markAnswered, noteCharge, resetChargeBook, towerCells, upHigh } from "./dragonCharge";
+import { CHARGE_HOLE_DEPTH, COMING_ABOVE, COMING_BELOW, COMING_WITHIN, holeDepth, LOW_UP_HIGH, PASSED_FAR, TARGET_NEAR, UP_HIGH_Y, boxesReachHeight, chargeBook, chargeKnobs, chargeSite, chargeThreat, courseOff, holeSite, inHole, markAnswered, meetCharge, noteCharge, resetChargeBook, towerCells, upHigh } from "./dragonCharge";
 import { noteDragonSight, resetDragonSight } from "./dragonSight";
+import type { BreathCloud } from "./breath";
+import type { ActionContext } from "./context";
 import { PORTAL_WAYS, SCAN_MS, landingPhase, walkHeld, walkInInTime, walkKnobs, wayNearPortal } from "./dragonWalks";
 import { DELIBERATE_REACTIONS } from "./hurtStanding";
 import { chargeTakesOver } from "./reflexes";
@@ -125,6 +127,141 @@ test("the hole's place: two end stone under the feet, a floor, dragon-proof wall
   const edge: At = (x, y, z) => (x >= -27 ? island(x, y, z) : y === 65 ? "end_stone" : null);
   const e = holeSite(lookup(edge), { x: -26.5, y: 66, z: -4.5 });
   assert.ok("cell" in e && e.cell.x >= -26, `the column one in from the edge: ${JSON.stringify(e)}`);
+});
+
+/** A breath cloud at `at` as a fireball leaves it (it grows 4 blocks in 30 s). */
+const cloud = (at: [number, number, number], radius: number, id = 1): BreathCloud => ({ id, position: new Vec3(...at), radius, growth: 4 / 30 });
+/** The island where run 13's bot stood: feet at 59, its perch about 66 (a hole two deep there). */
+const low: At = (x, y) => (y <= 58 && y >= 30 ? "end_stone" : null);
+const LOW_PERCH = 65.9;
+
+test("breath1: no hole whose bottom lies in the dragon's breath (the run's place): with every column round in the cloud, none", () => {
+  const was = chargeKnobs.breath;
+  try {
+    // The run: two fireballs' clouds one level under the feet, the nearer 5.4 wide as the reaction began and growing.
+    const feet = { x: 26.47, y: 59, z: 31.19 };
+    const clouds = [cloud([24.5, 58, 29.3], 5.4, 1), cloud([25, 58, 24.7], 6.7, 2)];
+    const line = holeSite(lookup(low), feet, LOW_PERCH);
+    assert.deepEqual(line, { cell: { x: 26, y: 59, z: 31 }, own: true, depth: 2 });
+    chargeKnobs.breath = true;
+    const r = chargeSite(lookup(low), feet, clouds, LOW_PERCH);
+    assert.ok("why" in r && /breath lies where its bottom would be, at y 57/.test(r.why), JSON.stringify(r));
+    // The run's hole was the column beside, (27, 31), its own not dug there: no other answer.
+    const notOwn: At = (x, y, z) => (x === 26 && z === 31 && y === 58 ? "cobblestone" : low(x, y, z));
+    assert.ok("cell" in holeSite(lookup(notOwn), feet, LOW_PERCH));
+    assert.ok("why" in chargeSite(lookup(notOwn), feet, clouds, LOW_PERCH));
+    // The knob off: the line's hole.
+    chargeKnobs.breath = false;
+    assert.deepEqual(chargeSite(lookup(low), feet, clouds, LOW_PERCH), line);
+  } finally {
+    chargeKnobs.breath = was;
+  }
+});
+
+test("breath1: at the cloud's rim the hole goes to the nearest column clear of it down to the bottom", () => {
+  const feet = { x: 26.47, y: 59, z: 31.19 };
+  // Its radius 14 s on is 7: 7.3 with the body's half. The own column's middle 7.0 from the cloud's, the next one's 8.0.
+  const c = cloud([19.5, 58, 31.5], 6);
+  const r = chargeSite(lookup(low), feet, [c], LOW_PERCH);
+  assert.ok("cell" in r, JSON.stringify(r));
+  assert.equal(r.own, false);
+  assert.equal(r.depth, 2);
+  assert.ok(Math.hypot(r.cell.x + 0.5 - 19.5, r.cell.z + 0.5 - 31.5) > 7.3, JSON.stringify(r));
+  assert.ok(Math.hypot(r.cell.x + 0.5 - feet.x, r.cell.z + 0.5 - feet.z) < 1.5, "one of the eight round it");
+  // That column not to be dug (the bot's own block there and in the others clear): none, the bot stays over the cloud.
+  const patched: At = (x, y, z) => (x === 27 && y === 58 ? "cobblestone" : low(x, y, z));
+  assert.ok("why" in chargeSite(lookup(patched), feet, [c], LOW_PERCH));
+});
+
+test("breath1: nothing changes with no cloud about, with one whose reach the bottom is out of, or where a cloud reaches the stand too", () => {
+  const feet = { x: 26.47, y: 59, z: 31.19 };
+  const line = holeSite(lookup(low), feet, LOW_PERCH);
+  const same = (clouds: BreathCloud[], what: string): void => assert.deepEqual(chargeSite(lookup(low), feet, clouds, LOW_PERCH), line, what);
+  same([], "no cloud");
+  // On the feet's level (11r's line, on purpose): two deep the head is under it, whatever its width.
+  for (const y of [59, 58.9, 59.4, 60]) same([cloud([24.5, y, 29.3], 6)], `a cloud at ${y}, the feet's level`);
+  // Far off across; far under the bottom; one that does not grow and ends short of the column.
+  same([cloud([14, 58, 31.5], 6)], "12 off");
+  same([cloud([26.5, 55, 31.5], 6)], "two under the bottom");
+  same([{ ...cloud([19.5, 58, 31.5], 5), growth: 0 }], "the sitting dragon's (5, it does not grow), 7 off");
+  // Two clouds, one at the stand and one at the bottom: no better place on the spot, the line's.
+  same([cloud([26.5, 59, 31.5], 6, 1), cloud([26.5, 57, 31.5], 6, 2)], "the stand in one too");
+  // Deeper holes of high ground: a cloud one under the feet and a hole three deep, the head under it at the bottom.
+  const high = { x: -26.3, y: 66, z: -4.5 };
+  assert.deepEqual(chargeSite(lookup(island), high, [cloud([-26.5, 65, -4.5], 6)]), holeSite(lookup(island), high));
+  // No hole to be had at all: the line's word for it.
+  const pillar = lookup((x, y) => (y <= 58 && y >= 30 ? "obsidian" : null));
+  assert.deepEqual(chargeSite(pillar, feet, [cloud([24.5, 58, 29.3], 6)], LOW_PERCH), holeSite(pillar, feet, LOW_PERCH));
+});
+
+test("breath1: over a grid of stands and clouds the answer differs from the line's only where its bottom is breathed", () => {
+  const rough: At = (x, y, z) => {
+    const top = 58 + ((x * 7 + z * 13) % 5 === 0 ? 1 : 0);
+    return y <= top && y >= 30 ? ((x + 3 * z) % 17 === 0 && y === top ? "cobblestone" : "end_stone") : null;
+  };
+  let asked = 0;
+  let differ = 0;
+  let aside = 0;
+  for (let x = 0; x < 12; x++)
+    for (let z = 0; z < 12; z++)
+      for (const cy of [56, 57, 58, 59, 60])
+        for (const off of [0, 4, 7, 9]) {
+          const top = 58 + ((x * 7 + z * 13) % 5 === 0 ? 1 : 0);
+          const feet = { x: x + 0.3, y: top + 1, z: z + 0.6 };
+          const c = cloud([x + off, cy, z], 5.5);
+          const line = holeSite(lookup(rough), feet, LOW_PERCH);
+          const r = chargeSite(lookup(rough), feet, [c], LOW_PERCH);
+          asked++;
+          if (JSON.stringify(r) === JSON.stringify(line)) continue;
+          differ++;
+          assert.ok("cell" in line, "a place where the line has none stays so");
+          const at = (cell: { x: number; z: number }, y: number): boolean => y - cy > -1.85 && y - cy < 0.55 && Math.hypot(cell.x + 0.5 - c.position.x, cell.z + 0.5 - c.position.z) <= 7.3;
+          assert.ok(at(line.cell, line.cell.y - line.depth), `the line's bottom breathed: ${JSON.stringify({ feet, line, r })}`);
+          if ("cell" in r) {
+            aside++;
+            for (let k = 0; k <= r.depth; k++) assert.ok(!at(r.cell, r.cell.y - k), `clear all the way down: ${JSON.stringify({ feet, line, r })}`);
+          }
+        }
+  assert.ok(asked === 2880 && differ > 100 && differ < asked / 2 && aside > 10, JSON.stringify({ asked, differ, aside }));
+});
+
+test("breath1: the reaction digs nothing over a cloud its hole would end in, and digs as ever with the knob off, no cloud, or one on the feet's level", async () => {
+  const was = chargeKnobs.breath;
+  /** The reaction run on a fake bot at the run's place: whether it began to dig, and its words. A dig is refused, the dragon flies on: it ends at once. */
+  const met = async (cloudY: number | null): Promise<{ digs: number; words: string }> => {
+    // The portal's pillar as a real island has it: the perch over its top sets the hole's depth (perchY).
+    const bot = endBot(new Vec3(26.5, 59, 31.5), (x, y, z) => (x === 0 && z === 0 && y <= 65 ? "bedrock" : low(x, y, z)));
+    if (cloudY !== null) {
+      const metadata: unknown[] = [];
+      metadata[8] = 5.4;
+      bot.entities[78] = { id: 78, name: "area_effect_cloud", position: new Vec3(24.5, cloudY, 29.3), metadata } as unknown as Entity;
+    }
+    Object.assign(bot, { setControlState: () => undefined, clearControlStates: () => undefined, look: async () => undefined, lookAt: async () => undefined, pathfinder: { setGoal: () => undefined, isMoving: () => false } });
+    let digs = 0;
+    const hand = {
+      run: async () => {
+        digs++;
+        return "refused by the test";
+      }
+    };
+    const ctx = { bot, signal: new AbortController().signal, hand, activity: { fighting: false } } as unknown as ActionContext;
+    const words = await meetCharge(ctx, { kind: "scan_end", high: false, dragonId: 77, key: "scan:1", why: "a test" });
+    return { digs, words };
+  };
+  try {
+    chargeKnobs.breath = true;
+    const over = await met(58);
+    assert.equal(over.digs, 0, over.words);
+    assert.match(over.words, /^no hole to dig \(the dragon's breath lies where its bottom would be, at y 57, .*\) at \(26, 59, 31\): 0 of 0 blocks round it placed/);
+    for (const [cloudY, knob] of [[58, false], [59, true], [null, true], [null, false]] as Array<[number | null, boolean]>) {
+      chargeKnobs.breath = knob;
+      const r = await met(cloudY);
+      assert.equal(r.digs, 1, `cloud ${cloudY}, knob ${knob}: ${r.words}`);
+      assert.match(r.words, /^no hole dug \(the dig stopped after 0: refused by the test/);
+    }
+  } finally {
+    chargeKnobs.breath = was;
+  }
 });
 
 test("in a hole: blocks on all four sides at the feet and above; the open ground is none", () => {

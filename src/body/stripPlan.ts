@@ -467,7 +467,7 @@ export function levelFor(short: readonly WantKind[]): number {
  * floors laid and still open space every way: the server test's water62 at y 45). Lava alone, the step limit, an attack, a
  * step that did not happen: not this round's (the stop as before).
  */
-export type RestartWhy = "water" | "cave" | "drop" | "perch";
+export type RestartWhy = "water" | "cave" | "drop" | "perch" | "nest";
 
 export interface StairStop {
   stoppedBecause?: string;
@@ -485,6 +485,8 @@ export function restartWhy(s: StairStop): RestartWhy | null {
   if (/^the bot stands on a perch/.test(why)) return "perch";
   if (!/^every direction is blocked here/.test(why)) return null;
   const problems = (s.tried ?? []).map((t) => t.problem);
+  // nest1 (nest.ts): the way ahead lies in a nest of spawners' reach.
+  if (problems.some((p) => /^a nest's reach/.test(p))) return "nest";
   if (problems.some((p) => /^(water|bubble_column) at/.test(p))) return "water";
   if (problems.some((p) => /^an open drop of more than/.test(p))) return "drop";
   return null;

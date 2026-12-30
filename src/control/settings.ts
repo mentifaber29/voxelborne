@@ -34,15 +34,27 @@ export const AGENT_BOUNDS = {
  * dashboard; a model without a price is counted in tokens only.
  *
  * llm1: the Claude models at Anthropic's list prices (as of 3 November 2026), `cacheWrite` the
- * 5-minute cache write (1.25x input) the Anthropic client uses. Claude Haiku 5.5 costs more above
- * 100K prompt tokens ($0.50 / $2.50), which one price cannot say: the loop compacts at 100K.
+ * 5-minute cache write (1.25x input) the Anthropic client uses.
+ *
+ * llm5 (docs/phases/llm5.md): Claude Haiku 5.5 costs five times as much in a call whose prompt is over 100K tokens, its
+ * `long` prices here (the provider's page of 30 December 2026: of its models only this one has such a tier, and a call's
+ * prompt is all its input tokens, the cached ones too). The loop compacts once a call's prompt reached 100K, so such
+ * calls are made: in the published whole runs with that model 13 % of the input tokens, and with one price for every call
+ * the budget counted about 70 % of their cost. The same round: the three newer Claude models at the prices of that page,
+ * which the Benchmarks' series files had by hand.
+ *
+ * bench2: gpt-6-luna and claude-haiku-5-5 compared with their providers' pages on 29 December 2026. OpenAI's page has a price
+ * for a cache write too (1.25x input), and the traces hold such writes: without it a run was reckoned about 5 % too cheap.
  */
 export const DEFAULT_PRICES: Record<string, ModelPrice> = {
-  "gpt-6-luna": { input: 0.1, cachedInput: 0.01, output: 0.5 },
+  "gpt-6-luna": { input: 0.1, cachedInput: 0.01, cacheWrite: 0.125, output: 0.5 },
   "gpt-6.1-sol": { input: 2, cachedInput: 0.1, output: 10 },
+  "claude-fable-5-2": { input: 8, cachedInput: 0.2, cacheWrite: 10, output: 40 },
+  "claude-opus-5-6": { input: 4, cachedInput: 0.2, cacheWrite: 5, output: 20 },
   "claude-opus-5-5": { input: 4, cachedInput: 0.2, cacheWrite: 5, output: 20 },
+  "claude-sonnet-5-6": { input: 2, cachedInput: 0.1, cacheWrite: 2.5, output: 10 },
   "claude-sonnet-5-5": { input: 2, cachedInput: 0.1, cacheWrite: 2.5, output: 10 },
-  "claude-haiku-5-5": { input: 0.1, cachedInput: 0.01, cacheWrite: 0.125, output: 0.5 },
+  "claude-haiku-5-5": { input: 0.1, cachedInput: 0.01, cacheWrite: 0.125, output: 0.5, long: { input: 0.5, cachedInput: 0.05, cacheWrite: 0.625, output: 2.5 } },
   // llm3: Gemini's paid tier as its pricing page had it on 24 November 2026 (implicit caching: no
   // write price). gemini-3.8-flash doubles on 1 January 2027 ($1.50 / $0.15 / $7.50).
   "gemini-3.8-flash": { input: 0.75, cachedInput: 0.075, output: 3.75 },
@@ -169,6 +181,10 @@ export function parseSettings(raw: unknown): ControlSettings {
       const name = model.trim();
       if (!name || /[\s:]/.test(name)) throw new SettingsError(`prices: "${model}" is not a model name (no spaces, no provider prefix)`);
       prices[name] = price(p, `prices.${name}`);
+      // llm5: a file of before the round has no price for a long prompt: the list's, for a model that has one there
+      // (a model that is to count one price for every call gets `long` with the same prices).
+      const listed = DEFAULT_PRICES[name]?.long;
+      if (listed && prices[name].long === undefined) prices[name].long = { ...listed };
     }
   }
   let buildPresets = base.buildPresets;

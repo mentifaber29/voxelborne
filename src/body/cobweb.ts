@@ -81,10 +81,46 @@ import { Vec3 } from "vec3";
  * the spawner towered up over the spider corridor and bridged south over its webs, and the box dropped off the first block's
  * edge into the web under it (3751, -6, 16278): 65 s in the webs after.
  */
+/** nest1: from so many mobs at hand on the web is cut before the fight, however long that takes (cobwebKnobs.cutFrom). */
+export const CUT_FROM = 3;
+/** nest1: with fewer at hand it is cut first when that takes this long at most (cutBeforeFight): two webs in the air, any number on the ground. */
+export const CUT_SHORT_S = 5;
+/** nest1: what a web takes with a sword: 8 ticks on the ground, five times that for a body that hangs (the game's rule), and the look at it. */
+const CUT_S = { ground: 0.5, air: 2.2 };
+/** nest1: what one or two mobs at hand take off full iron with the shield down, a second (measured at 8y's place). */
+const BITES_A_SECOND = 1.1;
+/**
+ * nest1 (pure): whether the web is cut before the fight with the mobs at hand: `from` or more of them (a crowd's fight has no end), or
+ * fewer and the cut of the `webs` the body hangs in is short and ends before their bites do.
+ */
+export function cutBeforeFight(s: { atHand: number; webs: number; onGround: boolean; health: number; from: number; short: boolean }): boolean {
+  if (s.atHand >= s.from) return true;
+  if (!s.short || s.from === Infinity) return false;
+  const seconds = s.webs * (s.onGround ? CUT_S.ground : CUT_S.air);
+  return seconds <= CUT_SHORT_S && s.health > seconds * BITES_A_SECOND + 2;
+}
+
+/** nest1: NEST1_CUTFROM as a number of mobs at hand; "off" never. */
+function cutFromOf(v: string | undefined): number {
+  const n = Number(v ?? CUT_FROM);
+  return Number.isFinite(n) && n >= 1 ? n : Infinity;
+}
+
 export const cobwebKnobs = {
   swordOnly: (process.env.COBWEB_20E_SWORD ?? "on").trim().toLowerCase() !== "off",
   cutOut: (process.env.COBWEB_20E_CUT ?? "on").trim().toLowerCase() !== "off",
   dropClear: (process.env.COBWEB_20E_DROP ?? "on").trim().toLowerCase() !== "off",
+  /**
+   * nest1 (docs/phases/nest1.md; NEST1_CUTFROM=off: the line, handFirst's fight first whatever is at hand): with this many mobs at
+   * hand or more the cut out of a web goes before the fight (webCut.ts cutHandNow). The owner's word of 2026-12-28 (translated): "when
+   * he is stuck, cut the web at once instead of only waiting in it".
+   */
+  cutFrom: cutFromOf(process.env.NEST1_CUTFROM),
+  /**
+   * nest1 (NEST1_CUTSHORT=off): with fewer at hand too when the cut is short (cutBeforeFight). Not a long one: at 8y's place the bot hangs in
+   * four webs, 8.6 s of cutting under a zombie's and a spider's bites: 5 of 8 dead, the fight first 0 of 8.
+   */
+  cutShort: (process.env.NEST1_CUTSHORT ?? "on").trim().toLowerCase() !== "off",
   handFirst: (process.env.COBWEB_20E_HAND ?? "on").trim().toLowerCase() !== "off",
   shears: (process.env.COBWEB_20E2_SHEARS ?? "on").trim().toLowerCase() !== "off",
   walkOut: (process.env.COBWEB_20E2_WALK ?? "on").trim().toLowerCase() !== "off",

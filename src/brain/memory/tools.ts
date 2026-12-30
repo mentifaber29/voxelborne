@@ -12,7 +12,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * Runs save_place, save_note, save_helper or recall. Returns the text for the model; input
  * that does not fit comes back as an error text, never as an exception.
  */
-export function runMemoryTool(name: string, args: unknown, memory: MemoryStore, world: () => WorldState, journal: readonly JournalEntry[] = [], onPack?: (pack: Pack, again: boolean) => void, alreadyHere?: (id: string) => boolean): string {
+export function runMemoryTool(name: string, args: unknown, memory: MemoryStore, world: () => WorldState, journal: readonly JournalEntry[] = [], onPack?: (pack: Pack, again: boolean) => void, alreadyHere?: (id: string) => boolean, closed?: (pack: Pack) => boolean): string {
   const a = isRecord(args) ? args : {};
   try {
     switch (name) {
@@ -33,7 +33,7 @@ export function runMemoryTool(name: string, args: unknown, memory: MemoryStore, 
       }
       case "recall": {
         const state = world();
-        return recallText(memory, String(a.query ?? ""), { position: state.position, dimension: state.dimension }, memory.clockNow(), journal, onPack, alreadyHere);
+        return recallText(memory, String(a.query ?? ""), { position: state.position, dimension: state.dimension }, memory.clockNow(), journal, onPack, alreadyHere, closed);
       }
       default:
         return `error: ${name} is not a memory tool`;

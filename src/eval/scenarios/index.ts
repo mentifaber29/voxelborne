@@ -5,6 +5,9 @@ import { SPAWN_SCENARIOS } from "./spawn";
 import { ARENA_SCENARIOS, CAGE_ADVICE } from "./arena";
 import { WATER_SCENARIOS } from "./water";
 import { NIGHT_SCENARIOS } from "./night";
+import { DEEP_DARK_SCENARIOS } from "./deepDark";
+import { IRON_GOLEM_SCENARIOS } from "./ironGolem";
+import { WITHER_SCENARIOS } from "./wither";
 import { PEARLS_TARGET, RODS_TARGET } from "../../stats/types";
 
 type Kit = NonNullable<ScenarioSetup["give"]>;
@@ -1881,6 +1884,12 @@ SCENARIOS.push(...WATER_SCENARIOS);
 SCENARIOS.push(...BUILD_SCENARIOS);
 // 6p: the nights at work (scenarios/night.ts): nt1 to nt3.
 SCENARIOS.push(...NIGHT_SCENARIOS);
+// mode1: the deep dark (an ancient city, a warden), the first task mode after the End run (scenarios/deepDark.ts).
+SCENARIOS.push(...DEEP_DARK_SCENARIOS);
+// golem1: an iron golem built and beaten, or one met and beaten (scenarios/ironGolem.ts).
+SCENARIOS.push(...IRON_GOLEM_SCENARIOS);
+// wither1: the wither summoned and killed by an iron golem kept alive (scenarios/wither.ts).
+SCENARIOS.push(...WITHER_SCENARIOS);
 
 export function findScenario(id: string): Scenario | undefined {
   return SCENARIOS.find((s) => s.id === id);

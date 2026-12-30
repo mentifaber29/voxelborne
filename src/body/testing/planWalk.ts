@@ -5,7 +5,7 @@
 import type { Bot } from "mineflayer";
 import { Vec3 } from "vec3";
 import { CLIMBABLE_ADDED, installBlockSpeed } from "../blockSpeed";
-import { climbPlants, descentColumns, descentKeys, gripWanted, type DescentState } from "../vines";
+import { climbPlants, descentColumns, descentKeys, gripWanted, ladderFootNodes, vineKnobs, type DescentState } from "../vines";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const registry = require("minecraft-data")("1.21.11");
@@ -126,7 +126,8 @@ function topOf(b: { position: Vec3; shapes: number[][] } | null | undefined): Ve
 /**
  * 19f5: the plan's targets as the plugin's postProcessPath sets them (a node in a vine or ladder with a lower next aimed at its
  * own cell's middle, else on top of its block or the one under it, else one under; raw from the first node with work on),
- * each with whether it has work.
+ * each with whether it has work. ladder1: with vineKnobs.ladderFoot on, a ladder's foot at its floor (ladderFootNodes), as the body
+ * sets it on each plan.
  */
 export function pluginTargets(w: MemoryWorld, plan: readonly PlannedMove[]): Array<Vec3 & { work: boolean }> {
   const blockAt = (p: Vec3): { name: string; position: Vec3; shapes: number[][] } | null => w.getBlock(p) as never;
@@ -142,6 +143,8 @@ export function pluginTargets(w: MemoryWorld, plan: readonly PlannedMove[]): Arr
     else target = topOf(b) ?? topOf(blockAt(new Vec3(c.x, c.y - 1, c.z))) ?? new Vec3(c.x + 0.5, c.y - 1, c.z + 0.5);
     path.push(Object.assign(target, { work }));
   });
+  const firstWork = path.findIndex((n) => n.work);
+  if (vineKnobs.ladderFoot) ladderFootNodes(firstWork < 0 ? path : path.slice(0, firstWork), (p) => w.getBlock(p));
   return path;
 }
 

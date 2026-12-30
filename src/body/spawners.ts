@@ -63,6 +63,7 @@ import { sleep, type ActionContext } from "./context";
 import { craft } from "./crafting";
 import { walkToCell } from "./fireWayOut";
 import { BLOCK_REACH, defaultNavTimeout, distanceToBlock, runGoal, stopNavigation } from "./nav";
+import { nestWith } from "./nest";
 import { nearbyEntities } from "./observe";
 import { inSightOnly, perceptionOf } from "./perception";
 import { CROWD_KINDS } from "./plainCrowd";
@@ -157,7 +158,20 @@ export const spawnerKnobs = {
    * and a pass that ran out of rounds ended with 14 cells dark, then 20 s quiet and leg_logs walked the bot off (the server
    * test's first runs, docs/phases/20e5.md).
    */
-  openSpots: (process.env.SPAWNER_20E5_OPEN ?? "on").trim().toLowerCase() !== "off"
+  openSpots: (process.env.SPAWNER_20E5_OPEN ?? "on").trim().toLowerCase() !== "off",
+  /**
+   * nest1 (docs/phases/nest1.md; NEST1_NEARER=off: the line, no try for AGAIN_MS): the owner's word of 2026-12-28 (translated): "break the
+   * spawner as fast as possible". A cave spider spawner whose dig failed from where the bot stood (rock before a web on the line to it, or a
+   * bite's knockback out of the reach: NOT_FROM_THERE) is tried again as soon as the fight lets it, and then from beside it.
+   */
+  nearer: (process.env.NEST1_NEARER ?? "on").trim().toLowerCase() !== "off",
+  /**
+   * mode12 (docs/phases/mode12.md; MODE12_SPAWNER=off: the line): what runs beside a spawner gives way to putting it out (8g,
+   * reflexes.ts) only where that may begin. The tick begins it only while the chore is not held (choreHeld: a warden near, an
+   * ancient city's ground, a sculk sensor in hearing), but cut the fight for it without asking: beside a dungeon near a city a
+   * defend at a zombie was begun and cut seven times in five seconds, and the spawner was not touched.
+   */
+  heldAsked: (process.env.MODE12_SPAWNER ?? "on").trim().toLowerCase() !== "off"
 };
 /** 20e4: a cobweb this near the spawner (across, up and down) with no sword or shears carried: the side plan (webSide). */
 export const WEBS_NEAR = 2;
@@ -200,6 +214,8 @@ export interface Spawner {
   lit?: boolean;
   /** 20e5: the torches the body's lightings set round it so far (lightingUnderWay). */
   torchesSet?: number;
+  /** nest1: the bot has had it in line of sight, once is enough (lookForSpawners; the open profile notes them through walls). */
+  sighted?: boolean;
 }
 
 // ---- pure: the reach and the spawn cells ---------------------------------------------------------------------
@@ -412,13 +428,14 @@ function mobsOf(s: Pick<Spawner, "kind">): string {
   return s.kind ? `${s.kind.replace(/_/g, " ")}${s.kind === "silverfish" ? "" : "s"}` : "its mobs";
 }
 
-/** The words the model is told once, when the body first sees it (pure). */
-export function spawnerText(s: Spawner, distance: number, kept: boolean): string {
+/** The words the model is told once, when the body first sees it (pure). nest1: `nest`, it is one of several in sight near each other (nest.ts). */
+export function spawnerText(s: Spawner, distance: number, kept: boolean, nest = false): string {
   const facts = `${spawnerName(s)} at ${at(s)} (${Math.round(distance)} blocks off): while a player is within ${SPAWNER_REACH} blocks of it, it spawns up to 4 ${mobsOf(s)} every 10 to 40 s round it, however many are killed (at most 6 about it). A block on it does not stop it`;
   if (kept) return `${facts}; kept (mc.keepSpawner): the body leaves it be`;
   if (!putOutKind(s.kind)) return `${facts}; the body leaves it be`;
+  if (nest) return `${facts}; one of several in sight near each other: the body does not break it and leaves their reach`;
   if (s.kind && ANY_LIGHT_KINDS.has(s.kind)) return `${facts}. The body puts it out of action once it is near and no group is about: it mines it with a pickaxe (under 2 s with a stone one; it drops nothing); torches do not stop ${mobsOf(s)}, they spawn at any light. To farm it instead, mc.keepSpawner({x: ${s.x}, y: ${s.y}, z: ${s.z}}) first`;
-  return `${facts}. The body puts it out of action once it is near and no group is about: it mines it with a pickaxe (under 2 s with a stone one; it drops nothing), or without one lights the room with torches (block light 12 or more where they spawn); a dungeon's spawner is broken or lit up, not fought beside. To farm it instead, mc.keepSpawner({x: ${s.x}, y: ${s.y}, z: ${s.z}}) first`;
+  return `${facts}. The body puts it out of action once it is near and no group is about: it mines it with a pickaxe (under 2 s with a stone one; it drops nothing), or without one lights the room with torches (block light 12 or more where they spawn); a dungeon's spawner is broken or lit up, not fought beside${s.kind === "cave_spider" ? "; with a second cave spider spawner in sight near it the body breaks neither and leaves their reach" : ""}. To farm it instead, mc.keepSpawner({x: ${s.x}, y: ${s.y}, z: ${s.z}}) first`;
 }
 
 // ---- the bot's book -----------------------------------------------------------------------------------------
@@ -432,6 +449,8 @@ interface Book {
   lookedAt?: number;
   /** 20e4: the walk to a side free of webs under way (spawnerWalkCut reads it as the walk to it). */
   walkingSide?: boolean;
+  /** nest1 (spawnerKnobs.nearer): the spawners whose next try walks up to them first. */
+  nearer?: Set<string>;
 }
 
 const books = new WeakMap<Bot, Book>();
@@ -474,12 +493,18 @@ export function keepSpawner(bot: Bot, p: Vec3Like): { kept: boolean; text: strin
   return { kept: true, text: `${is ? "the spawner" : `no spawner seen at ${at(cell)} yet, but whatever stands there`} at ${at(cell)} is left be: the body neither mines nor lights it` };
 }
 
+/** nest1: the model's word on this one (keepSpawner). */
+export function isKeptSpawner(bot: Bot, s: Vec3Like): boolean {
+  return books.get(bot)?.kept.has(keyOf(s)) === true;
+}
+
 export function forgetSpawners(bot: Bot): void {
   const book = bookOf(bot);
   book.spawners.clear();
   book.told.clear();
   book.kept.clear();
   book.quiet.clear();
+  delete book.nearer;
 }
 
 /** The spawner's mob from its block entity (the SpawnData the client gets to draw it), or null. */
@@ -529,12 +554,15 @@ export function lookForSpawners(bot: Bot, now = Date.now()): Spawner[] {
   }
   const sighted = inSightOnly(perceptionOf(bot));
   const eye = eyePosition(bot);
+  // nest1: whether the eyes have had it, in either profile (nest.ts reads it).
+  for (const s of book.spawners.values()) if (!s.sighted && offSpawner(s, here) <= SEEN_WITHIN && blockInSight(bot, s, eye, SEEN_WITHIN + 2)) s.sighted = true;
   const fresh: Spawner[] = [];
   for (const cell of bot.findBlocks({ matching: id, maxDistance: SEEN_WITHIN, count: 8 }) as Vec3[]) {
     const key = keyOf(cell);
     if (book.spawners.has(key)) continue;
-    if (sighted && !blockInSight(bot, cell, eye, SEEN_WITHIN + 2)) continue;
-    const s: Spawner = { x: cell.x, y: cell.y, z: cell.z, kind: kindOfSpawner(bot, cell) ?? kindNear(bot, cell), since: now };
+    const seen = blockInSight(bot, cell, eye, SEEN_WITHIN + 2);
+    if (sighted && !seen) continue;
+    const s: Spawner = { x: cell.x, y: cell.y, z: cell.z, kind: kindOfSpawner(bot, cell) ?? kindNear(bot, cell), since: now, ...(seen ? { sighted: true } : {}) };
     book.spawners.set(key, s);
     fresh.push(s);
   }
@@ -557,7 +585,7 @@ export function watchSpawners(bot: Bot, report: (detail: string, s: Spawner) => 
         if (book.told.has(key)) continue;
         book.told.add(key);
         const distance = offSpawner(s, bot.entity.position);
-        report(spawnerText(s, distance, book.kept.has(key)), s);
+        report(spawnerText(s, distance, book.kept.has(key), nestWith(bot, s) !== null), s);
         try {
           (bot.emit as (event: string, data: unknown) => boolean)("spawner_seen", { ...s, distance: Math.round(distance * 10) / 10 });
         } catch {
@@ -726,6 +754,13 @@ export function spawnerWalkCut(bot: Bot, atHand: number, now = Date.now()): stri
   return walkGivesWay({ walk, hitMsAgo: hit ? now - hit.t : null, hitBy: hit?.name, atHand, crowdAbout: crowdAboutSpawner(bot, near.s, near.distance) });
 }
 
+/** nest1 (spawnerKnobs.nearer): a dig's own words (digWatch.ts, vanilla.ts, blocks.ts) when it fails for the place the bot stands at. */
+export const NOT_FROM_THERE = /it left the crosshair|from the eyes, beyond the|is in the way$/;
+/** nest1: the next try begins this soon (its own gates hold it back while spiders are at hand), and walks up to this near first. */
+const NEARER_AGAIN_MS = 500;
+const NEARER_TO = 2;
+const NEARER_WALK_MS = 10_000;
+
 /** 20e4: the bot's box in a cobweb's cell now (cobweb.ts bodyInWeb). */
 function inWebNow(bot: Bot): boolean {
   return bodyInWeb((p) => bot.blockAt(p)?.name === "cobweb", bot.entity.position);
@@ -745,6 +780,8 @@ export function putOutWanted(bot: Bot, atHand: number, now = Date.now(), opts: {
   }
   const near = nearestSpawner(bot);
   if (!near) return null;
+  // nest1 (nest.ts): one of several cave spider spawners in sight near each other: not broken, their reach left.
+  if (nestWith(bot, near.s)) return null;
   const key = keyOf(near.s);
   const seen = blockInSight(bot, new Vec3(near.s.x, near.s.y, near.s.z), eyePosition(bot), SPAWNER_REACH + 2);
   // 20e5 (spawnerKnobs.fewTorches): a lighting under way goes on with fewer torches.
@@ -777,10 +814,18 @@ export async function putOutSpawner(ctx: ActionContext, s: Spawner): Promise<str
   const t0 = Date.now();
   // 20e4: in cobwebs with neither a sword nor shears: a side free of webs, else torches (putOutPastWebs).
   const pastWebs = pastWebsWanted({ cutter: carriesWebCutter(bot), bodyDigs: cobwebKnobs.bodyDigs, webNear: websNear(bot, s) });
+  // nest1 (spawnerKnobs.nearer): the try before failed for the place it was dug from: up to it first.
+  const nearer = book.nearer?.delete(key) === true;
   try {
     if (means === "mine" && pastWebs) return await putOutPastWebs(ctx, s);
     if (means === "mine") {
-      await mine(ctx, { x: s.x, y: s.y, z: s.z }, { allowNoDrop: true, pickUp: false, vein: false });
+      if (nearer) {
+        await runGoal(ctx, new goals.GoalNear(s.x, s.y, s.z, NEARER_TO), NEARER_WALK_MS, `up to ${spawnerName(s)}`).catch((error) => {
+          if (ctx.signal.aborted) throw error;
+        });
+        stopNavigation(bot);
+      }
+      if (bot.blockAt(new Vec3(s.x, s.y, s.z))?.name === "spawner") await mine(ctx, { x: s.x, y: s.y, z: s.z }, { allowNoDrop: true, pickUp: false, vein: false });
       const gone = bot.blockAt(new Vec3(s.x, s.y, s.z))?.name !== "spawner";
       if (!gone) {
         book.quiet.set(key, Date.now() + AGAIN_MS);
@@ -798,8 +843,12 @@ export async function putOutSpawner(ctx: ActionContext, s: Spawner): Promise<str
     return `${spawnerName(s)} at ${at(s)}: no pickaxe and no torches to put it out with`;
   } catch (error) {
     if (ctx.signal.aborted) throw error;
-    book.quiet.set(key, Date.now() + AGAIN_MS);
-    return `${spawnerName(s)} at ${at(s)} not put out: ${(error instanceof Error ? error.message : String(error)).slice(0, 160)}`;
+    const words = error instanceof Error ? error.message : String(error);
+    // nest1 (spawnerKnobs.nearer): not from there: from beside it next, once.
+    const again = spawnerKnobs.nearer && !nearer && means === "mine" && s.kind === "cave_spider" && NOT_FROM_THERE.test(words);
+    if (again) (book.nearer ??= new Set()).add(key);
+    book.quiet.set(key, Date.now() + (again ? NEARER_AGAIN_MS : AGAIN_MS));
+    return `${spawnerName(s)} at ${at(s)} not put out: ${words.slice(0, 160)}${again ? "; from beside it next" : ""}`;
   }
 }
 

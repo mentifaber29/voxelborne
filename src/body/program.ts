@@ -44,6 +44,10 @@ export const MAX_PROGRAM_TIMEOUT_MS = 600000;
 const SYNC_NAMES = ["observe", "inventory", "findBlocks", "blockAt", "nearbyEntities", "recipes", "toolsFor", "nearestLand"] as const;
 const ASYNC_NAMES = [
   "goTo",
+  "sneakTo",
+  "buryWarden",
+  "fightGolem",
+  "fightWither",
   "mine",
   "collect",
   "place",

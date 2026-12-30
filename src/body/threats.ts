@@ -1,5 +1,6 @@
 import type { Bot } from "mineflayer";
 import type { Entity } from "prismarine-entity";
+import { golemLetBe } from "./golemPhase";
 import { notePlayerHit } from "./playerFoe";
 import { bookAfter, freshBook, wolfAngerKnobs, wolfMarked, wolfStillAngry, type AngerBook } from "./wolfAnger";
 
@@ -220,6 +221,8 @@ export function isProvoked(bot: Bot, entity: Entity): boolean {
   const state = stateOf(bot);
   const until = state.provoked.get(entity.id);
   if (until === undefined) return false;
+  // golem1 (golemPhase.ts): in a task of the iron golem's mode, the bot's own golem and the one its skill fights now.
+  if (golemLetBe(bot, entity)) return false;
   const now = Date.now();
   if (!wolfAngerKnobs.keep || entity.name !== "wolf") return until > now;
   const marked = wolfMarked(bot, entity);

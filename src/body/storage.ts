@@ -10,8 +10,10 @@ import { dungeonChestNow } from "./dungeonChest";
 import { ActionError } from "./errors";
 import { gained, inventoryCount } from "./items";
 import { requireItem } from "./knowledge";
+import { quietOpening, type QuietOpening } from "./chestShield";
 import { goWithinReach, requirePos } from "./nav";
 import { END_RUN_DEPOSIT_WHY, depositFoodRefused } from "./roomFood";
+import { quietChests } from "./taskMode";
 
 const CONTAINERS = ["chest", "trapped_chest", "barrel"];
 /** How far the bot looks for a chest when no position is given. */
@@ -39,18 +41,11 @@ function shutsALid(b: LidBlock | null): boolean {
   return !!shape && shape.length === 1 && shape[0].every((v, i) => v === (i < 3 ? 0 : 1));
 }
 
-/**
- * store1 (docs/phases/store1.md): a chest or trapped chest with a full, solid block over it (or over its other half) does
- * not open, for a player as for the bot; a barrel always does. The block that keeps the chest at `p` shut, or null: for a
- * caller that would walk to a chest for nothing (the build's supply: the buried treasure under the beach village's sand
- * was a "chest near" to three builders, and two of them ended in the pit dug toward it). Pure. Only what surely shuts
- * it: an open that fails for another reason says so after the try (withChest).
- */
-export function chestKeptShut(blockAt: (p: Vec3) => LidBlock | null, p: Vec3Like): { name: string; position: Vec3 } | null {
-  const at = new Vec3(p.x, p.y, p.z);
+/** The cells whose lids open with the container at `at`: its own, and a double chest's other half. Pure. */
+export function lidCells(blockAt: (p: Vec3) => LidBlock | null, at: Vec3): Vec3[] {
   const chest = blockAt(at);
-  if (!chest || !/^(trapped_)?chest$/.test(chest.name)) return null;
   const cells = [at];
+  if (!chest || !/^(trapped_)?chest$/.test(chest.name)) return cells;
   let props: Record<string, unknown> = {};
   try {
     props = chest.getProperties?.() ?? {};
@@ -63,7 +58,21 @@ export function chestKeptShut(blockAt: (p: Vec3) => LidBlock | null, p: Vec3Like
     const other = at.offset(step[0] * sign, 0, step[1] * sign);
     if (blockAt(other)?.name === chest.name) cells.push(other);
   }
-  for (const c of cells) {
+  return cells;
+}
+
+/**
+ * store1 (docs/phases/store1.md): a chest or trapped chest with a full, solid block over it (or over its other half) does
+ * not open, for a player as for the bot; a barrel always does. The block that keeps the chest at `p` shut, or null: for a
+ * caller that would walk to a chest for nothing (the build's supply: the buried treasure under the beach village's sand
+ * was a "chest near" to three builders, and two of them ended in the pit dug toward it). Pure. Only what surely shuts
+ * it: an open that fails for another reason says so after the try (withChest).
+ */
+export function chestKeptShut(blockAt: (p: Vec3) => LidBlock | null, p: Vec3Like): { name: string; position: Vec3 } | null {
+  const at = new Vec3(p.x, p.y, p.z);
+  const chest = blockAt(at);
+  if (!chest || !/^(trapped_)?chest$/.test(chest.name)) return null;
+  for (const c of lidCells(blockAt, at)) {
     const over = blockAt(c.offset(0, 1, 0));
     if (shutsALid(over)) return { name: (over as LidBlock).name, position: c.offset(0, 1, 0) };
   }
@@ -76,6 +85,8 @@ export interface ChestInfo {
   /** Item name -> count of what the chest holds. */
   items: Record<string, number>;
   freeSlots: number;
+  /** mode11 (the deep dark's mode, a sculk sensor in the lid's hearing): what was done for a quiet opening. */
+  quiet?: QuietOpening;
 }
 
 /** Items to move: name -> count, or "all" for every one of that item. */
@@ -157,7 +168,10 @@ async function withChest<T>(ctx: ActionContext, position: Vec3Like | undefined, 
     const f = dungeon.facts;
     throw new ActionError("missing_kit", dungeon.why, { chest: f.chest, spawner: f.spawner, mossy: f.mossy, mobs: f.mobs.map((m) => m.name), gearPoints: f.gear.points, fullGear: f.gear.full });
   }
-  await goWithinReach(ctx, found.position, `reach the ${found.name} at ${fmt(found.position)}`);
+  // mode11 (chestShield.ts): in the deep dark's mode a chest a sculk sensor would hear is gone to crouched, shielded with
+  // wool and opened from the crouch, or not opened. Null: nothing of that here, the walk and the opening as ever.
+  const quiet = quietChests(bot) ? await quietOpening(ctx, found.position, found.name, lidCells((p) => bot.blockAt(p) as LidBlock | null, found.position)) : null;
+  if (!quiet) await goWithinReach(ctx, found.position, `reach the ${found.name} at ${fmt(found.position)}`);
   const block = bot.blockAt(found.position) ?? found;
   return ctx.hand.run(async () => {
     throwIfAborted(ctx);
@@ -187,6 +201,7 @@ async function withChest<T>(ctx: ActionContext, position: Vec3Like | undefined, 
     }
     try {
       const result = await use(window, block);
+      if (quiet && result && typeof result === "object") Object.assign(result, { quiet });
       const seen = chestInfo(window, block);
       ctx.report?.({ type: "container", block: seen.block, position: seen.position, dimension: normalizeDimension(bot.game?.dimension), items: seen.items });
       return result;

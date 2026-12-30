@@ -52,6 +52,40 @@ test("llm2: what the provider says a call cost counts, with or without a price",
   assert.equal(view.spent.unpricedTokens, 0);
 });
 
+test("llm5: a call whose prompt is over 100,000 tokens costs the model's prices for a long prompt, where it has them", () => {
+  const haiku = defaultSettings().prices["claude-haiku-5-5"];
+  assert.deepEqual(haiku.long, { input: 0.5, cachedInput: 0.05, cacheWrite: 0.625, output: 2.5 }, "five times each of the four");
+  // The prompt is all the input tokens, the cached ones too: 100,001 of which 90,000 read from the cache and 6,000 written.
+  const long = { inputTokens: 100_001, cachedInputTokens: 90_000, cacheWriteTokens: 6_000, outputTokens: 1_000 };
+  // (4,001 * 0.5 + 90,000 * 0.05 + 6,000 * 0.625 + 1,000 * 2.5) per million
+  assert.equal(costOf(haiku, long)?.toFixed(8), "0.01275050");
+  // At 100,000 the short prompt's prices still: (4,000 * 0.1 + 90,000 * 0.01 + 6,000 * 0.125 + 1,000 * 0.5) per million.
+  assert.equal(costOf(haiku, { ...long, inputTokens: 100_000 })?.toFixed(8), "0.00255000");
+  // A model with no such prices is reckoned as before, however long the prompt.
+  assert.equal(costOf({ input: 2, cachedInput: 0.1, output: 10 }, { inputTokens: 1_000_000, cachedInputTokens: 400_000, outputTokens: 100_000 })?.toFixed(6), "2.240000");
+  // What the provider says a call cost still counts first (llm2).
+  assert.equal(costOf(haiku, { ...long, costDollars: 0.5 }), 0.5);
+
+  // The ledger: each call by its own prompt, so two calls of one model can be at two prices.
+  const budget = new Budget({ root: tempRoot() });
+  budget.record("anthropic:claude-haiku-5-5", long);
+  budget.record("anthropic:claude-haiku-5-5", { ...long, inputTokens: 100_000 });
+  assert.equal(budget.view().spent.byModel["claude-haiku-5-5"].dollars?.toFixed(8), "0.01530050");
+});
+
+test("llm5: the three newer Claude models have a price, so a dollar limit counts their calls", () => {
+  const prices = defaultSettings().prices;
+  assert.deepEqual(prices["claude-fable-5-2"], { input: 8, cachedInput: 0.2, cacheWrite: 10, output: 40 });
+  assert.deepEqual(prices["claude-opus-5-6"], prices["claude-opus-5-5"]);
+  assert.deepEqual(prices["claude-sonnet-5-6"], prices["claude-sonnet-5-5"]);
+  const root = tempRoot();
+  withLimits(root, { maxTokens: null, maxDollars: 1 });
+  const budget = new Budget({ root });
+  for (const model of ["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6"]) budget.record(`anthropic:${model}`, { inputTokens: 1_000, cachedInputTokens: 0, outputTokens: 100 });
+  assert.deepEqual(budget.unpricedModels(), []);
+  assert.equal(budget.view().spent.unpricedTokens, 0);
+});
+
 test("llm1: the ledger keeps the written tokens by model, only once a call reported some", () => {
   const root = tempRoot();
   const budget = new Budget({ root });

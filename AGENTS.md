@@ -33,8 +33,9 @@ player could be given, alone, in a team of agents, or together with players in t
 Status (December 2026): alpha, a hobby project. Each stage of the game passes as its own
 eval scenario (tools up to diamond, the Nether and blaze rods, ender pearls, the stronghold, the
 dragon fight). A whole run from an empty inventory, with no human input, has killed the ender dragon
-at least 40 times so far (as of 17 December 2026), but often not at the first try: most runs still
-end at their first death. Building, teams, sub-agents and chat work and are less tested.
+at least 54 times so far (as of 30 December 2026); in the newest measurement (four Claude models,
+eight hours a run) 12 of 24 whole runs finished the game (`guide/benchmarks/`). Building, teams,
+sub-agents and chat work and are less tested.
 
 ## 2. Architecture
 
@@ -88,14 +89,14 @@ Two rules shape the whole design:
 | Path | What it is |
 | --- | --- |
 | `src/brain/` | The agent loop and everything the model touches: tools, prompt, plan, memory, compaction, task queue, chat, teams, sub-agents, model clients, knowledge packs. |
-| `src/body/` | The bot's body: the sandbox, the `mc` library, perception, player rules, pathing, every game skill and all reflexes. About 1,750 files with their tests, in one flat directory plus `testing/`. |
-| `src/core/` | Conditions that code can check (`conditions.ts`) and the world snapshot they run on (`worldState.ts`); the switch for non-player aids (`vanilla.ts`). |
+| `src/body/` | The bot's body: the sandbox, the `mc` library, perception, player rules, pathing, every game skill and all reflexes. About 2,150 files with their tests, in one flat directory plus `testing/`. |
+| `src/core/` | Conditions that code can check (`conditions.ts`) and the world snapshot they run on (`worldState.ts`); the switch for non-player aids (`vanilla.ts`); the task modes (`taskModes.ts`, section 5). |
 | `src/eval/` | The eval harness: scenarios, the runner, agent adapters, traces, the arena. |
 | `src/server/` | The pool of local Minecraft servers, the per-server lock, the RCON client, the server-test runners. |
 | `src/control/` | The control service: live agents over HTTP and Server-Sent Events on 127.0.0.1, settings, the spending budget. It serves the dashboard page. |
 | `src/container/` | The agent in a container ("the box"): `npm run box`, the port forwarder. |
 | `src/build/` | The building side in TypeScript: schematics, the order a survival player builds in, the executor, the planner's world API. |
-| `src/stats/` | One statistics record per eval run, the store, the figures of the dashboard's Runs page. |
+| `src/stats/` | One statistics record per eval run, the store, the figures of the dashboard's Runs page; the published benchmark series (bench1: `benchmark.ts` the format, its check and its figures, `benchmarkExport.ts`). |
 | `src/overlay/` | The HUD, "what the agent does now" and the chat's last lines (ov3; in the game's font, read from the client jar as the icons are: `gameFont.ts`, ov3b) as a pure function of a trace; the replay; a boss's health bar, read from a recording's packets (`bossBars.ts`, ov6); the overlay laid over a video exported from ReplayMod (`npm run overlay`: `video.ts`, its pure half `videoPlan.ts`, the browser without a window and ffmpeg in `headless.ts`). |
 | `src/supervisor/` | An optional process on the host that reaches Docker for the dashboard's Control page (start, stop and reset pool servers, launch runs). |
 | `src/up.ts` | `npm run up`: takes what answers at the game port (a singleplayer world opened to LAN, or a server), starts the project's own server when nothing does, then the agent, the dashboard and (building on) the build pipeline together. |
@@ -152,6 +153,7 @@ npm run test:shards                             # the same, spread over several 
 npm run test:file -- src/body/x.itest.ts        # one or more test files, the same way; --keep leaves the server up
 npm run test:servers                            # the test servers that exist; -- clear removes the ones no job holds
 npm run stats -- remove <id or label>           # takes a run out of the statistics (-- list shows them)
+npm run stats -- export --set <id> [<source>]   # runs into a series of the site's Benchmarks pages (bench1); publishes nothing
 npm run overlay -- <video> --trace <run-NN.jsonl> --replay <recording.mcpr>   # the overlay laid over a video exported from ReplayMod: runs/overlay/<name>.mp4 (ov2; needs ffmpeg and Chrome, Chromium or Edge)
 
 cd guide && npm ci && npm run dev               # the guide's site at http://localhost:5273 (npm run build: the dead-link check too)
@@ -235,7 +237,7 @@ that only a test or a measurement sets are in the code alone. The ones met most 
 | `team/` | Several agents with one board of shared tasks. |
 | `spawn/` | Sub-agents: the planning step that decides a split, the hive that runs them; a team's worker processes (`workers.ts`, `workerSide.ts`, `channel.ts`, `processes.ts`). |
 | `packs/library.ts` | Reads, lists and matches the knowledge packs in `packs/`. |
-| `router.ts`, `routerClient.ts` | The task router: one short model call before a task's first turn chooses its optional tool groups (`TOOL_GROUPS`), reads the number of agents its owner asks for and says whether the task is a run for the dragon (rt1); the rules of before as its fallback. |
+| `router.ts`, `routerClient.ts` | The task router: one short model call before a task's first turn chooses its optional tool groups (`TOOL_GROUPS`) and task modes, reads the number of agents its owner asks for and says whether the task is a run for the dragon (rt1); the rules of before as its fallback. |
 | `stepRouter.ts` | rt2: the knowledge packs of the plan step an agent starts on, one short call of the router's model a step; rt5: that call's two marks for the body (after ore, after magma cubes) and the short call for a held give-up. |
 | `stuck.ts`, `stuckAdvice.ts`, `stuckReplay.ts` | The stuck check's part for the model: the watch of a task's calls, the second look, and the check run over existing traces (`stuck.series.ts` asks the real model). |
 | `navigator.ts`, `roomAdvisor.ts`, `look.ts` | Small side requests: a route choice from images, what to drop from a full inventory, a look through the bot's eyes. |
@@ -260,7 +262,7 @@ Tools the working model can get, by condition:
 
 Which of these a task gets beyond the fixed ones is the task router's word (`src/brain/router.ts`,
 round w10): one short model call when a task starts, for a root agent and for every sub-agent's part
-(a part is told the task it is a part of). It names groups of `TOOL_GROUPS` (today `building`,
+(a part is told the task it is a part of). It names groups of `ROUTER_GROUPS`: the task modes (below) and those of `TOOL_GROUPS` (today `building`,
 `settlement` and `town`) and the number of agents the owner asks for: out of the task's words and, for a
 task taken in chat, out of the owner's own lines it was made of (`QueuedTask.said`, round sub3: the goal is
 the chat model's sentence for them and may leave the number out). The same call says whether the task is a
@@ -269,7 +271,7 @@ the loop tells the body, `isEndRun` in `src/body/bowLock.ts`; the English word l
 decide only where the router was not asked, failed or did not say). Before a planning step the hive asks it
 once more with what the owner wrote in chat since (`Hive.readAsked`, round sub4; since rt4 before a context and a
 re-plan too, and a sub-agent's part has the model's number): a number of agents is read
-by the model, and by the pattern `agentsAsked` (English words, since en1) only where no model is asked or its call failed. Code holds the answer to the list, keeps
+by the model, and by the pattern `agentsAsked` (English words, since en1) only where no model is asked or its call failed. An answer whose reason holds a piece of the call itself (a field written into its text, the groups then empty: seen with a small model, rt11, `reasonLeaks`) is asked once more. Code holds the answer to the list, keeps
 the switches above it (`BRAIN_BUILD=on|off`), and falls back to the goal's words
 (English ones since en1, `src/build/goals.ts`) when the call fails or `BRAIN_ROUTER=rules`; an eval run asks the router as
 `npm run agent` does (round rt3; before it an eval was on the rules unless `BRAIN_ROUTER=model`
@@ -477,6 +479,69 @@ Things to know before changing the brain:
   (`stepMarksOf`). A give-up held in a whole run is judged by one short call of the same model
   (`judgeGiveUp`: over what lies underground or not). 86 steps and 21 give-ups in the series
   since, none wrong four times.
+- **Task modes** (round mode1, `src/core/taskModes.ts`; the owner's word of 2026-12-20: the agent is to
+  learn more kinds of task than the run for the ender dragon, other bosses first, each in test rounds
+  as that run was, with knowledge and skills that are there for that kind of task alone, and without
+  changing what the agent does in any other task). A task mode is that bundle for one kind of task:
+  an entry of `TASK_MODES` with the router's three lines (what it adds, which tasks are of its kind,
+  which only look like it) and the words of the net. Every mode is offered to the task router for
+  every task, as one more group beside `TOOL_GROUPS` (`ROUTER_GROUPS`), so the model's one call before a task's
+  first turn says whether the task is of that kind; its id is then among the route's groups, and
+  three things read it there: a knowledge pack with `when: <id>` is the mode's alone (listed in the
+  digest, offered to the step router and given by `recall` only in a task that has the mode:
+  `packClosed` in `src/brain/packs/library.ts`); the loop tells the body the task's modes at its
+  start (`setTaskModes`, `src/body/taskMode.ts`, as it tells the End run's mode) and takes them back when
+  the task's run ends (mode14: the body then has the rules of every task), and a rule of the
+  body that a mode changes reads that behind a knob of its own; and a factory of tools can ask
+  `routed(route, "<id>", ...)` as for a tool group. There is no switch: the router alone decides (round
+  mode13, the owner's word of 2026-12-29: a mode belongs to what the agent does by itself and is not to be
+  switched on first; until then `BRAIN_MODES` named the modes that were offered). A task that is given no mode has
+  no line of any in its context, no pack and no rule of the body (`src/brain/mode1.test.ts` holds that). What a scenario names
+  (`Scenario.modes`) is the kind its task is of: the label the router's series hold the answer to, and what the
+  agent `script`, which asks no router, puts the body into. With `BRAIN_ROUTER=rules` the rules route as a routing of
+  their own (`RulesRouter`), the modes' words among them, with phrases that only hold such a word left out (`apart`: a
+  wither skeleton is no wither). The run for the ender dragon is older and wired by hand (rt1's
+  `dragon_run`, `isEndRun`); it stays as it is. The first mode is `deep_dark` (an ancient city
+  entered, a warden fought): its pack `packs/deep_dark.md`, its scenarios `ac1-warden`,
+  `ac2-city-centre`, `ac4-city-chest`, `ac5-warden-called` and `ac7-city-portal` (section 7; `ac3-city-pass`, a way
+  past a city, and mode4's `ac6-city-through`, `ac8-city-diamond`, `ac9-city-leave` and `ac10-over-city-diamond`, whose
+  tasks say nothing of the city, have no mode on purpose: they measure what every task does there), three rules of the body: 15k's ancient city zone
+  is off for the task (`cityZoneOn` in `src/body/ancientCity.ts`, the knob `taskModeKnobs.cityOpen`); since mode11 the first
+  two warnings of a sculk shrieker change nothing of what the body does and the third, the last before the one that brings
+  a warden, does what every warning does in any other task (`carefulFrom` in `src/body/taskMode.ts`, `taskModeKnobs.warnings`),
+  and a storage call opens a chest unheard, with wool it sets by itself, or not at all (`src/body/chestShield.ts`,
+  `taskModeKnobs.quietChests`; a chest no wool can make quiet is opened for one warning below the third); 16k's
+  answers to a warden are unchanged; and two skills: `mc.sneakTo`
+  (mode2, `src/body/sneakWalk.ts`: a walk with the sneak key held, on no sculk sensor or shrieker; the body stays
+  crouched after it until a call that needs it upright, and looks into a chest in reach from the crouch; since mode11 it
+  gets down a ladder, takes a step up the plugin stands before and, with no way as it is, plans once more with the wool
+  carried for steps and bridges and with digs where no sculk sensor hears them) and
+  `mc.buryWarden` (mode3, `src/body/sandTrap.ts`: the warden killed by sand in one call; the body stands on a sculk
+  shrieker until its fourth warning brings a warden, walls it in with wool while it comes out, sets three sand over
+  its head, holds it from 18 blocks off until it has suffocated and fetches the catalyst; while the call runs, and
+  between two calls while the warden is buried, the reflex tick ends after what saves the bot's life:
+  `src/body/trapPhase.ts`; since mode5 a warden that comes out right beside its shrieker is taken too, the shrieker
+  a side of the ring under a wool, and after a try that failed with a warden out the same call sneaks the body out of
+  its smell and waits there until it is back in the ground, then says how that ended; since mode6 the call readies the
+  ground first: the places a warden comes out at counted one a column as the game takes them, and a carpet, which is
+  none and is heard by no sensor, laid on every one where the trap would not fit that a stand the body walks to sees).
+  A mode's skill has its line in `MODE_SKILLS` of `src/brain/apiReference.ts`, which no task's
+  reference and no prompt holds: the model reads of it in the mode's pack alone. The mode's lines
+  for the router are model-facing text: `src/brain/mode1.series.ts` measures them on labelled tasks
+  (151 of 153 with claude-haiku-5-5 on 2026-12-20, mode1b; 153 of 153 after mode2; 166 tasks since mode4b, which made
+  work done at a place inside an ancient city of the mode's kind: 166 of 166 three times on 2026-12-21, after rt11).
+  The second mode is `iron_golem` (golem1: an iron golem built and beaten): its pack `packs/iron_golem.md`, its scenarios
+  `ig1-golem-built` and `ig2-golem-met`, one rule of the body (the golem of the bot's own hands and the one its skill
+  fights are not run from: `golemLetBe` in `src/body/golemPhase.ts`, the knob `golemPhaseKnobs.letBe`) and one skill,
+  `mc.fightGolem` (`src/body/golemFight.ts`); its labelled tasks are in
+  `src/brain/golem1.series.ts` (115 of 115 three times with claude-haiku-5-5 on 2026-12-29). In the mode the chores also leave the
+  golem's iron alone, and the bot stays in the hole a call was cut in (golem1b).
+  The third mode is `wither` (wither1: the wither summoned deep below ground and killed by an iron golem the bot mends):
+  its pack `packs/wither.md`, its scenarios `wi1-wither` and `wi2-nether-star`, one skill, `mc.fightWither`
+  (`src/body/witherFight.ts`), under which the reflexes stand back but for what saves the bot's life
+  (`src/body/witherPhase.ts`); its labelled tasks are in `src/brain/wither1.series.ts` (120 of 120 with
+  claude-haiku-5-5 on 2026-12-29, all three modes offered). One golem since wither1b, the owner's word; the parts of a
+  second are the reserve the call builds by itself.
 
 ## 6. The body (`src/body`)
 
@@ -501,10 +566,10 @@ The `mc` library, by family (names in `program.ts`: `SYNC_NAMES`, `ASYNC_NAMES`)
 | Family | Functions |
 | --- | --- |
 | Looking (synchronous) | `observe`, `inventory`, `findBlocks`, `blockAt`, `nearbyEntities`, `recipes`, `toolsFor`, `nearestLand` |
-| Moving | `goTo`, `bridge`, `pillar`, `digDown`, `boatDown`, `enterPortal`, `breathe`, `mount`, `dismount` |
+| Moving | `goTo`, `bridge`, `pillar`, `digDown`, `boatDown`, `enterPortal`, `breathe`, `mount`, `dismount`; a task mode's: `sneakTo` |
 | Blocks | `mine`, `collect`, `place`, `placeNearby`, `useOn`, `stripMine`, `exploreCave` |
 | Items | `craft`, `smelt`, `equip`, `wearArmor`, `eat`, `useItem`, `chestContents`, `deposit`, `withdraw`, `give`, `trade` |
-| Fighting | `attack`, `shoot`, `smashCrystal` |
+| Fighting | `attack`, `shoot`, `smashCrystal`; a task mode's: `buryWarden`, `fightGolem`, `fightWither` |
 | Whole skills | `castPortal`, `obsidian`, `findFortress`, `findSpawner`, `blazeCage`, `keepSpawner`, `pearlHunt`, `findStronghold`, `gatherFood` |
 | Other | `wait`, `sleep`, `chat`, `whisper` |
 
@@ -556,7 +621,7 @@ else the scenario, else `open`:
 
 Reflexes react only to mobs the bot knows of (seen or seen just before, heard with a line of
 sight, hitting it, in the sword's reach, a creeper's lit fuse, a blaze's fireball at it) in both
-profiles (`mobKnown.ts`).
+profiles (`mobKnown.ts`); a warden heard is known with a wall between too (mode5).
 
 All bots of a process share its one thread. Two things keep that thread from filling (round w12,
 after ten sub-agents stuttered in one):
@@ -609,23 +674,27 @@ Where things are, by topic (each row names the files to open first):
 | Riding | `mount.ts` (into a boat or a minecart, onto an animal, as a player's click; the seat kept up while it rides along, what a program and the reflexes may do seated; mount1; a carried saddle put on a tame horse, donkey or mule first, by a click with the saddle in the hand; mount4), `steer.ts` (`mc.goTo` from a first seat the bot steers from: a boat on water rowed, a saddled horse ridden, the bot still seated at the end; mount2), `horseRoute.ts` and `horseRide.ts` (a horse's way over the ground, its jump up a rise (mount3), and its physics and packets as the rider's client has them), `boatDrop.ts` and `boatWater.ts` (the body's own boat rides; `rowSeated`: the boat sat in); a boat in a walk's way is gone round (`boatWallKnobs` in `nav.ts`: the server lets no player into a boat someone sits in) |
 | Player rules | `vanilla.ts`, `aim.ts`, `gaze.ts`, `noPlaceZone.ts`, `climbRule.ts` |
 | Chat | `talk.ts` (a line, a whisper, the server's limits), `chatSeen.ts` (the signed lines a client says it has seen, kept as the game's client keeps them: the library's own list ends a bot's connection where a player with an account plays, lan1) |
-| Pathing | `nav.ts`, `walkOn.ts`, `walkLegs.ts`, `jumps.ts`, `drops.ts`, `edge.ts`, `pathBudget.ts`, `iceDrift.ts`, `blockSpeed.ts`, `speedAttribute.ts`, `digConfirm.ts`, `crouch.ts` (through a gap only a crouching body fits, 1.5 high: a slab under the feet or over the head; the crouching box in the physics, the pose's height and eyes, shift let go before a drop; crouch1) |
+| Pathing | `nav.ts`, `walkOn.ts`, `doorWalk.ts` (a door or gate a hand opens is a way: opened by the walk, shut again behind the bot; w16, door3), `walkLegs.ts`, `jumps.ts`, `drops.ts`, `dropBoat.ts` (no way on land to a goal 4 or more below and no boat carried: one crafted of the wood carried for goTo's boat, in the overworld; down1), `boatHole.ts` (18b's boat edge made in a floor where none is: a hole dug, the boat set at its edge; in the Nether for a goal straight below, in the overworld from a floor over a drop of 4 or more: down2), `edge.ts`, `pathBudget.ts`, `iceDrift.ts`, `blockSpeed.ts`, `speedAttribute.ts`, `digConfirm.ts`, `crouch.ts` (through a gap only a crouching body fits, 1.5 high: a slab under the feet or over the head; the crouching box in the physics, the pose's height and eyes, shift let go before a drop; crouch1), `vines.ts` (climb plants and ladders in a walk; no step that pushes the body against a wall at a ladder's foot, where it climbs: ladder1) |
 | Digging and collecting | `blocks.ts`, `vein.ts`, `descend.ts`, `stripMine.ts`, `oreSearch.ts`, `findBlocks.ts`, `fellTree.ts`, `treeLog.ts` (a tree's log or a building's, site4) |
 | Crafting, smelting, food | `crafting.ts`, `cook.ts`, `food.ts`, `gatherFood.ts`, `knowledge.ts`, `mealStart.ts` (no meal of the body begun with a hostile the bot knows of in the sword's reach, which the meal's own cut would end at once: the swap to the food lowered the shield and restarted the blow's charge in the pearl hunt's fights; meal1), `smeltWindow.ts` (the raw iron the body's cook watcher smelted since the model's last view counts as carried for a program's `mc.stripMine` want of iron, as 14s3's `craftWindow.ts` leaves out the body's crafts; want1) |
 | Inventory and chests | `items.ts`, `junk.ts`, `makeRoom.ts` (room in a full inventory, the model's word on what goes; since throw1 what it named and the bot picked up again is thrown again without it), `storage.ts`, `respawnSlot.ts` (the hotbar slot after a death, 18f), `shieldWood.ts` |
-| Gear gates | `earlyGear.ts`, `netherKit.ts`, `pickaxeFirst.ts`, `bareCave.ts`, `headGear.ts`, `ironTopUp.ts` (in an End run the iron reserve topped up to its 10 once, before the lava search, by the strip mine's iron mining; the Nether's gate asks for no iron since; iron1, iron1b) |
+| Gear gates | `earlyGear.ts`, `netherKit.ts`, `pickaxeFirst.ts`, `bareCave.ts`, `headGear.ts`, `ironTopUp.ts` (in an End run the iron reserve topped up to its 10 once, before the lava search, by the strip mine's iron mining; the Nether's gate asks for no iron since; iron1, iron1b), `woodReserve.ts` (the wood always carried: never under 32 planks' worth, the first gathering and each restock 26 logs; in an End run a whole log kept for sticks until the first way into the Nether; 6c, 18j, wood1) |
 | Fighting | `combat.ts`, `shield.ts`, `shooterFight.ts`, `archery.ts`, `creeper.ts`, `witch.ts`, `pillagers.ts`, `parched.ts` (shooters, Weakness), `cubeFight.ts`, `smallCubes.ts`, `playerFoe.ts` (a real player's hits, pvp1) |
-| Reflexes and flight | `reflexes.ts`, `threats.ts`, `walls.ts`, `pillarUp.ts`, `settle.ts`, `standstill.ts`, `wallGap.ts`, `reactionLoop.ts` (a chore that circles waits, stuck1), `reactionLock.ts` and `reactionLockSigns.ts` (any reaction that begins again and again with nothing changed waits, rloop1), `wallsBeside.ts` (the hold in the flight's walls beside the reflexes, a side over a drop counted, wall3), `handOver.ts` (a reaction that ends with the threat at the bot in the open hands over to the tick at once, the program held for it, the shield kept up; not in the blaze cage, in walls or in a skill's own fight; gap1), `ownCell.ts` (a flight that was not possible, held by the cave lock or shut in by walls, with a hostile mob of any kind but the warden's few that attacks the bot in its own cell: that mob fought first where the bot stands, the flight not begun or cut while walls stand round it; a creeper fusing there with no run out struck by the creeper reaction; cell1), `coverBack.ts` (take_cover with no spot out of the shooter's sight and no wall: its walk back the way it came never toward the shooter, another shooter or a known hostile mob, the way back only as far as it keeps from them, else one leg away, else no walk; its wall from the middle of the block the bot stands on where its body reached into the wall's cell; cover1) |
+| Reflexes and flight | `reflexes.ts`, `threats.ts`, `walls.ts`, `pillarUp.ts`, `settle.ts`, `standstill.ts` (a program's digs counted again after a reset of the pathfinder took the watch's listener away: star1), `wallGap.ts`, `reactionLoop.ts` (a chore that circles waits, stuck1), `reactionLock.ts` and `reactionLockSigns.ts` (any reaction that begins again and again with nothing changed waits, rloop1), `wallsBeside.ts` (the hold in the flight's walls beside the reflexes, a side over a drop counted, wall3), `handOver.ts` (a reaction that ends with the threat at the bot in the open hands over to the tick at once, the program held for it, the shield kept up; not in the blaze cage, in walls or in a skill's own fight; gap1), `ownCell.ts` (a flight that was not possible, held by the cave lock or shut in by walls, with a hostile mob of any kind but the warden's few that attacks the bot in its own cell: that mob fought first where the bot stands, the flight not begun or cut while walls stand round it; a creeper fusing there with no run out struck by the creeper reaction; cell1), `coverBack.ts` (take_cover with no spot out of the shooter's sight and no wall: its walk back the way it came never toward the shooter, another shooter or a known hostile mob, the way back only as far as it keeps from them, else one leg away, else no walk; its wall from the middle of the block the bot stands on where its body reached into the wall's cell; cover1) |
 | Falls, lava, fire | `fallBreak.ts`, `lavaGuard.ts`, `lavaEscape.ts`, `lavaFlow.ts` ("in lava" by the server's rule, lavaedge1), `lavaHurts.ts` (a lava hurt of the server's that nothing answers, the body still at lava: escape_lava; lavaedge1), `lavaComing.ts` (a step back from lava running toward the body, flow1), `fireWayOut.ts`, `burnMeal.ts`, `hurtingBlock.ts` |
-| Water | `underwater.ts`, `swim.ts`, `airPocket.ts`, `breathing.ts`, `doorAir.ts`, `waterThreats.ts`, `runLip.ts` (out of a run of water that carries the body to lava, lip1) |
+| Water | `underwater.ts` (no air door's spot diagonally behind a corner no body gets past: `cornerShut`, corner1), `swim.ts`, `airPocket.ts`, `breathing.ts`, `doorAir.ts`, `waterThreats.ts`, `runLip.ts` (out of a run of water that carries the body to lava, lip1), `currentCorner.ts` (in running water no diagonal step past a closed corner, where the current holds the body: two straight ones; star1), `seaRise.ts` (the climb to the surface under the open sea: the bed opened over the head, one of sand or gravel from the column beside, and up through the water; a flooded cave's water not; rise1) |
 | Nether portal | `castPortal.ts`, `castSite.ts`, `lavaLakes.ts`, `obsidian.ts`, `bucketFill.ts`, `portal.ts`, `portalFrame.ts` (a frame's obsidian is never dug, frame1) |
 | Nether travel | `arrival.ts`, `boatDrop.ts`, `lavaBridge.ts`, `ghastDodge.ts`, `ghastBridge.ts` (a ghast met on a lava bridge one block wide: faced, its fireballs hit back; span1), `netherLook.ts`, `netherGold.ts`, `ceilingGold.ts`, `boatHole.ts` |
 | Fortress and blazes | `fortressSearch.ts`, `fortressAccess.ts`, `spawnerSearch.ts`, `blazeCage.ts`, `cagePlan.ts`, `blazeRest.ts` |
 | Ender pearls | `pearlHunt.ts`, `endermen.ts`, `endermanGroup.ts`, `warpedForest.ts`, `angerLeft.ts` (an enderman made angry and lost keeps the hunt's walks off deadly edges, anger1), `nearEnderman.ts` (a calm one within 24 walked to and struck, its eyes not needed; one in a group taken as one alone; a hurt of the last 10 s holds no hunt at full health; the bot's own edge or lava holds back only a look at a far one, and the hunt steps off first; near1) |
-| Stronghold | `strongholdSearch.ts`, `strongholdPlan.ts`, `strongholdWalk.ts`, `silverfish.ts`, `seaStart.ts` and `seaHole.ts` (a start's column under open sea with no land near: a hole in the bed dug from a door's air and roofed, then the tunnel down; no door carried, one made at a table set on the bed; sea1) |
-| Dragon fight | `dragonFight.ts`, `dragon.ts`, `dragonCharge.ts`, `crystalHand.ts`, `crystalShot.ts`, `breath.ts`, `endStoneHold.ts` (no end stone dug by the model's `mc.collect` while the towers' blocks carried reach the tallest tower left and 32, tower1) |
+| Stronghold | `strongholdSearch.ts`, `strongholdPlan.ts`, `strongholdWalk.ts`, `strongholdDoor.ts` (a wooden door in the search's way gone into and so opened by the walk; an iron one, one with water beside it and one the walk does not get into dug; door2), `silverfish.ts`, `seaStart.ts` and `seaHole.ts` (a start's column under open sea with no land near: a hole in the bed dug from a door's air and roofed, then the tunnel down; no door carried, one made at a table set on the bed; sea1) |
+| Dragon fight | `dragonFight.ts`, `dragon.ts`, `dragonCharge.ts` (the hole against its charge, 11r; none whose bottom lies in its breath: `chargeSite`, breath1), `crystalHand.ts`, `crystalShot.ts`, `breath.ts`, `endStoneHold.ts` (no end stone dug by the model's `mc.collect` while the towers' blocks carried reach the tallest tower left and 32, tower1) |
 | Peaceful | `peace.ts` (peace1: on a server that says peaceful no FOOD lines for the model, no cooking by the body, no food hunt on the way, no early pocket, no night hole of the idle routine; with mobs everything as before) |
-| Caves and night | `caves.ts`, `bareCave.ts`, `caveFlight.ts`, `spawners.ts`, `nightBed.ts`, `respawnNight.ts`, `deepDark.ts`, `wardenFlight.ts`, `shelterHole.ts` (the night hole the idle routine names, hole1; while the bot sits in it the chores between programs wait, hole2) |
+| Caves and night | `dayUp.ts` and `topWait.ts` (the stronghold search from below ground: up to the surface before a throw and a leg, at night too; with a piece of the gear or of the health missing walled in under the top until day or until it is made good; no food asked for; rise1), `caves.ts`, `bareCave.ts`, `caveFlight.ts`, `spawners.ts` (a mob spawner put out of action; a dig at a cave spider spawner that failed for its place tried again at once from beside it, nest1), `nest.ts` (two or more cave spider spawners within 32 of each other that the bot has had in sight: none broken, their reach left at once, stairs and walks kept out, `mc.goTo` and `mc.mine` into it refused; `mc.keepSpawner` is the way in; nest1), `webCut.ts` (out of a cobweb with the sword or shears: before the fight with three or more mobs at hand, or when the cut is short; nest1), `nightBed.ts`, `respawnNight.ts`, `deepDark.ts`, `deepDarkWalk.ts` (16f's two quiet walks; the sneak key let go for a step down to every side, the way's next point read as the cell's middle it is, no diagonal step past a corner, and the quiet way from a warden started within 25 blocks every way and ended at 27: mode5), `wardenFlight.ts`, `wardenRun.ts` (from a warden that attacks within 24 blocks: to a place out of its boom that it cannot walk to, looked for again after every leg, else on away at a sprint, never past it and with nothing dug, until it no longer attacks and is 27 blocks and one more for each point of its anger behind, or for 90 s, the next program waiting for the run's end; mode5), `shelterHole.ts` (the night hole the idle routine names, hole1; while the bot sits in it the chores between programs wait, hole2) |
+| Task modes | `taskMode.ts` (the task's modes as the brain told them, and the rules of the body a mode changes, each behind a knob: in `deep_dark` the ancient city zone of `ancientCity.ts` is off; mode1); `sneakWalk.ts` (`mc.sneakTo`, the deep dark's skill: the quiet movements with the sneak key held, a step down by a jump with the key held, no step onto a sculk sensor or shrieker; the key the walk's own, since the game saves up a walked step while a sneaking body is in the air and takes it when the key goes up: a saved step spent out of the sensors' reach, the body crouched until a call that needs it upright (the gate of `calls.ts`, set by this walk alone), a chest in reach opened from the crouch; mode2; the key up for the slide down a ladder, `slidesDown`, one that is heard only with no other way, and the second plan with wool and unheard digs, `woolMovements`, `BUILT_PULL`: mode11); `chestShield.ts` with its pure half `chestShieldPlan.ts` (a storage call at a chest in the mode: which sculk sensors with a shrieker behind them hear its lid, the fewest blocks of wool in the lines between them, set crouched; refused with too little wool, and at three warnings where a sensor is left; mode11); `sandTrap.ts` with its pure half `sandTrapPlan.ts` and `trapPhase.ts` (`mc.buryWarden`, the deep dark's kill: the trap round the cell a called warden comes out in, planned from three corners, the wool set over sculk veins by the skill's own click, the sand by one too, the hold out of the boom's reach, and the phase under which the reflexes stand back; mode3; a shrieker as a side of the ring and the retreat after a failed try, `leaveWarden`: mode5; where a called warden comes out, one place a column, `spawnCellOf`, and the ground readied with carpets before the call, `readyGround`: mode6; the body still before a wool's check, its coast after the walk to a stand over, `atRest`: mode9) |
+| Iron golems (a task mode) | `golemBuild.ts` with its pure half `golemPlan.ts` (`buildGolem`: the T of iron blocks laid flat, the head last; `healGolem`: an ingot gives 25 health back; both know of no fight and serve any mode), `golemFight.ts` with `golemHole.ts` and `golemStrike.ts` (`mc.fightGolem`: the bot's own golem, which never strikes back, on open ground, any other from a hole one wide and two deep), `golemPhase.ts` (which golem the reflexes let be, in the mode `iron_golem` alone); golem1 |
+| The wither (task mode `wither`) | `witherFight.ts` with its pure half `witherPlan.ts` and `witherPhase.ts` (`mc.fightWither`: a room dug out of solid rock at y 0 or lower, the wither's T and an iron golem by `golemBuild.ts` (two with `{ golems: 2 }`), the last skull, the birth waited for round the corner, then behind the golem with an ingot each time it cracks until the wither is dead, and the nether star, spoil thrown out first when no slot is free; the reflexes stand back but for what saves the bot's life; wither1) |
+| Ancient cities, every task | `ancientCity.ts` (15k: the zone round a city seen, what is refused and told), `cityPass.ts` (pass1: a program's `mc.goTo` in a city's zone is the sneaking walk, which digs and sets blocks only out of the sculk sensors' hearing, and a walk that comes into a zone goes on sneaking; on a city's ground the chores a warden holds, the night's bed and, in a sensor's hearing, the body's meal wait; pass2: the chores and the meal wait with a sculk sensor in hearing on any ground of the overworld, and 16f's walk out of a warned shrieker's reach sneaks once the warning's 10 s are over, counted from the warning: `leaveSneaksAt` in `deepDark.ts`; mode12: a fight beside a spawner is no longer cut for breaking it while that chore is held: `spawnerKnobs.heldAsked`) |
 | Villages and animals | `villagers.ts`, `trade.ts`, `outpost.ts`, `chickens.ts` |
 | Hands for building | `buildHands.ts`, `pillar.ts`, `placed.ts`, `tidy.ts` (helper blocks taken down: at a build's end, before a builder leaves, a tower from its top; ct35; at a building task's end, where the site's rule ends too: hole2, `TaskAgent.leaveSite`), `keepClear.ts`, `siteRules.ts` (a site's ground: nothing gathered near it, where a chest stands; site1) |
 | Looks and idling | `cosmetics.ts`, `wander.ts` |
@@ -658,7 +727,9 @@ beside it), `agents/` (who plays), `arena/` (repeatable fights, `npm run arena`)
   (`p1-portal-from-iron-age` is r1's portal leg), `w` tasks, chat and teams, `nt` night, `p` and
   `q` sub-agents, `f1` the fortress arena, `f2` the water arena, `bw` building, `v` riding, `c`
   cooking and a flooded cave, `cv` caves against mining, `o` coasts, `sm` the ore search below
-  ground, `a` bow and arrows, `b` a block placed, and `z1-...`, the whole runs
+  ground, `a` bow and arrows, `b` a block placed, `ac` the deep dark (an ancient city, a warden;
+  mode1; each starts at the ancient city nearest the run's `--origin`, mode4), `ig` the iron golem (golem1), `wi` the wither
+  (wither1), and `z1-...`, the whole runs
   (`z1-dragon-from-nothing`; `z1-complete-minecraft`, the same in a player's words; `z1-first-100`,
   its first 100 minutes). A prefix and number can repeat; the full id is the name.
   `npm run eval -- --list` prints them all.
@@ -673,7 +744,8 @@ beside it), `agents/` (who plays), `arena/` (repeatable fights, `npm run arena`)
   `run_start` says `check`, so a backfill from traces skips it too. `npm run stats -- remove` takes
   out a run that got in. A check run can be given its scenario's task in other words (`EVAL_GOAL`,
   round rt8: the start, the success condition and the budget stay), to see how a goal's wording is
-  read.
+  read. Since path1 a trace says a walk's long path searches (`path_search`, `src/eval/searchLog.ts`: one record a goal, where
+  they came to 2 s or more or the walk was stuck twice; it only listens).
 
 `src/server`: `servers.ts` (the pool), `lock.ts` (one lock per server, in
 `~/.cache/voxelborne/locks`), `testServers.ts` (the test servers), `testBody.ts` and `testShards.ts`
@@ -1154,8 +1226,8 @@ Rules that follow for any change:
 
 | Kind | Files | Run | Needs |
 | --- | --- | --- | --- |
-| Unit | `src/**/*.test.ts` (about 900) | `npm test` | nothing; the brain runs on a scripted model and a fake body |
-| Server | `src/**/*.itest.ts` (about 620) | `npm run test:body`, `npm run test:shards`, `npm run test:file -- <file>` | Docker with room for one more server (the runner makes it) |
+| Unit | `src/**/*.test.ts` (about 940) | `npm test` | nothing; the brain runs on a scripted model and a fake body |
+| Server | `src/**/*.itest.ts` (about 650) | `npm run test:body`, `npm run test:shards`, `npm run test:file -- <file>` | Docker with room for one more server (the runner makes it) |
 | Series | `src/**/*.series.ts` | by hand, the command is in each file's header | most a model key and no server (a little money); some a pool server (`townBuild.series.ts` a model key too; `chatSeen.series.ts`: a singleplayer world opened to LAN, its player typing); `vines19f2` to `vines19f4` neither; some measure traces that are not in the repository; minutes to an hour |
 | Eval | scenarios | `npm run eval` | Docker with room for one more server, or a named pool server; for `brain` and `director` a model key, and it costs money |
 | Python | `pipeline/tests` | `pytest` in `pipeline/` | the venv of `npm run pipeline:setup` |
@@ -1198,6 +1270,17 @@ the model reads. Say which of these ran and what they showed.
   Without the model (`BRAIN_ROUTER=rules`, a call that failed) `routeByRules` gives only the groups
   it names: add its words there when the group must work without the model.
 - **A knowledge pack**: a Markdown file in `packs/` in the format of section 5.
+- **A task mode** (a kind of task with knowledge, skills and rules of the body of its own; section 5):
+  one entry in `TASK_MODES` (`src/core/taskModes.ts`), offered to the router for every task from then on (mode13: no switch), so it
+  goes in when its scenarios pass and the router's series hold. Its knowledge is a pack with `when: <id>`; a skill only it needs is an `mc` function as any other
+  whose line is in `MODE_SKILLS` of `src/brain/apiReference.ts` and not in the reference every task
+  reads: the pack tells the model of it, in the table's words (a test holds both; mode2); a
+  rule of the body it changes reads `inTaskMode(bot, "<id>")` (`src/body/taskMode.ts`) behind a
+  knob, so a server test measures the line against it. Its scenarios name it (`Scenario.modes`) and
+  start where the task plays (`src/eval/deepDarkStart.ts` is the deep dark's). Add labelled tasks,
+  tasks that must not get the mode among them, to a series as `src/brain/mode1.series.ts` and run
+  it and the router's own (`router.series.ts`), whose instructions every mode makes longer. What a mode changes must change nothing for a task without it: a unit test holds each such
+  place to what it was.
 - **A model provider**: for an API in a known format, an entry in `llm-providers.json`, no code.
   A new built-in one: `LLM_PROVIDERS` and `PROVIDER_DEFAULTS` in `src/brain/config.ts`, a case in
   `src/brain/llm/clients.ts`, a client that implements `LlmClient`, and its key in `PROVIDERS` of
@@ -1226,6 +1309,18 @@ the model reads. Say which of these ran and what they showed.
   keeps the profile files, the sub-agents' names and that name apart and complete. A user's own
   `.env` may name the bot (`MC_USERNAME`) and wins, so a new default does not reach a setup that
   names one; and an agent's memory, its queue and its player in a world go by its name.
+- **A benchmark series** (round bench1): `npm run stats -- export` writes `guide/benchmarks/data/<id>.json` from stores,
+  traces and folders of any machine; the site's build checks each file and reckons every figure from it
+  (`src/stats/benchmark.ts`), so no page and no component holds a result, and none is made up. By hand go into a file
+  only `evidence`, `note`, `code` and `pricesAsOf`, and `prices` where the project's table has none. The
+  first ones are of round bench2 (its record is private), one series for each version of the code and model; a run whose model's account had no money left (`no_credit`) does not
+  count. `--aim fast` marks a series that looked for a fast run (bench3, the owner's word): a short limit and slow runs
+  stopped, so it stands on `guide/benchmarks/fast-runs.md`, with no comparison to and no common table with the series that
+  were made to finish the game; picked runs (`--selected`) have no rate and stand after the complete series.
+  The newest stand on top (bench5, the owner's word): series (`byNewest`), a series' runs and the comparisons.
+  A new field gets its check in `seriesProblems` and its row in `guide/benchmarks/data.md`; the file is public, so it takes nothing that names a machine, a person or a time of day.
+  What the site's build imports from `src` may need no package (the workflow installs the guide's alone; a test holds
+  it). The `Benchmark...` tags registered in `guide/.vitepress/theme/index.ts` are the only ones a page may have.
 - **A page of the guide, or a change to one**: the pages are `guide/*.md` and
   `guide/reference/*.md`; a new one gets its line in the sidebar (`guide/.vitepress/config.ts`)
   and in the contents of `guide/README.md`, which is the site's first page. They say how the
@@ -1276,6 +1371,9 @@ rules; an agent's owner is a player who may give it tasks (section 5).
 | `docs/phases/<id>.md` | A round's record: the case, the cause, the change, the tests and measurements, open points. |
 | `docs/docker.md` | The box in full detail. |
 | `docs/plans/` | Design plans: the box, the dashboard's Control page, runs in the cloud, recordings from the bots' view, a team over several processes, a town in districts. |
+
+Records, comments, tests and commit subjects are written in English, without clock times and with nothing private in them (names,
+accounts, home paths, addresses). The owner's words stand translated, and the text says so.
 
 ## 13. Name, licence and trademarks
 
@@ -1455,7 +1553,145 @@ rules; an agent's owner is a player who may give it tasks (section 5).
   a launch still give the agent `AGENT_WORLD_API_PORT`: only a settlement made on the planner's page or
   before the round is read through it. A second `npm run up` with building beside a first is still
   refused at the planner's port: the services are the first command's.
-- The whole run is not reliable yet; runs end at their first death and that death is then fixed.
+- The stronghold search's way through wooden doors (door2) was measured on a test server in three strongholds of the tests' seed,
+  not seen in a run with a model. A fourth (`stronghold14x.itest.ts`) is mostly red for three causes older than the round
+  (`docs/phases/door3.md`, section 4b): cobwebs that no dig cut since dig1 (mended by web1), no walk within 7 blocks of a creeper
+  (mended by creep1), and a bot that surfaces for air through the sea beside it does not get back in (open). The walks
+  that stood at the foot of its ladders until "no progress for 12 s" go since ladder1.
+- The whole run is not reliable yet: of the 24 of 30 December 2026 (bench4, eight hours a run) 12 finished the game (6 of 17
+  with claude-haiku-5-5, 6 of 7 with three larger models), 10 ended at their first death and 2 at the limit. A death is read in
+  its trace and fixed for its case. No series with eight hours was made with the default model, gpt-6-luna (its last with five
+  hours: 6 of 24 on 12 December).
+- Task modes (mode1 to mode4b) are a structure with three modes (`iron_golem` and `wither` have entries of their own below); `deep_dark` is in a test phase, made on the branch
+  `mode1-deep-dark` and in `main` since 2026-12-29 (offered to the router for every task since mode13, with no switch). One model played it, claude-haiku-5-5: the deep dark's ten scenarios in
+  two waves at five ancient cities of the tests' seed, 42 and 46 runs, four or five a scenario (`docs/phases/mode4.md`).
+  Of the mode's own, both waves together: the portal in a city 8 of 9, the centre 6 of 9 (`mc.sneakTo` found no way in
+  at two cities), the chests 2 of 9 (on other levels than the start, or behind walls, at four cities), the sand trap 5 of
+  9 with two deaths, the bow 0 of 8 with four deaths. A warden that attacked killed the bot each time (five deaths in the
+  second wave): the body's flight did not get out of its reach. The pack's words are measured by those runs alone. A new
+  world of the tests' seed has other sculk sensors and shriekers than the last (a city's blocks are the same), so a
+  run's count of warnings is no fixed line and two runs at one city are not the same ground. A chest with a sensor and a
+  shrieker near it warned at every opening until mode11, whose storage calls set wool in the lines first (section 5; mode10's five
+  runs of the chests: 1 passed; mode11's five, and five more on its final code: 10 passed, no warden, 0 to 2 warnings each; one of D's chests was a dungeon's,
+  which the scenario leaves out since mode12). `mc.sneakTo` sets and digs only where no way
+  leads on as it is; a chest high over the floor (city A's at y -37, 12 over it) it did not reach in 94 s, its second
+  search out of time, and reached in 117 s in a run that gave it 300; the slide down a ladder is heard as a walked step is; the game's saved step (section 6, `sneakWalk.ts`)
+  stays saved until the body stands up, and `standUp: "heard"` is the careful word. The crouch between a program's calls
+  is new and little tried: `mc.place` under it, the three minutes after which it ends by itself, a container that is no
+  chest. After the last run with the model the crouched `mc.withdraw` was mended and measured in the arena only. Without a
+  model: the plain walk to the centre drew 3 of the 4 warnings each run, and the warden was
+  killed 3 of 3 with a bow from the place 16k's flight found, where it could not follow; in a city's halls, where a warden
+  walks everywhere, the model's bow killed none in 8 runs. The body's
+  reactions to a warning and to a warden cut the mode's programs as they cut every task's, and walk (`leave_shriekers`),
+  but while `mc.buryWarden` has the body. A `## Helper` of a mode's pack
+  would be offered to every task (the deep dark's has none). With `BRAIN_ROUTER=rules` a sub-agent's part is
+  routed by the rules too. Where no model routes a task (`BRAIN_ROUTER=rules`, a router's call that failed) a mode's words alone
+  give the mode, whatever the sentence says of them (pub18): "keep out of the ancient city" gets the deep dark's mode, and with
+  it the city's zone off; "an iron golem farm" and "wither skulls" get theirs. The body is told a task's modes at the
+  task's start and has none again when the task's run ends (mode14: before, it kept them until the next task's start, and an agent that waited after a task of the deep dark had the city's zone off); measured on a test server at one city in peaceful and seen in one run with a model, two tasks one after the other (`src/eval/taskEndMode14.itest.ts`): the moment a deep dark task ends inside a city with warnings counted, from which the body walks out of the warned shriekers' reach as in every task, was not seen in a game, and a task stopped and taken up again has no mode between the two (the iron kept for a golem is the chores' then). A player's warning level stays on a named server from run to run. The start of the scenarios
+  found a floor at the first side it tried: the room it cuts where there is none ran in no game. Until mode7 it took the
+  nearest floor at any height, and at two of the five cities (C and E) that was a cave of its own 17 and 27 blocks over
+  the city's depth with no walkable way down; since mode7 a floor at the city's depth (-36 or deeper) from which a walk
+  without digging reaches the city's shriekers comes first (C's east side, E's west), and the runs of mode4 to mode6 at C
+  and E were made from the cave over the city. A task that begins over a city has to aim its walks at the city's depth:
+  since mode8 the pack tells the model the heights (the streets at -50, the same in every world). In its 14 runs every
+  run that went into the city aimed there; from the old starts over the city 4 of 7 got down, and the ring's first wool
+  of the sand trap was refused twice with the body moved into its cell, both deaths (`docs/phases/mode8.md`). The move
+  was the body's own coast after its walk to the stand, 0.2 to 0.3 on along the walk's line, and the check had looked at
+  the body before it; since mode9 the check waits until the body is still (on a test server under a held thread the
+  line was refused 3 of 12 times, the check that waits 0 of 12). Ten runs of `ac5-warden-called` with claude-haiku-5-5
+  after it, each city twice from its depth: 8 passed, 60 wools of eight rings set and none refused (one walk back, at E),
+  one bot dead of a second warden called by another shrieker near the retreat's wait, which watches the trap's own
+  warden alone (`docs/phases/mode9.md`).
+- The wither (wither1, `src/body/witherFight.ts`, the task mode `wither`) is in a test phase. Measured on test
+  servers in natural rock at y -30 without a model (`docs/phases/wither1.md` has every fight): one golem mended, the default since
+  wither1b, killed it in every fight on easy, normal and hard with no death, two golems too; with claude-haiku-5-5 every check run
+  passed with no death (section 9 of the record has the counts). Not mended: the wither straight over golems that stand in the birth
+  blast's hole (it lives when the time is over, and so does the bot).
+  The star: a full inventory (wither1b) and a corner against a current (star1, `src/body/currentCorner.ts`, a walk's fault anywhere)
+  had left it lying; a star still in sight when the call ends is the next call's, which goes for it alone.
+  Not tried: a second player near, another seed, a model on normal or hard, a kit it has to gather or a fight that fails.
+  Nothing gets the skulls. The wither digs 15 to 35 blocks through whatever stands there and can open lava or a cave. A
+  wither left alive after a failed or cut fight stays: a call summons its own and takes up no other; one cut before the
+  last skull leaves its soul sand and iron standing. The skill reads no dimension: in the Nether and the End it refuses for the
+  height and says to dig down to y -30, which only the overworld has; the pack does not name the overworld either.
+- The warden's kill by sand (mode3, `mc.buryWarden`) is in the same test phase. Measured in an arena
+  on a test server (seven wardens called by the skill, seven dead, six catalysts picked up; the seventh's loss mended)
+  and in the tests' seed's city: without a model the fourth run reached the kill, with four wardens called in it (two
+  came out where the trap had no room, one was called by a walk past another shrieker with the warnings at 4), no death
+  and no health lost; with claude-haiku-5-5 one run, passed in 424 s with 9 calls, the warden where the trap fit, and then nine at five
+  cities (mode4): five passed, two given up alive, two dead. The
+  trap wants level full blocks for 2 round the place a warden comes out at, three free corners to stand on and 5 of air:
+  the best of a city's shriekers asked gave that at one place in two. The call counts the places and refuses under one
+  in two unless told `{ anyRoom: true }`; a warden that comes out with no room fails the call at once, and the body's own
+  reactions take it away. That is not enough: in mode4's second wave a try that failed left a warden out three times,
+  and the bot died of it twice (the warden came out in the cell beside the shrieker, which the ring cannot take, and 2
+  above and 5 off under `{ anyRoom: true }`); a warden stayed out 15 minutes with the bot waiting 20 to 55 blocks off. While the call has the body, and between two calls while a warden is buried, the reflex tick
+  ends after what saves the bot's life (lava, fire, air, its head in a wall, a fall): another mob's hit there is answered
+  by nothing. Easy difficulty, one seed, five cities; hard, a second player near and a warden somebody else called were not
+  tried. The trace of `ac5-warden-called` has neither the trap's place nor the warden's health.
+- The iron golem's mode (golem1, `mc.fightGolem`) is in a test phase of its own. Measured on
+  test servers, easy, an iron sword, and with claude-haiku-5-5 in eleven check runs, all passed, none dead: the first six lost up
+  to 38.8 health in one (a slope: the golem had walked up to the hole), the five after the mends none (golem1b,
+  `docs/phases/golem1.md`, section 6). Not tried: normal and hard, several golems, villagers or other mobs about (the reflexes answer
+  those and cut the call), a village's streets, where the hole a natural golem is fought from may find no ground of full blocks.
+  Which golem is the bot's own is the process's memory: a golem another player built, or its own of before a start, is fought from
+  the hole, and a golem a player built comes to no player, so that call ends in a timeout (read in the code, not tried). The
+  weapon is asked for after the golem is built.
+- The way past an ancient city for every task (pass1, `src/body/cityPass.ts`) is in the same test phase. Measured without a model in one city, the tests' seed's, by `ac3-city-pass` with a single `mc.goTo`: twelve
+  runs as the round went, none warned since the fourth (nine runs), and the place reached in the last three, 374 to
+  511 s for 340 blocks; of the ten runs before the last change six ended short of it (the zone grown over the place, a
+  step up the pathfinder stood before, a plan that was a part of the way), each mended since. With a model (mode4's two waves at five cities): the walk told of
+  no city (`ac6-city-through`) passed 8 of 10 (521 to 1164 s), the sneaking walk walked in every run, and with no warden called;
+  the walk told to keep out and be warned by none (`ac3-city-pass`) 3 of 8, each of the three by going up and over the
+  surface. The sneaking walk is slow at other cities (95 blocks in 385 s on one leg) and ends "no path" beside sensors and
+  water: a way round a zone 148 blocks wide at that pace did not fit a run of 30 minutes twice. The stretch walked as ever where no sculk
+  sensor is near was taken once. The holds of the chores, the bed and the meal on a city's ground have unit tests
+  only. A sneaking walk of that length needs a program's time limit asked for (it is cut at 120 s else, and the next
+  `mc.goTo` goes on sneaking). Inside the zone the body still breaks a fall of 4 with a block set under itself, heard
+  by a sensor that is near enough (none was in two runs). The knob off was not run the same day: mode1b's line stands
+  for it. A warden already out, hard difficulty and another seed's city were not tried; a city come to from above was
+  (`ac10-over-city-diamond`: 7 of 8, one run warned, by its own strip mine in deep dark 170 blocks from the city's middle).
+- The body quiet beside a sculk sensor (pass2, `src/body/cityPass.ts`, `src/body/deepDark.ts`) is in the same test phase.
+  Measured on a test server at one stand built in the arena, the knobs off and on, one run of each
+  probe, and by mode4's second wave (no run began with a warning; 8 of 42 before). Not held: the body's own fights
+  beside a sensor (a shield raised by a standing body is heard, a blow is heard sneaking too: `docs/phases/pass2.md`,
+  section 5) and a program's own digs and walks where no city's zone is known, of which nothing tells the model. The
+  hold looks once a second within 22 blocks, in the overworld; a sensor wrapped in wool holds the chores all the same.
+  In deep dark with no city a task that mines there has no coal dug, nothing cooked and nothing picked up by the body
+  within a sensor's hearing: seen in no run.
+- The warden's cases (mode5, `src/body/wardenRun.ts`, `src/body/sandTrap.ts`, `src/body/deepDarkWalk.ts`,
+  `src/body/mobKnown.ts`) are in the same test phase. Measured on test servers, each knob off and on
+  (`MODE5=off` is the line of all): the trap beside its shrieker to the sand set, the skill's retreat (27 and 43 blocks,
+  the warden back in the ground 65 to 72 s after, no health lost), the quiet way at three cells of real cities where it
+  had stood, a warden behind a wall, and the run in a corridor of barriers (134 blocks in 24 s with the warden 34 to 36
+  behind and no boom, where 16k's flight took 4 booms and 7 blows in 40 s). With claude-haiku-5-5 two waves, 19 runs: on
+  the round's first half the sand trap killed 1 of 5 and the bow 0 of 5, and three bots died (five of nine in mode4's
+  second wave), each death read and mended for its case; on the mended code the sand trap killed 2 of 4 and lost no bot
+  (three tries failed with a warden out, the retreat took the body away from each with no health lost), and the bow
+  killed 0 of 5 and lost one: the model shot from 33 blocks with no place the warden cannot walk to, the warden attacked
+  7 s later, and a run of 79 s through caves found none. The bow has killed no warden in 18 runs of two rounds: a stand
+  before the first shot is not built. Not measured on a server: the run's end by the warden's anger. A run that begins
+  with the warden a few blocks behind does not get away (the warden is as fast as the sprint), and at a dead end the
+  warden has the bot: nothing in the run digs. A warden that searches follows a body that sneaks from it, and the quiet
+  way is stopped for a waiting program every 20 s. The run from 24 blocks, the quiet walks' rules and the warden heard
+  through a wall are every task's.
+- The ground readied for the sand trap (mode6, `src/body/sandTrap.ts`, `src/body/sandTrapPlan.ts`) is in the same test
+  phase. Where a called warden comes out was measured in an arena (one place a column, the highest
+  with room; 9 wardens in 49 tries with one place left), and that a carpet laid, dug or walked on is heard by no sculk
+  sensor, at one sensor. The readying was measured in an arena on one ground of a hall's wall, slabs, blocks and a
+  sensor (the line refused it at 40 of 92; 41 carpets in 25 to 29 s, the places left all behind the wall, where no stand
+  is; with the round's last mends 11 kills in 12 calls, no health lost) and counted at every shrieker of five real
+  cities without the body (26 of 162 gave the trap its room before, 64 would once readied). With claude-haiku-5-5 ten
+  check runs of `ac5-warden-called` at four cities in two waves: 6 of 7 passed at A, B and D, none of 3 at E (twice no
+  way from the start down to the city's floor), no death and no health lost; of ten wardens the trap called six were
+  killed, the four failed tries all before the mends (a wool on a carpet's top, a stand on a ladder). A wool of a ring
+  that the server did not set, the warden in its cell, was seen twice before them and is not explained. What is left are
+  the other floors within 6 of a shrieker that no stand sees: a ledge over the eyes, a floor under a wall; nothing
+  pillars up to one. The carpets stay where they are laid. A carpet clicked over a sculk vein was not measured; C was
+  not run.
+- The router's second request after a malformed answer (rt11) answers one fault, seen with one model (a field written
+  into the reason's text, the groups empty); the other short calls of the small model read their answers as before.
 - Runs in the cloud (cloud1) were tried on 2026-12-08 with runs that ask no model (the agent `idle`,
   Spot VMs `e2-custom-4-8192`): the image made, runs started, the copies every minute, a VM deleted in
   mid-run (it said `shutdown` within seconds and left its trace and, before rec3, the whole pieces
@@ -1599,6 +1835,18 @@ rules; an agent's owner is a player who may give it tasks (section 5).
   worker processes write nothing themselves (their main process writes what they relay); `--beside` processes and a
   town's site managers each write their own owners. A world changed under a running process (a bot that joins another
   world) keeps writing into the first world's file.
+- `npm run typecheck` uses about 2.5 GB of heap (pub18). Node sizes its heap by the machine's memory: with 16 GB it has 4,144 MB
+  and the typecheck passes, as on a public runner of the CI; in a container of 7 GB it has 2,096 MB and the typecheck ends "heap
+  out of memory". `NODE_OPTIONS=--max-old-space-size=4096` gives it the room. The agent itself runs through `tsx`, which checks no types.
+- The spending budget counts a call whose prompt is over 100,000 tokens at the model's `long` prices where its price has them
+  (llm5, `costOf` in `src/control/price.ts`): of the list's models claude-haiku-5-5, five times each price (before the round the
+  count came to about 70 % of the cost over the published whole runs). Unit tests, and five real calls of that model whose count
+  agrees with a reckoning from the provider's own token counts (`src/control/llm5.series.ts`); the count follows the provider's
+  price page, and no bill was compared. The step is at 100,000 tokens for every model; a model of another provider with other
+  steps is counted at one price until its entry gets `long`. The dashboard's Settings page edits a model's input, cached and
+  output price; the cache write's and the long prompt's are kept as `memory/settings.json` has them. A settings file saved
+  before the round has its own list of models: it gets the list's `long` when it is read, and not the prices of the three
+  models the round added (claude-fable-5-2, claude-opus-5-6, claude-sonnet-5-6).
 - A task of `npm run agent` has no limit of turns, tokens or time of the code's own (lim1, the owner's word): the
   budget in the dashboard's settings ends it. With no budget set nothing but its finish or a stop does (said
   in red at the start); a task that goes in circles spends until then (the stuck check below ends nothing). An eval
@@ -1655,6 +1903,40 @@ rules; an agent's owner is a player who may give it tasks (section 5).
   The hold on end stone is the `mc.collect` of programs (a saved helper's too): `mc.mine` of a cell and the body's own
   digs are not held. In the one g3 run that has it the model was refused once (89 carried) and
   built on; whether the words hold over a whole run, where a tower cut by the dragon costs more, is not seen.
+- The boat crafted for goTo's way down (down1, `src/body/dropBoat.ts`) was measured on a test server at a ledge in the sky and a
+  perch set in city E's cave, the knob off and on. It is crafted only where
+  goTo's walk found no way, of the wood carried (no tree walked to), in the overworld, with an edge in sight; a model that
+  never asks goTo for the floor below gets none. The deep dark's kits carry a boat and a water bucket since. goTo's error
+  where the craft made no boat was not asked of a model. From a floor over a drop with no edge near (a stair that comes out
+  in a hall's ceiling) goTo digs 18b's boat edge in the overworld too (down2, `src/body/boatHole.ts`), and down1 crafts a
+  boat for it: measured on a test server at a ceiling built in the sky and at the places of two runs at cities C and E;
+  in six runs with claude-haiku-5-5 it took one run down and failed in one (a pickaxe that broke in its dig, a refusal kept
+  for a lower goal: both mended since, on the server only); in six runs after the mends it took both runs that asked for it
+  down (at E, unhurt), and neither mend was called on. A goTo whose walk stands 30 s before the boat is looked at is cut by
+  the standstill watch and never gets to it (seen twice in one run; in replays only on
+  an overloaded machine, 3 of 4: path1). On a quiet one the boat came after 15 to 16 s of standing, half of the watch's 30, and
+  the watch knows nothing of a boat still to come. Up to 24 cells are dug near the bot for it, which a sculk sensor near hears; a goal far across is gone
+  down to first, wherever the made edge lands within 8 of the bot.
+- The way up from deep below at night (rise1) was measured on a test server at sites built by command, not seen in a run with a
+  model. It is `mc.findStronghold`'s: `mc.gatherFood` at night still answers "night" from below, and a model that walks by itself
+  down there is not held. Two parts of it are every climb's to the surface (`mc.gatherFood`'s, the descent kit's, `dig_out`'s): the way
+  through a sea's bed, and a stage straight up with a pickaxe where a stage's walk stopped. A way below of the same night (`go_below`) keeps 14w's rule: gone below with the gear whole it stays until
+  day, with a piece missing that piece is made again below. After a climb that failed no other is tried for two minutes, wherever
+  the bot is by then (14w's). The way through a sea's bed (`seaRise.ts`) is taken only with no dry ground within 12 blocks or no way
+  to it, not under ice, not deeper than 40 blocks, not in an ocean monument's reach; drowned were not in the drill.
+- A nest of cave spider spawners (nest1) was measured on a test server in one cave taken from a run's recording, in full iron with a
+  shield and an iron sword; one short run with a model left the nest at once and kept away, and a task whose place lies in a nest was not
+  tried. The flight after a web's cut (`flee_group`) still runs into dead ends and webs there: 2 of 24 dead from the web, 8 of 8 before. The refusals are `mc.goTo`'s and `mc.mine`'s, and `mc.collect` leaves out what lies in a nest; for `mc.exploreCave` and the skills with walks of their own a nest
+  is only dearer ground, and the body's `leave_nest` cuts them where they stand within a spawner's reach. A spawner counts once the eyes have had it: the bot goes for the first one before it sees the second. A single
+  spawner among many spiders is mostly not broken: the bot flees them first; pressed on through their bites it died in 7 of 18.
+- No hole against the dragon's charge into its breath (breath1, `chargeSite` in `src/body/dragonCharge.ts`) was measured on a test server with a
+  real dragon's charge over a summoned cloud (the line 2 of 3 dead and one at 2 of 14 health, the fix 3 of 3 unhurt), not in a run. The dragon
+  touched the bot in none of those reps, so what the blocks set in the hole's place are worth against a blow is known only from the
+  runs (23 times, no death, one throw of about 60 blocks with 2 of 6 blocks set).
+- No air door's spot behind a shut corner (corner1, `cornerShut` in `src/body/underwater.ts`) was measured on a test server in the drowning's
+  shaft laid from the run's recording (the line 3 of 3 dead as in the run, the fix 3 of 3 in the air after 9.1 s with 12 to 14 health), not in a
+  game. The door is still refused there ("the block is still water"): the bot lives because it swims on, not by a door. Only a corner of
+  two whole solid blocks counts as shut, and only the first step's: a swim that is stopped for a door shortly before the air is as before.
 - The way out of a flooded pit (shaft1) ends on a dry step in the pit's wall, and the walk goes on from there with
   its own digs and its tower: a dry pit of sand with no helper block carried still has "no path" (the walk digs no
   block under sand). No step where no wall can be dug (water or lava behind all four), and a lid is dug only over

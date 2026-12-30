@@ -36,7 +36,7 @@ import type { Bot } from "mineflayer";
 import type { Block } from "prismarine-block";
 import { Vec3 } from "vec3";
 import { armingPlan } from "./armUp";
-import { bareHandSlot, cobwebKnobs, cutOutWanted, leaveWebWanted, LEAVE_STUCK_MS, webCellsOfBox, webCutterOf, webHandHolds } from "./cobweb";
+import { bareHandSlot, cobwebKnobs, cutBeforeFight, cutOutWanted, leaveWebWanted, LEAVE_STUCK_MS, webCellsOfBox, webCutterOf, webHandHolds } from "./cobweb";
 import { chooseWeapon } from "./combat";
 import { countInventory } from "../core/worldState";
 import { mineshaftNear, pickaxeFightKnobs, pickaxeKindsOnly } from "./pickaxeFight";
@@ -48,6 +48,7 @@ import { STAND_RING, clearStandNear, readerOf, walkingOf } from "./hurtingBlock"
 import { equipUnlocked } from "./items";
 import { knownOnly } from "./mobKnown";
 import type { EntityInfo } from "./observe";
+import { poisonToCome } from "./poison";
 import { chooseTool } from "./tools";
 
 /** The reaction's limit: a few webs at 2 s each off the ground, a round again after a fall into the next. */
@@ -67,9 +68,16 @@ export function webCellsNow(bot: Bot): Vec3[] {
   return webCellsOfBox((p) => bot.blockAt(p)?.name === "cobweb", bot.entity.position, bot.entity.width || 0.6, bot.entity.height || 1.8);
 }
 
-/** The mobs that strike at hand that the cut waits for (cobwebKnobs.handFirst; known ones only, as 9m's fight reads them). */
+/** The mobs that strike at hand that the way out of a web waits for (cobwebKnobs.handFirst; known ones only, as 9m's fight reads them). */
 export function webHandNow(bot: Bot): EntityInfo[] {
   return cobwebKnobs.handFirst ? knownOnly(bot, mobsAtHand(bot)) : [];
+}
+
+/** nest1 (cobweb.ts cutBeforeFight): of those, the ones the cut of the `webs` it hangs in with a sword or shears waits for: none where the cut goes first. `job`: a spawner is being broken, which one or two at hand and a short cut do not break off. */
+function cutHandNow(bot: Bot, webs: number, job = false): EntityInfo[] {
+  const hand = webHandNow(bot);
+  if (hand.length === 0) return hand;
+  return cutBeforeFight({ atHand: hand.length, webs, onGround: bot.entity.onGround, health: bot.health - poisonToCome(bot), from: cobwebKnobs.cutFrom, short: cobwebKnobs.cutShort && !job }) ? [] : hand;
 }
 
 /**
@@ -98,12 +106,12 @@ function diggingOneOf(bot: Bot, cells: Vec3[]): boolean {
  * The tick's question (cobweb.ts cutOutWanted on the bot): its words when the bot cuts itself out of a web now, else null.
  * 20e2: with shears where no sword is carried (cobwebKnobs.shears), said so.
  */
-export function webCutWanted(bot: Bot, now = Date.now()): string | null {
+export function webCutWanted(bot: Bot, now = Date.now(), job = false): string | null {
   if (now < (quietUntil.get(bot) ?? 0)) return null;
   const cells = webCellsNow(bot);
   if (cells.length === 0) return null;
   const cutter = webCutterOf(bot);
-  if (!cutOutWanted({ webs: cells.length, sword: cutter !== null, diggingWeb: diggingOneOf(bot, cells), atHand: webHandNow(bot).length })) return null;
+  if (!cutOutWanted({ webs: cells.length, sword: cutter !== null, diggingWeb: diggingOneOf(bot, cells), atHand: cutHandNow(bot, cells.length, job).length })) return null;
   return `in a cobweb at ${cells.map(at).join(", ")}: cut out of it with the ${cutter} at once`;
 }
 
@@ -132,7 +140,7 @@ export async function cutOutOfWeb(ctx: ActionContext): Promise<string> {
       if (!b || b.name !== "cobweb") continue;
       // A mob that strikes come at hand: the fight first (cobwebKnobs.handFirst); the tick cuts again once none is at hand.
       // 20e2: with shears and no weapon too (handFirst as built, the owner's Q1; the cut under the bites measured no better).
-      const hand = webHandNow(bot);
+      const hand = cutHandNow(bot, webCellsNow(bot).length);
       if (hand.length > 0) return `stopped cutting the cobweb at ${at(c)}: ${hand[0].name} ${hand[0].distance} blocks away at hand, the fight first (cut ${cut.length} in ${s()} s)`;
       const sword = cutterFor(bot, b);
       if (!sword) {

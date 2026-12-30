@@ -541,15 +541,38 @@ export function landingFloor(bot: Bot, options: BoatDownOptions): number | undef
 }
 
 /** Where boatDown last found no safe drop, and until when goTo leaves the boat alone there (it would look the same edges down again). */
-const refusals = new WeakMap<Bot, { at: Vec3Like; until: number; why: string }>();
+const refusals = new WeakMap<Bot, Refusal>();
 export const REFUSAL_MEMORY_MS = 60000;
 
-/** The reason boatDown gave at this spot (within 2) in the last minute, or null. */
-export function recentRefusal(bot: Bot): string | null {
+/** A refusal remembered: where, until when, why, and the lowest landing it was judged with (landingFloor). */
+export interface Refusal {
+  at: Vec3Like;
+  until: number;
+  why: string;
+  lowestY?: number | undefined;
+}
+
+/**
+ * down2 (docs/phases/down2.md): a refusal no longer holds for a call with another lowest landing (`byLowest`). In down2's
+ * run of `ac2-city-centre` at city C the model asked for y -40 over a hall whose floor lay at -49: every ride "would come down
+ * at y -48, under y -46" (5t's lowest landing, 6 under the goal); its goTo for y -47 26 s later was answered with that refusal,
+ * "looked at here less than a minute ago", where the rides were no longer under its lowest. Off: any refusal at the spot
+ * within the minute holds, as before. The made edge (boatHole.ts) keeps its refusals so too.
+ */
+export const refusalKnobs = { byLowest: (process.env.DOWN2 ?? "on").trim().toLowerCase() !== "off" };
+
+/** Whether a refusal remembered holds at `here` now for a call judged with `lowestY` (asked: undefined when the caller does not say). Pure. */
+export function refusalHolds(r: Refusal | undefined, here: Vec3Like, now: number, asked?: { lowestY: number | undefined }): boolean {
+  if (!r || now > r.until) return false;
+  if (Math.hypot(here.x - r.at.x, here.y - r.at.y, here.z - r.at.z) > 2) return false;
+  return !(refusalKnobs.byLowest && asked && asked.lowestY !== r.lowestY);
+}
+
+/** The reason boatDown gave at this spot (within 2) in the last minute, or null; with `asked`, only one judged with the same lowest landing (refusalKnobs). */
+export function recentRefusal(bot: Bot, asked?: { lowestY: number | undefined }): string | null {
   const r = refusals.get(bot);
-  if (!r || Date.now() > r.until || !bot.entity) return null;
-  const p = bot.entity.position;
-  return Math.hypot(p.x - r.at.x, p.y - r.at.y, p.z - r.at.z) <= 2 ? r.why : null;
+  if (!bot.entity || !refusalHolds(r, bot.entity.position, Date.now(), asked)) return null;
+  return r!.why;
 }
 
 export function boatDownEvents(bot: Bot): string[] {
@@ -627,7 +650,7 @@ export async function boatDown(ctx: ActionContext, options: BoatDownOptions = {}
   const feet = bot.entity.position.floored();
   const edges = findEdges(view, feet, { maxDistance, minDrop });
   if (edges.length === 0) {
-    refusals.set(bot, { at: { x: bot.entity.position.x, y: bot.entity.position.y, z: bot.entity.position.z }, until: Date.now() + REFUSAL_MEMORY_MS, why: `no edge with a drop of ${minDrop} or more within ${maxDistance} blocks${vanilla ? " in sight" : ""}` });
+    refusals.set(bot, { at: { x: bot.entity.position.x, y: bot.entity.position.y, z: bot.entity.position.z }, until: Date.now() + REFUSAL_MEMORY_MS, why: `no edge with a drop of ${minDrop} or more within ${maxDistance} blocks${vanilla ? " in sight" : ""}`, lowestY: landingFloor(bot, options) });
     throw new ActionError("not_found", `no edge with a drop of ${minDrop} or more within ${maxDistance} blocks${vanilla ? " in sight" : ""}`);
   }
   edges.sort((a, b) => score(a, null, options.toward) - score(b, null, options.toward));
@@ -695,7 +718,7 @@ export async function boatDown(ctx: ActionContext, options: BoatDownOptions = {}
   if (!chosen) {
     const text = reasons.length > 0 ? reasons.join("; ") : `the bottom of every edge found is out of sight`;
     note(bot, `refused: ${text}`);
-    refusals.set(bot, { at: { x: bot.entity.position.x, y: bot.entity.position.y, z: bot.entity.position.z }, until: Date.now() + REFUSAL_MEMORY_MS, why: `no safe boat drop here: ${text}` });
+    refusals.set(bot, { at: { x: bot.entity.position.x, y: bot.entity.position.y, z: bot.entity.position.z }, until: Date.now() + REFUSAL_MEMORY_MS, why: `no safe boat drop here: ${text}`, lowestY });
     throw new ActionError("failed", `no safe boat drop here: ${text}`, { reasons });
   }
   const { edge } = chosen;
@@ -1360,6 +1383,11 @@ export function boatBackOrLeft(bot: Bot, boat: Entity, boatsBefore: number, why:
 
 /** 13f: what boatBack.ts may say and forget. */
 export function noteBoatBack(bot: Bot, what: string): void {
+  note(bot, what);
+}
+
+/** down1: what dropBoat.ts did for a way down (a boat crafted, or why none), as the "boat_down" event. */
+export function noteBoatDown(bot: Bot, what: string): void {
   note(bot, what);
 }
 

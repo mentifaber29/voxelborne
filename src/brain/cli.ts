@@ -516,7 +516,7 @@ async function runAgents({ director, untilEmpty, shelter, owners, listen, out, e
   const makeAgent = (options: TaskAgentOptions): TaskAgent => (hive ? hive.root(options) : new TaskAgent(options));
   // w10: one router for the process's tasks, its sub-agents' parts included; its calls count as planning in the budget.
   const router = taskRouterFor(process.env, "model", llm, (client, own) => (own ? control.budgeted(client, { kind: "planning", who: "task router" }) : attributedTo(client, { kind: "planning", who: "task router" })));
-  console.log(`Task router (${ROUTER_ENV}): ${router ? `${router.model} chooses each task's tool groups` : "off, the goal's words decide (rules)"}.`);
+  console.log(`Task router (${ROUTER_ENV}): ${router.model !== "rules" ? `${router.model} chooses each task's tool groups and task modes` : "off, the goal's words decide (rules)"}.`);
   // chat2: the voice's short calls (a line the agents' code writes, put into their own words) go to
   // the router's small model when one is named, else to the working model; counted as the agents'.
   const small = routerClient(process.env);

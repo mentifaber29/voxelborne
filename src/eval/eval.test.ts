@@ -348,7 +348,8 @@ test("perception: the eval's default stays open; the whole run z1 asks for vanil
   // 6f: the leg of the whole run from the Nether to the bow and arrows sees what a player sees too; 6h: the trade run by a village too;
   // 6l: z1's first 100 minutes as z1; 6o: c3 below ground; 6q: the caves' two measurements (iron, a portal at a lava lake) from a fresh spot.
   // 9w: sm1, how the model looks for ore from a pocket at y 16.
-  assert.deepEqual(SCENARIOS.filter((s) => s.perception !== undefined).map((s) => s.id), ["n4-find-fortress", "n6-gold-helmet-nuggets", "n5-boat-down", "a1-bow-and-arrows", "t1-arrows-by-trade", "c2-meals-fresh", "cv1-iron-fresh", "cv2-portal-fresh", "sm1-iron-at-y16", "c3-cook-below", "z1-dragon-from-nothing", "z1-complete-minecraft", "z1-first-100"]);
+  // mode1 to mode4: the deep dark's ten (an ancient city is known by what is seen and heard there); wither1: the wither's two.
+  assert.deepEqual(SCENARIOS.filter((s) => s.perception !== undefined).map((s) => s.id), ["n4-find-fortress", "n6-gold-helmet-nuggets", "n5-boat-down", "a1-bow-and-arrows", "t1-arrows-by-trade", "c2-meals-fresh", "cv1-iron-fresh", "cv2-portal-fresh", "sm1-iron-at-y16", "c3-cook-below", "z1-dragon-from-nothing", "z1-complete-minecraft", "z1-first-100", "ac1-warden", "ac2-city-centre", "ac3-city-pass", "ac4-city-chest", "ac5-warden-called", "ac6-city-through", "ac7-city-portal", "ac8-city-diamond", "ac9-city-leave", "ac10-over-city-diamond", "wi1-wither", "wi2-nether-star"]);
   const env = {} as NodeJS.ProcessEnv;
   assert.deepEqual(resolvePerception({ env, scenario: z1?.perception, fallback: EVAL_DEFAULT_PERCEPTION }), { perception: { mode: "vanilla" }, from: "scenario" });
   assert.deepEqual(resolvePerception({ env, scenario: findScenario("n2-blaze-rod")?.perception, fallback: EVAL_DEFAULT_PERCEPTION }), { perception: { mode: "open" }, from: "default" });

@@ -5,6 +5,7 @@ import type { TeammateSpec } from "./agents/team";
 import type { PerceptionSetting } from "../body/perception";
 import type { ArenaSpec } from "./arena/knobs";
 import type { WaterArenaSpec } from "./arena/water";
+import type { DeepDarkStart } from "./deepDarkStart";
 
 /** What a scenario knows once the bot stands at its start position. */
 export interface ScenarioContext {
@@ -115,6 +116,11 @@ export interface ScenarioSetup {
    * west shore; the drill's drowned summoned once the agent runs.
    */
   waterArena?: WaterArenaSpec;
+  /**
+   * mode1 (src/eval/deepDarkStart.ts): start at the depth of the nearest ancient city, a walk from its middle, in the cave
+   * it lies in; with `warden`, one out of the ground toward the middle. The places are ctx.marks.city, .stand and .warden.
+   */
+  deepDark?: DeepDarkStart;
   /** Argument for `/time set`. Default "day". */
   time?: string;
   /** Items handed to the bot before the run. */
@@ -233,6 +239,12 @@ export interface Scenario {
   /** Several agents (src/eval/agents/team.ts); only for agents that can run a team. */
   team?: ScenarioTeam;
   budget: ScenarioBudget;
+  /**
+   * mode1 (src/core/taskModes.ts): the task modes this scenario's task is of, by id. The task router decides from the goal as
+   * for a user's task and is not told them; an agent that asks no router (`script`) is put into them, and the series that
+   * measure the router hold its answer to them.
+   */
+  modes?: readonly string[];
   /**
    * What the agent may perceive (phase 5g): "vanilla" (in sight only, plus hearing and the debug
    * screen) or "open" (through walls, as before). Unset: the eval's default, open (EVAL_DEFAULT_PERCEPTION). MC_PERCEPTION

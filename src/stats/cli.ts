@@ -2,9 +2,15 @@
 //   npm run stats -- backfill [<folder or trace>...]   every trace under them into the store (default: runs/)
 //   npm run stats -- list [--scenario <id>]            the stored runs, one line each
 //   npm run stats -- where                             the store's file
+//   npm run stats -- export --set <id> [<source>...]   runs as a published benchmark series (bench1)
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import { parseArgs } from "node:util";
 import { furthestMilestone, MILESTONES, MILESTONE_LABELS, type CodeVersion, type RunRecord } from "./types";
+import { AIMS, seriesView, type Aim } from "./benchmark";
+import { buildSeries, collectRuns, seriesText, SeriesRefused } from "./benchmarkExport";
+import { readSeriesFile, SERIES_DIR } from "./benchmarkFiles";
 import { rereadDeaths } from "./record";
 import { readStore, removeRecords, saveRecord, statsFile, RUN_STATS_ENV, type SaveChange } from "./store";
 import { extractTraceFile, findTraceFiles } from "./traceFile";
@@ -14,13 +20,29 @@ const USAGE = `Usage: npm run stats -- backfill [<folder or trace file>...]   (d
        npm run stats -- list [--scenario <id>]
        npm run stats -- where
        npm run stats -- remove <id or label> [...]
+       npm run stats -- export --set <id> [<source>...] [options]
 
 The store is ${RUN_STATS_ENV} (default ~/.cache/voxelborne/run-stats.jsonl). A backfill reads every
 run-NN.jsonl under the folders and writes the runs the store has not got, or has otherwise (a run that went on
 since); one it has as it is stays untouched, so it can run again at any time. Then every stored run whose deaths'
 messages read otherwise now (its trace not among them, often gone) is written with them read anew. A check run
 leaves no record (npm run eval -- --check, the agents smoke and idle); remove takes out one that got in, by the id
-or the label that list shows.`;
+or the label that list shows.
+
+export writes runs into a series of the site's Benchmarks pages (${SERIES_DIR.split(path.sep).join("/")}/<id>.json): a new
+one, or more runs into one that is there. Nothing is published by it. A source is another machine's store
+(run-stats.jsonl), a trace, or a folder with such files in it (a batch of runs/cloud too); without one the store here
+is read. A run is known by its id: read twice, it is in the series once.
+  --scenario, --model, --effort <name>, --label <beginning>, --from, --to <YYYY-MM-DD>   which of the runs
+  --title, --note <text>      the series' name and a remark
+  --code <text>               the published version that played (a commit, a release)
+  --stop-rule <text>          a rule that stopped runs early on purpose (again for each); such runs are neither
+                              successes nor failures. A culled.txt in a source names a PC's: labels, one a line
+  --difficulty <name>         for traces that do not say it (default: easy, an eval's own)
+  --aim <finish|fast>         what the runs were made for: to finish the game (the default), or to find a fast run; the
+                              pages show the two apart
+  --selected                  picked runs, not every one that was started: the pages then show no rate of success
+  --dry                       only say what would be written`;
 
 /** The checkout's git root, to date the commits of "snap-<commit>" folders; null outside one. */
 function gitRoot(): string | null {
@@ -88,14 +110,88 @@ async function backfill(roots: string[], file: string): Promise<number> {
   return counts.failed > 0 ? 1 : 0;
 }
 
+const OPTIONS = {
+  scenario: { type: "string" },
+  help: { type: "boolean", short: "h", default: false },
+  set: { type: "string" },
+  title: { type: "string" },
+  note: { type: "string" },
+  model: { type: "string" },
+  effort: { type: "string" },
+  label: { type: "string" },
+  from: { type: "string" },
+  to: { type: "string" },
+  code: { type: "string" },
+  "stop-rule": { type: "string", multiple: true },
+  difficulty: { type: "string" },
+  selected: { type: "boolean" },
+  aim: { type: "string" },
+  dry: { type: "boolean", default: false }
+} as const;
+
+/** The Minecraft version of the project's servers (compose.yaml, src/eval/config.ts): the one every eval runs on. */
+const MINECRAFT_VERSION = "1.21.11";
+
+type Values = ReturnType<typeof parseArgs<{ allowPositionals: true; options: typeof OPTIONS }>>["values"];
+
+/** bench1: runs into a series of the site's Benchmarks pages. */
+async function exportSeries(sources: string[], values: Values, store: string | null): Promise<number> {
+  const id = values.set;
+  if (!id) {
+    console.error("export: name the series with --set <id> (small letters, digits and hyphens).");
+    return 2;
+  }
+  if (sources.length === 0 && store === null) {
+    console.error(`export: ${RUN_STATS_ENV} is off, so name a source.`);
+    return 2;
+  }
+  const aim = values.aim as Aim | undefined;
+  if (aim !== undefined && !Object.keys(AIMS).includes(aim)) {
+    console.error(`export: --aim is ${Object.keys(AIMS).join(" or ")}, not "${aim}".`);
+    return 2;
+  }
+  const collected = await collectRuns(sources.length > 0 ? sources : [store as string]);
+  for (const problem of collected.problems) console.error(`  ${problem}`);
+  const file = path.join(gitRoot() ?? process.cwd(), SERIES_DIR, `${id}.json`);
+  try {
+    const { scenario, model, effort, label, from, to } = values;
+    const { series, added, renewed, notes } = buildSeries(
+      collected,
+      { scenario, model, effort, label, from, to },
+      { id, title: values.title, note: values.note, selected: values.selected, aim, code: values.code, stopRules: values["stop-rule"], difficulty: values.difficulty, minecraft: MINECRAFT_VERSION },
+      fs.existsSync(file) ? readSeriesFile(file) : null
+    );
+    const view = seriesView(series);
+    console.log(`${series.title}: ${series.runs.length} run(s), ${added} new, ${renewed} read again`);
+    console.log(`  ${view.outcomes.map((o) => `${o.label}: ${o.runs}${o.counted ? "" : " (does not count)"}`).join(", ")}`);
+    if (view.rate) console.log(`  success ${view.successes} of ${view.counted} (95 % interval ${Math.round(view.rate.low * 100)} to ${Math.round(view.rate.high * 100)} %)`);
+    if (view.stopped > 0) console.log(`  ${view.stopped} more stopped early on purpose: neither a success nor a failure, and the pages say so beside the rate`);
+    if (view.medianCost !== null) console.log(`  median cost of a run: $${view.medianCost.toFixed(2)}`);
+    for (const note of notes) console.log(`  ! ${note}`);
+    if (values.dry) {
+      console.log(`Nothing written (--dry). It would go to ${file}`);
+      return 0;
+    }
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, seriesText(series));
+    console.log(`Written: ${file}\nLook at it on the site: cd guide && npm run dev`);
+    return 0;
+  } catch (error) {
+    if (!(error instanceof SeriesRefused)) throw error;
+    console.error(`Nothing written. ${error.message}`);
+    return 1;
+  }
+}
+
 async function main(): Promise<number> {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { scenario: { type: "string" }, help: { type: "boolean", short: "h", default: false } } });
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: OPTIONS });
   const [command, ...rest] = positionals;
   if (values.help || !command) {
     console.log(USAGE);
     return command ? 0 : 2;
   }
   const file = statsFile();
+  if (command === "export") return exportSeries(rest, values, file);
   if (!file) {
     console.error(`${RUN_STATS_ENV} is off: no store to read or fill.`);
     return 2;

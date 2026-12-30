@@ -30,6 +30,18 @@ export function programTimeLeft(bot: Bot): number | null {
   return ends === undefined ? null : Math.max(0, ends - Date.now());
 }
 
+/**
+ * mode2: asked before each of a program's mc calls begins, by name and with what it was called with (sneakWalk.ts: the
+ * crouch a sneaking walk leaves the body in ends at a call that needs it upright). None set, which is every task without
+ * that walk: nothing is asked.
+ */
+const gates = new WeakMap<Bot, (name: string, args: readonly unknown[]) => void>();
+
+export function setCallGate(bot: Bot, gate: ((name: string, args: readonly unknown[]) => void) | null): void {
+  if (gate) gates.set(bot, gate);
+  else gates.delete(bot);
+}
+
 function countsOf(bot: Bot): Map<string, number> {
   let counts = inFlight.get(bot);
   if (!counts) inFlight.set(bot, (counts = new Map()));
@@ -79,6 +91,7 @@ export function trackCalls<T extends object>(bot: Bot, api: T): T {
       continue;
     }
     out[name] = (...args: unknown[]): unknown => {
+      gates.get(bot)?.(name, args);
       const result = (value as (...a: unknown[]) => unknown)(...args);
       if (!result || typeof (result as Promise<unknown>).then !== "function") return result;
       counts.set(name, (counts.get(name) ?? 0) + 1);

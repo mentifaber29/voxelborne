@@ -15,7 +15,7 @@ the world, never by the model's word.
 npm run eval -- --list
 ```
 
-lists both. There are about 130 scenarios, from "craft a wooden pickaxe" to the whole game. Their
+lists both. There are about 140 scenarios, from "craft a wooden pickaxe" to the whole game. Their
 ids start with a family, among them: `t` tools, `n` Nether, `e` ender pearls and the stronghold,
 `g` the End fight, `w` tasks and chat, `bw` building, `z1` whole runs.
 
@@ -61,7 +61,7 @@ npm run eval -- -s z1-dragon-from-nothing -a brain
   spawn as a player does. No command sets it up.
 - The budget is ten hours and 3,000 model calls. A run is stopped after four hours if it was never
   in the Nether and saw no lava lake, and after eight hours without 7 blaze rods and 12 ender
-  pearls unless it was in the End. The complete runs took about four to five hours.
+  pearls unless it was in the End. Most successful runs took between three and a half and five hours.
 - The agent sees only what a player would (`vanilla` perception).
 - When the run is over, the world is kept beside the trace (the newest ten, `EVAL_KEEP_WORLDS`).
   `EVAL_WORLD_SEED` names the seed, to play the same world again.
@@ -69,8 +69,9 @@ npm run eval -- -s z1-dragon-from-nothing -a brain
   jungle or badlands is thrown away before the agent starts, and the run gets a new one (five at most). The
   runs in the cloud do this unless told otherwise.
 
-Most whole runs still end at the bot's first death. Expect to pay for several before one reaches
-the dragon.
+In the newest measurement (30 December 2026, eight hours a run) 12 of 24 whole runs finished the
+game. How often it works depends much on the model: the [model comparison](./benchmarks/models.md)
+shows it, with what a run costs.
 
 ## What a run leaves
 
@@ -94,7 +95,8 @@ npm run stats -- list
 
 `npm run stats -- remove <id>` takes a run out, and `npm run stats -- backfill runs` reads traces
 in again. A run started with `--check` leaves no record: use it for a run that only tries
-something.
+something. Runs that are to be shown on the [Benchmarks](./benchmarks/index.md) pages are written
+there with `npm run stats -- export` ([Data and evidence](./benchmarks/data.md#adding-runs)).
 
 ## Replaying a run
 

@@ -130,10 +130,32 @@ test("doc1: every page is in the sidebar and in the contents", { skip }, () => {
   const contents = read("README.md");
   for (const page of pages()) {
     if (page === "README.md") continue;
-    const route = `/${page.replace(/\.md$/, "")}`;
+    // bench1: a directory's index.md is the page of the directory itself, as the site serves it.
+    const route = `/${page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "")}`;
     assert.ok(config.includes(`link: "${route}"`), `${page} has no line in the sidebar (guide/.vitepress/config.ts)`);
     assert.ok(contents.includes(`](./${page})`), `${page} is not in the contents of guide/README.md`);
   }
+});
+
+/**
+ * bench1: the tags a page may have: the parts of the Benchmarks pages, as the site's theme registers them. GitHub drops
+ * such a tag and shows the sentence inside it, the site draws the part in its place.
+ */
+const siteParts = (): string[] => [...fs.readFileSync(path.join(GUIDE, ".vitepress", "theme", "index.ts"), "utf8").matchAll(/^import (Benchmark\w+) from /gm)].map((m) => m[1]);
+
+test("bench1: each part of the site stands on a line of its own, with a sentence for GitHub inside", { skip }, () => {
+  const parts = siteParts();
+  assert.ok(parts.length > 0, "the theme's parts were read");
+  const used = new Set<string>();
+  for (const page of pages()) {
+    for (const line of prose(read(page))) {
+      if (!/<\/?Benchmark/.test(line.replace(/(`+).*?\1/g, ""))) continue;
+      const m = /^<(\w+)>([^<>]{20,})<\/\1>$/.exec(line);
+      assert.ok(m && parts.includes(m[1]), `${page}: ${line}`);
+      used.add(m[1]);
+    }
+  }
+  assert.deepEqual([...used].sort(), [...parts].sort(), "every part the theme registers is on a page");
 });
 
 test("doc1: no page has a tag the site would read as HTML", { skip }, () => {
@@ -144,8 +166,9 @@ test("doc1: no page has a tag the site would read as HTML", { skip }, () => {
   const atStart = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)?<\/?[A-Za-z][A-Za-z0-9-]*(?:\s|\/?>|$)/;
   const tag = /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/g; // not <http://...>: a colon follows its name
   const found: string[] = [];
+  const part = new RegExp(`</?(?:${siteParts().join("|")})>`, "g");
   for (const page of pages()) {
-    const lines = prose(read(page));
+    const lines = prose(read(page)).map((line) => line.replace(part, ""));
     for (const line of lines) {
       if (atStart.test(line)) found.push(`${page}: a line begins with a tag: ${line.trim().slice(0, 70)}`);
       if ((line.match(/`/g) ?? []).length % 2 === 1) found.push(`${page}: a code span goes over the line's end: ${line.trim().slice(0, 70)}`);

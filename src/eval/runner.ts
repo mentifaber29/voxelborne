@@ -14,13 +14,14 @@ import { gameFactsNeeded, needsGameFacts, readGameFacts } from "./gameFacts";
 import { watchEndExit } from "./endExit";
 import { joinAsPlayer, setupMarks, prepareBot, rekitOnRespawn } from "./setup";
 import { spawnRulesOf, spawnVerdict, surveySpawn, waitForSurveyGround, type WorldTry } from "./spawnBiomes";
+import { watchSearches } from "./searchLog";
 import type { Outcome, RunResult } from "./summary";
 import { TraceWriter, traceKnobs } from "./trace";
 import { EvalRunControl } from "../control/evalRun";
 import { EvalLedger } from "../control/evalUsage";
 import { buildAssistAllowed, vanillaMode } from "../core/vanilla";
 import { enforcePlayerReach } from "../body/vanilla";
-import { watchDifficulty } from "../body/difficulty";
+import { difficultyOf, watchDifficulty } from "../body/difficulty";
 import { keepChatSeen } from "../body/chatSeen";
 import { watchNetherWorld } from "../body/netherFirstFood";
 import { watchWorldSeen, worldSeenOf } from "../core/worldSeen";
@@ -301,6 +302,8 @@ export async function runOnce(options: RunOptions): Promise<RunResult> {
     });
     // Every drop of 5 blocks or more, tick by tick (5i: three Nether falls the 5 s states could not explain).
     recordFalls(connected, (fall) => trace.write("fall", { ...fall }));
+    // path1 (searchLog.ts): the path searches that took 2 s or more for one goal, how often begun anew and how they ended.
+    watchSearches(connected, (search) => trace.write("path_search", { ...search }));
     // What the lava bridge weighed and did (5k: k6b's bridge given up, with no line in the trace).
     connected.on("lava_bridge" as never, ((what: string) => trace.write("lava_bridge", { what })) as never);
     // The ways out of lava tried, one line each with its outcome (5z).
@@ -331,7 +334,9 @@ export async function runOnce(options: RunOptions): Promise<RunResult> {
     // 29f: the group's flight's refuge passed over on a rim with one that strikes at hand pursuing (fleeRim.ts; docs/phases/29f.md).
     // gap1: a reaction that ended with the threat at the bot handed over to the tick at once (reflexes.ts, handOver.ts).
     // cell1: the fight against the mob that attacks the bot in its own cell, at a flight that was not possible (ownCell.ts).
-    for (const event of ["recentre_kept", "wedged_replan", "wedge1", "wedge2", "onto_its_block", "edge_hold", "step_held", "walls", "pillar", "flight_stall", "tower_floor_kept", "portal_frame_kept", "work_slice_held", "floor_dig_held", "pickaxe_first", "clutch_drop", "corner_centred", "rim_fence", "blaze_rim", "sound_turn", "cube_swat", "win_game", "knock_replan", "cube_stand", "ice_drift", "cube_shield", "web_dig_held", "crosshair_plant", "flee_rim", "hand_over", "own_cell", "cover_back", "flight_leg"]) {
+    // mode7: the sand trap's build and its fetch of the catalyst, step by step (sandTrap.ts trapSaid).
+    // mode11: a chest's wool shield, step by step (chestShield.ts).
+    for (const event of ["bury_trap", "chest_shield", "city_pass", "recentre_kept", "wedged_replan", "wedge1", "wedge2", "onto_its_block", "edge_hold", "step_held", "walls", "pillar", "flight_stall", "tower_floor_kept", "portal_frame_kept", "work_slice_held", "floor_dig_held", "pickaxe_first", "clutch_drop", "corner_centred", "rim_fence", "blaze_rim", "sound_turn", "cube_swat", "win_game", "knock_replan", "cube_stand", "ice_drift", "cube_shield", "web_dig_held", "crosshair_plant", "flee_rim", "hand_over", "own_cell", "cover_back", "flight_leg"]) {
       connected.on(event as never, ((what: unknown) => trace.write(event, { what: String(what) })) as never);
     }
     // 11j: the lava guard's stops (lavaGuard.ts: the keys that would touch lava held back) and a walk planned again for one.
@@ -533,7 +538,9 @@ export async function runOnce(options: RunOptions): Promise<RunResult> {
   // record and at t = 0, and the world's age in ticks as the client last had it (no RCON).
   // fw3: a check run says so at its start, so that a trace cut short is none of the statistics either (src/stats/record.ts).
   const checkOnly = checkRun(process.env, agent);
-  trace.write("run_start", { scenario: scenario.id, agent: agent.name, run: options.run, ...(checkOnly ? { check: checkOnly } : {}), clock: clockNow(bot, trace.startedAt), goal, ...(otherWords ? { goalFrom: GOAL_ENV } : {}), success, budget, usageLedger: { file: ledger.file, from: ledger.root.from, run: ledger.run }, origin: ctx.origin, vanilla: { mode: vanillaMode(), buildAids: scenario.building === true && buildAssistAllowed({ kind: "eval", buildingScenario: true }) }, ...(perceived ? { perception: { profile: describePerception(perceived.perception), from: process.env.MC_PERCEPTION_FROM === "flag" && perceived.from === "env" ? "flag" : perceived.from } } : {}), ...(restartWhen ? { restartWhen } : {}), ...(later.length > 0 ? { tasks: later } : {}), ...(spec ? { player: spec, owners } : {}), ...(scenario.team ? { team: { agents: [ctx.botUsername, ...(ctx.mates ?? [])], goalToBoard: scenario.team.goalToBoard ?? false } } : {}), ...(scenario.stages ? { stages: scenario.stages } : {}), ...(resume ? { resumedFrom: { trace: resume.trace, seconds: resume.seconds, id: resume.id, outcome: resume.outcome, usage: resume.usage, visited: resume.visited, traced: resume.traced, stagesMet: resume.stagesMet } } : {}) });
+  // bench1: with the server's difficulty, which no record of a trace said and a published result has to.
+  const difficulty = difficultyOf(bot);
+  trace.write("run_start", { scenario: scenario.id, agent: agent.name, run: options.run, ...(checkOnly ? { check: checkOnly } : {}), clock: clockNow(bot, trace.startedAt), goal, ...(otherWords ? { goalFrom: GOAL_ENV } : {}), success, budget, ...(difficulty !== null ? { difficulty } : {}), usageLedger: { file: ledger.file, from: ledger.root.from, run: ledger.run }, origin: ctx.origin, vanilla: { mode: vanillaMode(), buildAids: scenario.building === true && buildAssistAllowed({ kind: "eval", buildingScenario: true }) }, ...(perceived ? { perception: { profile: describePerception(perceived.perception), from: process.env.MC_PERCEPTION_FROM === "flag" && perceived.from === "env" ? "flag" : perceived.from } } : {}), ...(restartWhen ? { restartWhen } : {}), ...(later.length > 0 ? { tasks: later } : {}), ...(spec ? { player: spec, owners } : {}), ...(scenario.team ? { team: { agents: [ctx.botUsername, ...(ctx.mates ?? [])], goalToBoard: scenario.team.goalToBoard ?? false } } : {}), ...(scenario.stages ? { stages: scenario.stages } : {}), ...(resume ? { resumedFrom: { trace: resume.trace, seconds: resume.seconds, id: resume.id, outcome: resume.outcome, usage: resume.usage, visited: resume.visited, traced: resume.traced, stagesMet: resume.stagesMet } } : {}) });
 
   let finish: AgentFinish | null = null;
   let agentError: string | null = null;
@@ -551,6 +558,8 @@ export async function runOnce(options: RunOptions): Promise<RunResult> {
       ...(control ? { control } : {}),
       ledger,
       ...(resume ? { resume } : {}),
+      // mode1: the task modes the scenario measures (src/core/taskModes.ts).
+      ...(scenario.modes?.length ? { modes: scenario.modes } : {}),
       // MC_VANILLA (src/core/vanilla.ts): the build aids only in a building scenario, over the harness's RCON.
       ...(scenario.building ? { buildingScenario: true } : {}),
       ...(scenario.building && buildAssistAllowed({ kind: "eval", buildingScenario: true }) ? { commands: (command: string) => rcon.send(command) } : {}),

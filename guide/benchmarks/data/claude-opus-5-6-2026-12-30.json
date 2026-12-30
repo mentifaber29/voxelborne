@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "claude-opus-5-6-2026-12-30",
+  "title": "claude-opus-5-6, 30 December 2026",
+  "note": "One of four series that were started together on one version of the code and under the same conditions but for the model: 17 runs of claude-haiku-5-5, 4 of claude-sonnet-5-6, 2 of claude-opus-5-6 and 1 of claude-fable-5-2. Each run was started once, in a world of its own; none was stopped early on purpose or started again. Two runs are far too few for a rate to rely on.",
+  "aim": "finish",
+  "selection": "all",
+  "conditions": {
+    "scenario": "z1-complete-minecraft",
+    "goal": "Complete Minecraft",
+    "agent": "brain",
+    "model": "claude-opus-5-6",
+    "provider": "anthropic",
+    "effort": "high",
+    "perception": "vanilla",
+    "personality": true,
+    "difficulty": "easy",
+    "minecraft": "1.21.11",
+    "spawnCheck": true,
+    "limitMinutes": 480,
+    "limitCalls": 3000
+  },
+  "code": "Development version of 29 December 2026",
+  "stopRules": [],
+  "prices": {
+    "claude-opus-5-6": {
+      "input": 4,
+      "cachedInput": 0.2,
+      "cacheWrite": 5,
+      "output": 20
+    }
+  },
+  "pricesAsOf": "2026-12-30",
+  "runs": [
+    {"id":"66e5449d","day":"2026-12-30","seed":"7582519735972924967","outcome":"success","minutes":296.2,"milestones":{"gear":43.3,"nether":66.7,"fortress":180.7,"rods":198.5,"pearls":160.3,"end":287.9,"dragon":296},"home":296.2,"deaths":[],"models":[{"model":"claude-opus-5-6","calls":363,"inputTokens":20535980,"cachedInputTokens":19568178,"cacheWriteTokens":940843,"outputTokens":154437,"long":{"calls":27,"inputTokens":2797644,"cachedInputTokens":2742592,"cacheWriteTokens":54962,"outputTokens":21060}}],"evidence":[]},
+    {"id":"a46af612","day":"2026-12-30","seed":"225528806557612604","outcome":"success","minutes":173,"milestones":{"gear":35.8,"nether":46.6,"fortress":96.4,"rods":105.5,"pearls":81.7,"end":156.7,"dragon":172.8},"home":173,"deaths":[],"models":[{"model":"claude-opus-5-6","calls":223,"inputTokens":13562964,"cachedInputTokens":13009506,"cacheWriteTokens":541025,"outputTokens":91902,"long":{"calls":15,"inputTokens":1556904,"cachedInputTokens":1522490,"cacheWriteTokens":34364,"outputTokens":13232}}],"evidence":[]}
+  ]
+}

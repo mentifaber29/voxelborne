@@ -14,10 +14,21 @@
 // Both walk the plugin's way with movements of their own (deepDark's `quietMovements`) and press the sneak key on every
 // physics tick it is wanted, but at a step down (the vanilla sneak stops at an edge; pressed again in the air, the landing is
 // a sneaking one).
+// Round mode5 (docs/phases/mode5.md): the step down the key is let go for. mode4's second wave: two bots stood still in
+// the quiet way while the warden walked up to them, and died (ac1-warden at the first city of the tests' seed, in the cell
+// (-13667, -50, -2538): 0 blocks in 11.9 s; ac5-warden-called at the second, 2 blocks in 23 s). The rule above took the
+// way's next point for a cell's corner and added half a block to it; the plugin's points are the cells' middles. So the
+// next point read half a block further east and south than it is, and from a cell's middle a step down to the east, to the
+// south and over three of the four diagonals was never "near": the key stayed down, the plugin's own reckoning of the
+// step (with the bot's keys, the sneak among them) found no way off the edge and gave no key, and nav.ts's watchdog
+// planned the same way again every 2 s. A step down to the west or north was let go for, which is why most quiet ways
+// walked. On the first city's cell (quietWayMode5.itest.ts, the knob off and on) the line: 0.1 blocks in 30 s, 11 wedged
+// plans, the warden 1.5 off; the fix: 38 blocks in 30 s, no wedged plan, the warden never nearer than 15.4.
+// `quietWalkKnobs.stepDown` (MODE5=off: the line). The same round: no diagonal past a corner (quietLegMovements).
 import { goals, type Movements } from "mineflayer-pathfinder";
 import { Vec3 } from "vec3";
 import { sleep, type ActionContext } from "./context";
-import { POSE, QUIET_CLEAR, SHRIEKER_REACH, SUMMON_CLEAR, wardenKnown, SNEAK_WITHIN, SUMMON_SPREAD, WARN_COOLDOWN_TICKS, answerWarning, boxAway, inBall, leaveGoal, quietGoal, quietPace, readWarden, summonedBy, wardenAttacking, warnedZones, warningState } from "./deepDark";
+import { POSE, QUIET_CLEAR, SHRIEKER_REACH, SUMMON_CLEAR, wardenKnown, SNEAK_WITHIN, SUMMON_SPREAD, answerWarning, boxAway, deepDarkKnobs, inBall, lastWarningAt, leaveGoal, leaveSneaksAt, quietGoal, quietPace, readWarden, summonedBy, wardenAttacking, warnedZones, warningState } from "./deepDark";
 import { runGoal } from "./nav";
 import { reachableCells } from "./reflexes";
 import { whileSafe } from "./tidy";
@@ -38,6 +49,21 @@ export const QUIET_MS = 60000;
 
 type Cell = { x: number; y: number; z: number; steps: number };
 
+/** mode5: the next point of the way read as the middle it is, when the sneak key is let go for a step down. */
+export const quietWalkKnobs = { stepDown: process.env.MODE5 !== "off", corners: process.env.MODE5 !== "off" };
+/** mode5: a step down is the way's next move within this many blocks across (a diagonal's 1.41, and the 0.35 a point counts as reached within, each way). */
+export const STEP_DOWN_WITHIN = 2;
+
+/**
+ * Whether the way's next point `next` (a cell's middle, the plugin's) is a step down from the body at `p` that the sneak
+ * key is let go for: lower than the cell stood in, and the next move. With `fixed` false, 16f's reckoning (the point taken
+ * for a corner, within 1.4).
+ */
+export function stepDownNext(next: { x: number; y: number; z: number } | undefined, p: { x: number; y: number; z: number }, fixed = quietWalkKnobs.stepDown): boolean {
+  if (!next || !(next.y < Math.floor(p.y) - 0.5)) return false;
+  return fixed ? Math.hypot(next.x - p.x, next.z - p.z) < STEP_DOWN_WITHIN : Math.hypot(next.x + 0.5 - p.x, next.z + 0.5 - p.z) < 1.4;
+}
+
 /** The walks' movements: the bot's own, no sprint, no parkour, no digging, no block placed, no towers. */
 export function quietMovements(usual: Movements): Movements {
   const m = Object.assign(Object.create(Object.getPrototypeOf(usual)) as Movements, usual);
@@ -46,6 +72,47 @@ export function quietMovements(usual: Movements): Movements {
   m.allowSprinting = false;
   m.allowParkour = false;
   (m as unknown as { scafoldingBlocks: number[] }).scafoldingBlocks = [];
+  return m;
+}
+
+/** What the plugin says of a cell: `safe` a body can be in it, `physical` it can be stood on. */
+export interface CellSaid {
+  safe: boolean;
+  physical: boolean;
+}
+
+/**
+ * Whether a sneaking body can take the diagonal step `dir` from where it stands: both cells beside the step are free at
+ * the feet and the head and have a floor at the feet's level, so no wall turns the body aside and no edge holds it.
+ * `at` is the plugin's word on the cell (dx, dy, dz) from the feet. Pure. (mode2's rule for mc.sneakTo, sneakWalk.ts.)
+ */
+export function diagonalOpen(at: (dx: number, dy: number, dz: number) => CellSaid, dir: { x: number; z: number }): boolean {
+  const beside = (dx: number, dz: number): boolean => at(dx, 0, dz).safe && at(dx, 1, dz).safe && at(dx, -1, dz).physical;
+  return beside(dir.x, 0) && beside(0, dir.z);
+}
+
+/**
+ * mode5: the movements of a quiet leg: quietMovements with no diagonal step past a corner (diagonalOpen), as mc.sneakTo
+ * has had since mode2. The plugin plans a diagonal with one of the two cells beside it free; a sneaking body between a
+ * wall on one side and a hole on the other is held by the hole's edge, the plugin presses no key, and the walk plans the
+ * same way again every 2 s. The round's own run at the fourth city: after a try of the sand trap that failed, the
+ * skill's retreat stood so for 48 s, 25 blocks from where the warden had come out (20 "wedged_replan ... to the middle"
+ * from one place), the warden walked up and attacked at 1.6 blocks, and the bot was dead 31 s later. The place measured
+ * (quietWayMode5.itest.ts): the line stood on that cell for 30 s. Knob quietWalkKnobs.corners.
+ */
+export function quietLegMovements(usual: Movements): Movements {
+  const m = quietMovements(usual);
+  if (!quietWalkKnobs.corners) return m;
+  type Planner = {
+    getMoveDiagonal(node: unknown, dir: { x: number; z: number }, neighbors: unknown[]): void;
+    getBlock(node: unknown, dx: number, dy: number, dz: number): CellSaid;
+  };
+  // The copy's own: the usual movements keep theirs (nav.ts's wrapper round the plugin's).
+  const diagonal = (m as unknown as Planner).getMoveDiagonal;
+  (m as unknown as Planner).getMoveDiagonal = function (this: Planner, node, dir, neighbors): void {
+    if (!diagonalOpen((dx, dy, dz) => this.getBlock(node, dx, dy, dz), dir)) return;
+    diagonal.call(this, node, dir, neighbors);
+  };
   return m;
 }
 
@@ -75,12 +142,12 @@ async function quietLeg(ctx: ActionContext, cell: { x: number; y: number; z: num
     const p = bot.entity.position;
     const next = path[0];
     // The vanilla sneak keeps the feet on an edge: let go for a step down, pressed again in the air.
-    const down = !!next && bot.entity.onGround && next.y < Math.floor(p.y) - 0.5 && Math.hypot(next.x + 0.5 - p.x, next.z + 0.5 - p.z) < 1.4;
+    const down = bot.entity.onGround && stepDownNext(next, p);
     const on = want && !down;
     if (bot.getControlState("sneak") !== on) bot.setControlState("sneak", on);
     if (bot.getControlState("sprint")) bot.setControlState("sprint", false);
   };
-  bot.pathfinder.setMovements(quietMovements(usual));
+  bot.pathfinder.setMovements(quietLegMovements(usual));
   bot.on("path_update" as never, onPath as never);
   bot.on("physicsTick", onTick);
   try {
@@ -109,7 +176,9 @@ export async function leaveShriekers(ctx: ActionContext): Promise<string> {
   const state = warningState(bot);
   const zonesNow = () => warnedZones(bot);
   const inReach = (p: { x: number; y: number; z: number }, by = 0): boolean => zonesNow().some((z) => inBall({ ...z, radius: z.radius + by }, p));
-  const cooldownEnds = t0 + WARN_COOLDOWN_TICKS * 50 - 500;
+  // pass2: the 10 s in which no warning counts run from the warning, not from this leave's start: a leave begun after
+  // them (a chore or a fight that would have held the bot in the reach) sneaks from its first step.
+  const cooldownEnds = leaveSneaksAt(t0, lastWarningAt(bot), deepDarkKnobs.leaveFromWarning);
   // 16f: at the fourth, out of the smell of the warden coming out by its shrieker.
   const summon = summonedBy(bot);
   const deafUntil = t0 + SUMMON_DEAF_MS;

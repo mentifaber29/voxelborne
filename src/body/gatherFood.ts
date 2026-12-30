@@ -144,8 +144,12 @@ import { blockInSight, cellInfo, entityInSight, eyePosition, visibleSurface, typ
 import { isDead } from "./threats";
 import { SAFE_HEALTH, safetyOf, whileSafe } from "./tidy";
 import { armouredNow, fullGearNow, gatherDanger, gatherUnsafe } from "./gearDanger";
-import { drainShaft, fallingOver } from "./climbOut";
+import { drainShaft, fallingOver, straightUpClear } from "./climbOut";
 import { floodTurn, newFloodMemory, setClimbing, watchedForFlood } from "./floodClimb";
+import { SEA_NEAR, openAndRise, seaColumn, seaRiseKnobs, seaStep, type SeaColumn } from "./seaRise";
+import { inside, zoneNear } from "./monument";
+import { carriesPickaxe } from "./pickaxePlan";
+import { pillar } from "./pillar";
 import { boxCells, boxInWater, dryStand, nearestLand, outOfWater } from "./swim";
 import { blockSight, eyesAt, eyesOf } from "./vanilla";
 import { BEAR_CLEAR, bearFamilies, clearOfBears, headingsTowardBears, type FamilyMember } from "./bears";
@@ -1475,7 +1479,7 @@ export function coveredAt(bot: Bot): boolean {
 }
 
 /** The highest cell of a column that is solid ground or liquid (air, leaves, logs and plants passed over), or null. */
-function columnTop(bot: Bot, x: number, z: number): number | null {
+export function columnTop(bot: Bot, x: number, z: number): number | null {
   for (let y = 319; y > -64; y--) {
     const info = cellInfo(bot, x, y, z);
     if (!info) return null;
@@ -2502,7 +2506,43 @@ async function walkHeading(ctx: ActionContext, book: Book, tally: Tally, deadlin
 export const CLIMB_STAGE = 4;
 const CLIMB_SPREAD = [3, 6] as const;
 /** The last stage goes straight to the top once it is this near. */
-const CLIMB_NEAR = 6;
+export const CLIMB_NEAR = 6;
+/** rise1: `straight`, the stage straight up after a walk that stopped; `walk` false (a drill's): every walk of a stage stops at once. */
+export const climbKnobs = { straight: true, walk: true };
+/** rise1: from the sea's top the climb swims out onto land this near; farther, afloat under the open sky is up. */
+const SEA_LAND = 24;
+
+/**
+ * rise1 (seaRise.ts): the columns of open sea round the bot, for one climb: `of` a column's (null: dry ground, ice, a flooded cave's
+ * ground, or in an ocean monument's reach), `over` the bot's own or the nearest within SEA_NEAR.
+ */
+function seaOver(bot: Bot): { of: (x: number, z: number) => SeaColumn | null; over: () => SeaColumn | null } {
+  let zone: ReturnType<typeof zoneNear> | undefined;
+  const of = (x: number, z: number): SeaColumn | null => {
+    const sea = seaColumn((p) => bot.blockAt(p), x, z, columnTop(bot, x, z));
+    if (!sea) return null;
+    if (zone === undefined) zone = zoneNear(bot, { x: bot.entity.position.x, y: sea.surface, z: bot.entity.position.z });
+    return zone && inside(zone, x + 0.5, z + 0.5) ? null : sea;
+  };
+  const over = (): SeaColumn | null => {
+    const f = bot.entity.position.floored();
+    for (let r = 0; r <= SEA_NEAR; r++) {
+      let best: { sea: SeaColumn; d: number } | null = null;
+      for (let dx = -r; dx <= r; dx++) {
+        for (let dz = -r; dz <= r; dz++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          const d = Math.hypot(dx, dz);
+          if (best && d >= best.d) continue;
+          const sea = of(f.x + dx, f.z + dz);
+          if (sea && sea.bed > f.y + 1) best = { sea, d };
+        }
+      }
+      if (best) return best.sea;
+    }
+    return null;
+  };
+  return { of, over };
+}
 
 /** Any cell `up` or more over the feet, within `spread` of the column: one stage of the climb. */
 export class GoalUpBy extends goals.Goal {
@@ -2530,38 +2570,87 @@ export class GoalUpBy extends goals.Goal {
  * onto the top of the column with dry ground on top; a stage that does not get there is tried wider once. A reason
  * to stop the call, or null (also when the time is nearly out: the next step stops for it).
  */
-async function climbUp(ctx: ActionContext, deadline: number, tally: Tally, stageMs = 40_000, say: (bot: Bot, data: Record<string, unknown>) => void = note): Promise<string | null> {
+async function climbUp(ctx: ActionContext, deadline: number, tally: Tally, stageMs = 40_000, say: (bot: Bot, data: Record<string, unknown>) => void = note, underTop?: UnderTop): Promise<string | null> {
   const { bot } = ctx;
   const from = bot.entity.position.floored();
-  let spot = surfaceSpot(bot);
-  if (!spot) return "no way up: no dry ground over the bot within 12 blocks";
+  const spot = surfaceSpot(bot);
+  // rise1 (seaRise.ts): no dry column near, but the open sea over the bot: up under its bed and through it.
+  const sea = !spot && seaRiseKnobs.on ? seaOver(bot).over() : null;
+  if (!spot && !sea) return NO_DRY_GROUND;
   tally.climbedFrom ??= from.y;
-  say(bot, { climb: { from: roundPos(bot.entity.position), to: spot } });
+  say(bot, { climb: { from: roundPos(bot.entity.position), to: spot ?? { x: sea!.x, y: sea!.surface, z: sea!.z, sea: { bed: sea!.bed, firm: sea!.firm } } } });
   // 21e (floodClimb.ts, the owner's word of 2026-12-06): a flooded cave met on the way up is not risen through: closed over the
   // head, sideways, up there; the walk digs nothing a waterlogged block touches while the climb is under way.
   setClimbing(bot, true);
   try {
-    return await climbStages(ctx, deadline, stageMs, say, spot, from);
+    return await climbStages(ctx, deadline, stageMs, say, spot, from, underTop);
   } finally {
     setClimbing(bot, false);
   }
 }
 
-/** climbUp's stages from `from` toward `spot`, and what follows them (6t's way out of the water, the check that it is out). */
-async function climbStages(ctx: ActionContext, deadline: number, stageMs: number, say: (bot: Bot, data: Record<string, unknown>) => void, first: Vec3Like, from: Vec3): Promise<string | null> {
+/** climbUp's words with no column to come up at: neither dry ground within 12 nor (rise1) the open sea. */
+export const NO_DRY_GROUND = "no way up: no dry ground over the bot within 12 blocks";
+
+/**
+ * rise1: asked once in a climb, with CLIMB_NEAR or less over the feet (under a sea: under its bed), before the last stage into the
+ * open: null and the climb goes on, or why it stops there (dayUp.ts: at night not fit for it, walled in until it is).
+ */
+export type UnderTop = () => Promise<string | null>;
+
+/** climbUp's stages from `from` toward `first` (null: rise1's, under the open sea), and what follows them (6t's way out of the water, the check that it is out). */
+async function climbStages(ctx: ActionContext, deadline: number, stageMs: number, say: (bot: Bot, data: Record<string, unknown>) => void, first: Vec3Like | null, from: Vec3, underTop?: UnderTop): Promise<string | null> {
   const { bot } = ctx;
   let spot = first;
   let last = "";
   let drained = 0;
   const flood = newFloodMemory();
+  // rise1 (seaRise.ts): under the open sea with no dry column near, or the way to it failed: its own steps from here on.
+  const seas = seaOver(bot);
+  let bySea = !first;
+  let noDryWay = false;
+  let rose = "";
+  let asked = !underTop;
   // Until nothing is over the head: out into the open, not stopped a few blocks under the top (the client's sky
   // light there can be stale: the 30-block server test stopped 5 under the top).
   for (let stage = 0; stage < 80 && coveredAt(bot); stage++) {
     throwIfAborted(ctx);
     if (deadline - Date.now() < 10_000) return null;
     const feet = bot.entity.position.floored();
-    spot = surfaceSpot(bot) ?? spot;
+    const dry = surfaceSpot(bot);
+    spot = dry ?? spot;
     const timeoutMs = Math.max(5000, Math.min(stageMs, deadline - Date.now() - 5000));
+    if (bySea || !spot) {
+      const step = seaStep((p) => bot.blockAt(p), bot.entity.position, seas.of);
+      // Come out from under the sea on the way: the dry column again.
+      if (!step && dry && !noDryWay) bySea = false;
+      else {
+        const toTop = step && (step.what === "open" || step.what === "side");
+        if (!asked && toTop) {
+          asked = true;
+          const stop = await underTop!();
+          if (stop) return stop;
+          // Walled in meanwhile, the gravel or the water about: looked at again.
+          continue;
+        }
+        const r = await seaStage(ctx, step, seas.over, timeoutMs, say, flood, stage);
+        if (r.rose) rose = r.rose;
+        if (r.stop) {
+          last = r.stop;
+          break;
+        }
+        continue;
+      }
+    }
+    if (!spot) break;
+    if (!asked && spot.y - feet.y <= CLIMB_NEAR) {
+      asked = true;
+      const stop = await underTop!();
+      if (stop) return stop;
+      // Where the bot is now and the time left, looked at again: the wait may have dug a shaft of its own.
+      continue;
+    }
+    const goal = spot;
     // 6t: each stage heads for the dry column (climbOut.ts): under the sea the stair runs under its floor to the
     // shore's column (the pathfinder digs nothing beside water), not straight up into the sea.
     const centre = stageCentre(feet, spot);
@@ -2571,7 +2660,8 @@ async function climbStages(ctx: ActionContext, deadline: number, stageMs: number
     for (const spread of spot.y - feet.y <= CLIMB_NEAR ? [0, ...CLIMB_SPREAD] : CLIMB_SPREAD) {
       try {
         met = await watchedForFlood(ctx, async (c) => {
-          if (spread === 0) await goTo(c, spot, { range: 1, timeoutMs });
+          if (!climbKnobs.walk) throw new ActionError("stuck", "no walk in this drill");
+          if (spread === 0) await goTo(c, goal, { range: 1, timeoutMs });
           else await runGoal(c, new GoalUpBy(centre.x, feet.y + CLIMB_STAGE, centre.z, spread), timeoutMs, `up ${CLIMB_STAGE} toward the surface`);
         });
         if (met) break;
@@ -2618,10 +2708,53 @@ async function climbStages(ctx: ActionContext, deadline: number, stageMs: number
         say(bot, { climb: { drain: last.slice(0, 200) } });
       }
     }
+    // rise1: the walk stopped, with a pickaxe carried and neither water nor a falling block about the column over the head: the
+    // stage straight up, the block over the head dug and one set under the feet.
+    const straight = !moved && climbKnobs.straight && carriesPickaxe(bot) ? straightUpClear((p) => bot.blockAt(new Vec3(p.x, p.y, p.z)), bot.entity.position.floored(), CLIMB_STAGE) : 0;
+    if (straight > 0) {
+      const y = bot.entity.position.y;
+      try {
+        met = await watchedForFlood(ctx, async (c) => {
+          await pillar(c, straight, { digCaps: true });
+        });
+      } catch (error) {
+        if (ctx.signal.aborted) throw error;
+        last = `${last ? `${last}; ` : ""}${error instanceof Error ? error.message : String(error)}`;
+      }
+      if (met) {
+        const why = await floodTurn(ctx, flood, met, () => coveredAt(bot), say);
+        if (why) return why;
+        continue;
+      }
+      moved = bot.entity.position.y >= y + 0.8;
+      say(bot, { climb: { stage, straight: Math.round((bot.entity.position.y - y) * 10) / 10, at: roundPos(bot.entity.position), ...(moved ? {} : { failed: last.slice(-160) }) } });
+    }
+    // rise1: no way to the dry column (the walk digs nothing that water touches), the open sea over the bot: through its bed.
+    if (!moved && seaRiseKnobs.on && !bySea && seas.over()) {
+      say(bot, { climb: { stage, at: roundPos(bot.entity.position), bySea: last.slice(0, 160) } });
+      bySea = true;
+      noDryWay = true;
+      continue;
+    }
     if (!moved) break;
   }
   // 6t: a climb that came up into water (the sea over the stair): out onto the land, as a player gets out (6m).
   const blockAt = (p: Vec3): ReturnType<Bot["blockAt"]> => bot.blockAt(p);
+  if (rose && boxInWater(blockAt, bot.entity.position)) {
+    // rise1: up at the sea's top: onto land near, else afloat there, under the open sky.
+    const land = nearestLand(bot, SEA_LAND)?.position ?? null;
+    const out = land
+      ? await outOfWater(ctx, land).catch((error: unknown) => {
+          if (ctx.signal.aborted) throw error;
+          return null;
+        })
+      : null;
+    say(bot, { climb: { water: out ?? `afloat at the sea's top${land ? ", no way onto the land near it" : `, no land within ${SEA_LAND}`}` } });
+    if (!coveredAt(bot)) {
+      say(bot, { climbed: { from: from.y, to: Math.floor(bot.entity.position.y), sea: rose } });
+      return null;
+    }
+  }
   if (boxInWater(blockAt, bot.entity.position)) {
     const land = spot ?? nearestLand(bot, 64)?.position ?? null;
     const out = land ? await outOfWater(ctx, land).catch((error: unknown) => {
@@ -2636,15 +2769,83 @@ async function climbStages(ctx: ActionContext, deadline: number, stageMs: number
   return null;
 }
 
+/** rise1: what a stage under the open sea did: `rose`, up at its top (in words); `stop`, why the climb ends there; neither: it goes on. */
+interface SeaStageEnd {
+  rose?: string;
+  stop?: string;
+}
+
+/**
+ * rise1 (seaRise.ts): a stage of the climb under the open sea: up by the climb's stair in stages (or straight up), then the bed
+ * opened over the head, or beside it where it falls, and up through the water. `step` null: no sea in the bot's own column, the
+ * nearest that has one walked to first, below ground.
+ */
+async function seaStage(ctx: ActionContext, step: ReturnType<typeof seaStep>, over: () => SeaColumn | null, timeoutMs: number, say: (bot: Bot, data: Record<string, unknown>) => void, flood: ReturnType<typeof newFloodMemory>, stage: number): Promise<SeaStageEnd> {
+  const { bot } = ctx;
+  const feet = bot.entity.position.floored();
+  const words = (error: unknown): string => {
+    if (ctx.signal.aborted) throw error;
+    return (error instanceof Error ? error.message : String(error)).slice(0, 200);
+  };
+  if (!step || step.what === "step") {
+    const at = step ? step.to : over();
+    if (!at) return { stop: "no open sea over the bot any more" };
+    try {
+      await runGoal(ctx, new goals.GoalBlock(at.x, feet.y, at.z), timeoutMs, `under the open sea at (${at.x}, ${at.z})`);
+      return {};
+    } catch (error) {
+      const why = words(error);
+      say(bot, { climb: { stage, at: roundPos(bot.entity.position), failed: why } });
+      return { stop: why };
+    }
+  }
+  if (step.what === "no") return { stop: step.why };
+  if (step.what === "up") {
+    // The climb's own stair first, as far as it goes; straight up where it does not (its walk digs nothing that water touches).
+    let met: string | null = null;
+    let why = "";
+    const straight = async (c: ActionContext): Promise<void> => {
+      await pillar(c, step.by, { digCaps: true });
+    };
+    const stair = async (c: ActionContext): Promise<void> => runGoal(c, new GoalUpBy(feet.x, feet.y + step.by, feet.z, CLIMB_SPREAD[0]), timeoutMs, `up ${step.by} toward the sea bed`);
+    for (const way of step.by < CLIMB_STAGE ? [straight, stair] : [stair, straight]) {
+      try {
+        met = await watchedForFlood(ctx, way);
+        if (met || bot.entity.position.y >= feet.y + 0.8) break;
+      } catch (error) {
+        why = `${why ? `${why}; ` : ""}${words(error)}`;
+        if (bot.entity.position.y >= feet.y + 0.8) break;
+      }
+    }
+    if (met) {
+      const stop = await floodTurn(ctx, flood, met, () => coveredAt(bot), say);
+      return stop ? { stop } : {};
+    }
+    if (bot.entity.position.y >= feet.y + 0.8) return {};
+    say(bot, { climb: { stage, at: roundPos(bot.entity.position), failed: why.slice(0, 160) } });
+    return { stop: why || "the stair toward the sea bed did not rise" };
+  }
+  try {
+    const rose = await openAndRise(ctx, step);
+    say(bot, { climb: { stage, seaRise: rose, at: roundPos(bot.entity.position) } });
+    return { rose };
+  } catch (error) {
+    const why = words(error);
+    say(bot, { climb: { stage, at: roundPos(bot.entity.position), failed: why } });
+    return { stop: why };
+  }
+}
+
 /**
  * The climb on its own for another call (null once out, or the time nearly out; the reason else):
  * - 14s (digOut.ts, the owner's emergency): each stage given `stageMs` (by hand a stage of CLIMB_STAGE through stone or
  *   deepslate takes minutes, not the call's 40 s);
- * - 14w (dayUp.ts): up to the surface for another call's walk (mc.findStronghold's legs by day); `say` gets the climb's notes.
+ * - 14w (dayUp.ts): up to the surface for another call's walk (mc.findStronghold's legs by day); `say` gets the climb's notes;
+ *   rise1: `underTop` asked before its last stage.
  */
-export async function climbToSurface(ctx: ActionContext, deadline: number, options: { stageMs?: number; say?: (bot: Bot, data: Record<string, unknown>) => void } = {}): Promise<string | null> {
+export async function climbToSurface(ctx: ActionContext, deadline: number, options: { stageMs?: number; say?: (bot: Bot, data: Record<string, unknown>) => void; underTop?: UnderTop } = {}): Promise<string | null> {
   const tally: Tally = { killed: {}, picked: {}, eaten: {}, cooked: 0, baked: 0, walked: 0, legs: 0, areas: 0, avoided: 0 };
-  return climbUp(ctx, deadline, tally, options.stageMs ?? 40_000, options.say ?? note);
+  return climbUp(ctx, deadline, tally, options.stageMs ?? 40_000, options.say ?? note, options.underTop);
 }
 
 /** 6t: where a stage of the climb aims along: CLIMB_STAGE toward the dry column, or the column itself when nearer (pure). */

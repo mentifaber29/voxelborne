@@ -119,6 +119,22 @@
 // fight: in the Nether, and generally on the ground, the vine moves do not apply, holding sneak there makes no sense; in an
 // enderman fight he leaves the vines. The hold (78) yields to a melee fight's reaction in the Nether and to an enderman fight
 // anywhere where the slide down the plants ends safe (vineFightKnobs.hold, holdYields); the rest is vineFight.ts's.
+//
+// Round ladder1 (docs/phases/ladder1.md): a walk at a ladder's foot. The owner's word (2026-12-19) to creep1's finding: in the
+// stronghold at (-12880, -6528) a walk that began in a ladder's lowest cell stood there with no key held until "no progress for
+// 12 s", every time. Both halves are the same thing: a push against a block climbs in a climbable, on its floor too.
+//   ladderCorner  the plan's first step was a diagonal out of the ladder's cell past the corner of the wall it hangs on. The box
+//               meets the corner and the body climbs; the cell beside it, through which the box has to pass, is two high there (a
+//               loft round the ladder's hole), and 0.2 up its lid holds the body in the ladder's column: it climbs to the loft.
+//               None of the plugin's simulations reaches the step, so it holds no key, and it plans the same again. In memory
+//               (ladder1.test.ts) it is this and nothing else: the own column open over the head, the corner solid, the free
+//               side's lid at two. Such a diagonal is taken out (cornerOffClimb), and two straight steps go round the corner.
+//   ladderFoot  the plugin aims a node in a ladder's cell at the top of the ladder's block: a block over the floor and 0.2 toward
+//               the wall. Walked past or into from beside, the body steers into the thin slab's edge and stands there (7 of 25
+//               starts), or climbs over a block up first (18 of 25). The node of a ladder's foot (a floor under it) is aimed at
+//               its floor, in the middle of what the slab leaves free (ladderFootNodes, each plan as path_update tells it, as
+//               doorWalk.ts makes its door nodes plain).
+// LADDER1=off starts a process with both off.
 
 import type { Bot } from "mineflayer";
 import type { Movements } from "mineflayer-pathfinder";
@@ -140,6 +156,8 @@ const OFF_19F4 = OFF || (process.env.VINES19F4_KNOBS ?? "on").trim().toLowerCase
 /** 19f5: VINES19F5_KNOBS=off starts a process with 19f5's three knobs off (19f4 as merged): a neighbour drill's line arm. */
 const OFF_19F5 = OFF_19F4 || (process.env.VINES19F5_KNOBS ?? "on").trim().toLowerCase() === "off";
 
+/** ladder1: LADDER1=off starts a process with its two knobs off (the line). */
+const OFF_LADDER1 = OFF || (process.env.LADDER1 ?? "on").trim().toLowerCase() === "off";
 export const vineKnobs = {
   /** No parkour jump with a vine in a column it flies over. */
   jumps: !OFF,
@@ -162,7 +180,11 @@ export const vineKnobs = {
   /** 19f5 (126): the step guard (nav.ts stepLanding) counts the fall from the last tick in a ladder, as the game: a step into one lands. */
   ladderStep: !OFF_19F5,
   /** 19f5 (126): no clutch drop (clutchDrop.ts, 10j) from a hold the body hangs at: its block is the catch's, which arms on the ground only. */
-  holdClutch: !OFF_19F5
+  holdClutch: !OFF_19F5,
+  /** ladder1: no diagonal step out of a climb cell past a solid corner where the cell beside it has its lid two over the floor (cornerOffClimb). */
+  ladderCorner: !OFF_LADDER1,
+  /** ladder1: a plan's node in a ladder's foot aimed at its floor beside the slab, not at the top of the ladder's block (ladderFootNodes). */
+  ladderFoot: !OFF_LADDER1
 };
 
 /**
@@ -269,6 +291,68 @@ export function diagonalCornerInVine(
     for (let y = lo; y <= feetHi + 1; y++) if (solid(new Vec3(node.x + ax, y, node.z + az))) return vine;
   }
   return null;
+}
+
+/**
+ * ladder1: a diagonal step from the climb cell `node` along `dir` that the climb stops (pure): a corner on one side (a side cell
+ * that stops the body at its feet or its head), over which the box climbs as it pushes past, the own column open two over the feet
+ * (it can climb) and the other side, through which the box passes, with a block there: 0.2 up the lid holds the body in the
+ * column, and it climbs on. `solid` a block that stops the body and is no climb cell (a ladder over the feet is no lid). Blocks
+ * the step digs (`toBreak`) count as gone. The corner's cell, else null.
+ */
+export function cornerOffClimb(isCell: (p: Vec3) => boolean, solid: (p: Vec3) => boolean, node: Point, dir: { x: number; z: number }, toBreak: ReadonlyArray<Point> = []): Vec3 | null {
+  if (!isCell(new Vec3(node.x, node.y, node.z))) return null;
+  const dug = new Set(toBreak.map((b) => `${b.x},${b.y},${b.z}`));
+  const stops = (p: Vec3): boolean => !dug.has(`${p.x},${p.y},${p.z}`) && solid(p);
+  if (stops(new Vec3(node.x, node.y + 2, node.z))) return null;
+  const sides = [new Vec3(node.x + dir.x, node.y, node.z), new Vec3(node.x, node.y, node.z + dir.z)];
+  for (let s = 0; s < 2; s++) {
+    if (!stops(sides[1 - s].offset(0, 2, 0))) continue;
+    for (const c of [sides[s], sides[s].offset(0, 1, 0)]) if (stops(c)) return c;
+  }
+  return null;
+}
+
+/**
+ * ladder1: the nodes of a plan that stand in a ladder's foot (its lowest cell, a block under it), aimed at the floor there, at the
+ * middle of what the ladder's slab leaves free (besideSlab; the cell's own middle is 0.01 off the slab's edge, along which the body
+ * then slides for seconds). Pure but for the nodes it moves; how many. The plugin's own aim there (its postProcessPath) is the top
+ * of the ladder's block: a block over the floor, off the middle toward the ladder's wall. Read off that aim: a node with no work,
+ * at the height over a ladder's cell that stands on a block, off the cell's middle. A node at the middle is the way down's (the
+ * plugin's own aim with a lower next), and over a ladder of one block alone the aim is the one for standing on its top too: both
+ * are left.
+ */
+export function ladderFootNodes(path: Array<Point & { toBreak?: ArrayLike<unknown>; toPlace?: ArrayLike<unknown> }>, blockAt: (cell: Vec3) => { name: string; boundingBox?: string; shapes?: number[][] } | null): number {
+  let n = 0;
+  for (const node of path) {
+    if ((node.toBreak?.length ?? 0) > 0 || (node.toPlace?.length ?? 0) > 0) break;
+    const cell = new Vec3(Math.floor(node.x), node.y - 1, Math.floor(node.z));
+    if (!Number.isInteger(node.y) || (node.x === cell.x + 0.5 && node.z === cell.z + 0.5)) continue;
+    const ladder = blockAt(cell);
+    if (ladder?.name !== "ladder" || blockAt(cell.offset(0, 1, 0))?.name !== "ladder") continue;
+    const under = blockAt(cell.offset(0, -1, 0));
+    if (under?.boundingBox !== "block" || under.name === "ladder") continue;
+    const [x0, , z0, x1, , z1] = ladder.shapes?.[0] ?? [0, 0, 0, 1, 1, 1];
+    node.x = cell.x + besideSlab(x0, x1);
+    node.y = cell.y;
+    node.z = cell.z + besideSlab(z0, z1);
+    n += 1;
+  }
+  return n;
+}
+
+/** ladder1: the middle, along one axis of a cell, of what the ladder's slab from `lo` to `hi` leaves free (its whole width: the cell's middle). */
+const besideSlab = (lo: number, hi: number): number => (lo > 0 ? lo / 2 : hi < 1 ? (1 + hi) / 2 : 0.5);
+
+const footNodesOf = new WeakSet<object>();
+
+/** ladder1: each plan the plugin makes (path_update: it walks the array it emits, the same nodes) with its ladder's foot aimed at the floor (ladderFootNodes). Once a bot. */
+export function aimAtLadderFeet(bot: Bot): void {
+  if (footNodesOf.has(bot)) return;
+  footNodesOf.add(bot);
+  bot.on("path_update" as never, ((results: { path?: Point[] } | undefined) => {
+    if (vineKnobs.ladderFoot && results?.path?.length) ladderFootNodes(results.path, (cell) => bot.blockAt(cell));
+  }) as never);
 }
 
 /**
@@ -662,7 +746,7 @@ export function noClimbTraps(bot: Pick<Bot, "world" | "registry">, movements: Mo
   const before = (movements as unknown as Self).getNeighbors;
   (movements as unknown as Self).getNeighbors = function (this: Self, node: Node): Node[] {
     const neighbors = before.call(this, node);
-    if (!vineKnobs.jumps && !vineKnobs.corners && !vineKnobs.climb && !vineKnobs.ladders) return neighbors;
+    if (!vineKnobs.jumps && !vineKnobs.corners && !vineKnobs.climb && !vineKnobs.ladders && !vineKnobs.ladderCorner) return neighbors;
     const blocked = (p: Vec3): boolean => this.getBlock(p, 0, 0, 0).physical === true;
     const liquid = (p: Vec3): boolean => this.getBlock(p, 0, 0, 0).liquid === true;
     const hanging = (vineKnobs.climb || vineKnobs.ladders) && hangingNode(isCell, floorOf(this), liquid, node);
@@ -687,7 +771,10 @@ export function noClimbTraps(bot: Pick<Bot, "world" | "registry">, movements: Mo
       const dz = next.z - node.z;
       if (vineKnobs.corners && Math.abs(dx) === 1 && Math.abs(dz) === 1 && diagonalCornerInVine(isVine, blocked, node, { x: dx, z: dz }, next.y, next.toBreak ?? [])) {
         neighbors.splice(i, 1);
+        continue;
       }
+      // ladder1 (cornerOffClimb): nor one out of a climb cell past a corner, with the cell beside it two high.
+      if (vineKnobs.ladderCorner && Math.abs(dx) === 1 && Math.abs(dz) === 1 && cornerOffClimb(isCell, floorOf(this), node, { x: dx, z: dz }, next.toBreak ?? [])) neighbors.splice(i, 1);
     }
     // 19f4 (79): the way down a column of climb plants (descentMoves), with the plants the plugin's climbables.
     if (vineKnobs.descend && vineKnobs.climb) neighbors.push(...descentMoves(this, node, neighbors, isVine, blocked, liquid, hanging));

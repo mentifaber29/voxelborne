@@ -15,6 +15,7 @@
 // for what the crafts make, the stacks they use up counted.
 import type { Bot } from "mineflayer";
 import { countInventory } from "../core/worldState";
+import { golemIronKept } from "./golemPhase";
 import type { ActionContext } from "./context";
 import { craft } from "./crafting";
 import { eyesInWater } from "./breathing";
@@ -172,6 +173,8 @@ function bookOf(bot: Bot): Book {
 /** The bot's own view for swordPlan: every slot it owns (armour and off hand too), a table near, the free slots. */
 export function swordViewOf(bot: Bot): SwordView {
   const inventory = countInventory(bot.inventory.slots);
+  const golemIron = golemIronKept(bot, inventory);
+  if (golemIron > 0) inventory.iron_ingot -= golemIron;
   const table = bot.registry.blocksByName.crafting_table?.id;
   const tableNear = (inventory.crafting_table ?? 0) === 0 && table !== undefined && bot.findBlock({ matching: table, maxDistance: TABLE_NEAR }) !== null;
   return { inventory, tableNear, free: freeSlots(bot) };

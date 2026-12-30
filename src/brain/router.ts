@@ -1,5 +1,7 @@
 import { isBuildingGoal, isManagerGoal, isSettlementGoal, isTownGoal } from "../build/goals";
 import { endRunGoal, endStayGoal } from "./endRun";
+import { TASK_MODES, type TaskMode } from "../core/taskModes";
+import { taskPart, wordsOf } from "./packs/library";
 import type { ConversationItem, LlmClient, LlmUsage, ToolCallItem, ToolDefinition } from "./llm/types";
 import { agentsAsked, agentsWished, saidAgents } from "./spawn/planner";
 import { judgeGiveUp, routeStep, type GiveUpAsk, type GiveUpRuling, type StepAsk, type StepRoute, type StepRouting } from "./stepRouter";
@@ -42,6 +44,11 @@ import { judgeGiveUp, routeStep, type GiveUpAsk, type GiveUpRuling, type StepAsk
  * was on for "Kill the ender dragon." and off for "complete minecraft", "beat the game" and "kill
  * the ender dragon" in German, so those runs played without the owner's rules. Both are the task's, decided
  * once before its first turn like its tool list: the rules must hold from the first minute.
+ *
+ * mode1 (docs/phases/mode1.md, src/core/taskModes.ts): a task mode (the deep dark's: an ancient city, a warden) is offered
+ * to the router as one more group (routerGroups, modeGroup) and named like one; what it gives a task is not tools but a
+ * knowledge pack of its own and rules of the body. mode13, the owner's word of 2026-12-29: every mode is offered for every
+ * task (ROUTER_GROUPS) and the router alone decides; the setting that switched one on first is gone.
  */
 
 /** A group of tools a task may get beside the loop's own. */
@@ -56,6 +63,11 @@ export interface ToolGroup {
   not: string;
   /** Groups it cannot work without: chosen with it, in code. */
   needs?: readonly string[];
+  /**
+   * mode1: the net under a call that failed, for a group the rules of before the router do not know (a task mode,
+   * src/core/taskModes.ts): whether the goal's words name it. Absent for the groups above: routeByRules has their tests.
+   */
+  byWords?: (goal: string) => boolean;
 }
 
 export const TOOL_GROUPS: readonly ToolGroup[] = [
@@ -82,9 +94,19 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   }
 ];
 
+/** mode1: a task mode as the router reads it: a group whose "tools" are its knowledge and the body's rules (src/core/taskModes.ts). */
+export function modeGroup(mode: TaskMode): ToolGroup {
+  const words = new Set(mode.words);
+  const asked = (goal: string): string => (mode.apart ?? []).reduce((text, phrase) => text.replaceAll(phrase, " "), taskPart(goal).toLowerCase());
+  return { id: mode.id, adds: mode.adds, when: mode.when, not: mode.not, byWords: (goal) => [...wordsOf(asked(goal))].some((w) => words.has(w)) };
+}
+
+/** What a router chooses from: the tool groups, and after them every task mode (mode1, mode13). */
+export const ROUTER_GROUPS: readonly ToolGroup[] = [...TOOL_GROUPS, ...TASK_MODES.map(modeGroup)];
+
 /** What a task was given. */
 export interface TaskRoute {
-  /** The ids of the groups chosen (of TOOL_GROUPS, each once, with what they need). */
+  /** The ids of the groups chosen (of ROUTER_GROUPS, each once, with what they need). */
   groups: string[];
   /**
    * The agents the owner asks to work on the task in all, the one that got it included ("use 3
@@ -144,7 +166,7 @@ export interface TaskRouting {
   route(task: { id: string; goal: string }, context?: RouteContext): Promise<TaskRoute>;
   /**
    * rt2 (src/brain/stepRouter.ts): the knowledge packs for the plan step a task's agent starts on, one short call a
-   * step. A routing without it (a stand-in, BRAIN_ROUTER=rules: no routing at all) leaves the packs to the goal's words.
+   * step. A routing without it (a stand-in, BRAIN_ROUTER=rules: the rules route, RulesRouter) leaves the packs to the goal's words.
    */
   step?(ask: StepAsk): Promise<StepRoute>;
   /** rt5: whether a give-up that is held is over what lies underground (stepRouter.ts judgeGiveUp). */
@@ -191,14 +213,16 @@ const MAX_AGENTS = 16;
  * The rules of before the router: the goal's words (src/build/goals.ts), the "use N agents" pattern, and (rt1) the
  * words that name the dragon and more to do in the End (src/brain/endRun.ts). The net under a call that failed.
  */
-export function routeByRules(goal: string, why = "the goal's words", said?: string | null): TaskRoute {
+export function routeByRules(goal: string, why = "the goal's words", said?: string | null, offered: readonly ToolGroup[] = ROUTER_GROUPS): TaskRoute {
   const groups: string[] = [];
   if (isBuildingGoal(goal)) groups.push("building");
   if (isSettlementGoal(goal)) groups.push("settlement");
   if (isTownGoal(goal)) groups.push("town");
+  // mode1: a task mode, by its words (none in TOOL_GROUPS has any: their rules are above).
+  for (const group of offered) if (group.byWords?.(goal)) groups.push(group.id);
   // sub3: the number of agents from the owner's own words too, where the goal names none (their latest line first).
   // sub5: sub-agents asked for with no number are one (agentsWished); a number named anywhere comes first.
-  return { groups: withNeeds(groups), agents: agentsAsked(goal) ?? saidAgents(said) ?? agentsWished(goal) ?? agentsWished(said), endRun: endRunGoal(goal), endStay: endStayGoal(goal), by: "rules", why };
+  return { groups: withNeeds(groups, offered), agents: agentsAsked(goal) ?? saidAgents(said) ?? agentsWished(goal) ?? agentsWished(said), endRun: endRunGoal(goal), endStay: endStayGoal(goal), by: "rules", why };
 }
 
 /** The lines of an owner's own words, for the router's message. */
@@ -207,7 +231,7 @@ function saidLines(said: string | null | undefined): string[] {
 }
 
 /** The groups with what each needs, in the list's order, each once; ids the list does not have are dropped. */
-export function withNeeds(ids: readonly string[], all: readonly ToolGroup[] = TOOL_GROUPS): string[] {
+export function withNeeds(ids: readonly string[], all: readonly ToolGroup[] = ROUTER_GROUPS): string[] {
   const chosen = new Set<string>();
   const add = (id: string): void => {
     const group = all.find((g) => g.id === id);
@@ -222,7 +246,7 @@ export function withNeeds(ids: readonly string[], all: readonly ToolGroup[] = TO
 // ---- the call --------------------------------------------------------------------------------------
 
 /** The tool the router answers with: strict, every field required, as every tool of this project. */
-export function routeTool(groups: readonly ToolGroup[] = TOOL_GROUPS): ToolDefinition {
+export function routeTool(groups: readonly ToolGroup[] = ROUTER_GROUPS): ToolDefinition {
   return {
     name: "route_task",
     description: "Your decision for this task.",
@@ -242,7 +266,7 @@ export function routeTool(groups: readonly ToolGroup[] = TOOL_GROUPS): ToolDefin
 }
 
 /** The router's instructions, made from the groups. Stable for a process, so a provider caches them. */
-export function routerPrompt(groups: readonly ToolGroup[] = TOOL_GROUPS): string {
+export function routerPrompt(groups: readonly ToolGroup[] = ROUTER_GROUPS): string {
   const list = groups.map((g) => `- "${g.id}": adds ${g.adds}.\n  Needed when ${g.when}.\n  Not needed for ${g.not}.${g.needs?.length ? `\n  Comes with: ${g.needs.join(", ")}.` : ""}`).join("\n");
   return `You prepare one task for an autonomous agent that plays Minecraft (Java Edition, survival) like a player. The task is written by its owner, or by another agent that hands a part of its own task on. You do not do the task. You decide three things about it and answer by calling route_task.
 
@@ -322,7 +346,7 @@ const MAX_END_STAY = 120;
  * End flags only when the answer says the first as true or false (a model without strict tools may leave it out:
  * then they are absent, and the goal's words decide them); what to stay for counts only in a dragon run.
  */
-export function parseRoute(args: unknown, groups: readonly ToolGroup[] = TOOL_GROUPS): RouteAnswer | string {
+export function parseRoute(args: unknown, groups: readonly ToolGroup[] = ROUTER_GROUPS): RouteAnswer | string {
   if (typeof args !== "object" || args === null) return "the arguments are not an object";
   const a = args as Record<string, unknown>;
   if (!Array.isArray(a.groups)) return `groups must be a list, got ${JSON.stringify(a.groups)}`;
@@ -341,9 +365,24 @@ export interface RouterAnswer {
   ms: number;
 }
 
-/** One router call (and one more when it answered without calling route_task). */
+/**
+ * rt11 (docs/phases/rt11.md): a reason that holds a piece of the call itself. In 2 of 92 routes of a small model's runs
+ * (docs/phases/mode4.md) the answer's reason ended with the field's own closing tag and the next field written out
+ * after it as text ("...is named.</reason>\n<parameter name=\"groups\">[\"deep_dark\"]"), and the groups field itself
+ * came empty: the route said "no group" where the model had named one, and the task ran without its tools and its
+ * knowledge. Such an answer is no route: the fields after the reason are not the model's word.
+ */
+export function reasonLeaks(args: unknown): boolean {
+  const reason = typeof args === "object" && args !== null ? (args as { reason?: unknown }).reason : undefined;
+  return typeof reason === "string" && /<\/reason>|<parameter\s+name=|<\/?invoke\b/.test(reason);
+}
+
+/**
+ * One router call, and one more when it answered without calling route_task or (rt11) with a reason that holds a piece
+ * of the call itself: the same request again, since the fault is one of that answer and not of the task.
+ */
 export async function askRouter(llm: LlmClient, goal: string, context: RouteContext = {}, options: { cacheKey?: string; signal?: AbortSignal; groups?: readonly ToolGroup[] } = {}): Promise<RouterAnswer> {
-  const groups = options.groups ?? TOOL_GROUPS;
+  const groups = options.groups ?? ROUTER_GROUPS;
   const tool = routeTool(groups);
   const startedAt = Date.now();
   const usage: LlmUsage = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
@@ -362,6 +401,10 @@ export async function askRouter(llm: LlmClient, goal: string, context: RouteCont
         args = JSON.parse(call.arguments || "{}");
       } catch (error) {
         return { route: null, error: `route_task's arguments are not JSON: ${String(error)}`, usage, calls, ms: Date.now() - startedAt };
+      }
+      if (reasonLeaks(args)) {
+        if (round === 0) continue;
+        return { route: null, error: "route_task's reason holds a part of the call itself, twice", usage, calls, ms: Date.now() - startedAt };
       }
       const route = parseRoute(args, groups);
       // sub5: sub-agents asked for with no number are 2, and the model read that once in three series runs out of a site
@@ -425,21 +468,37 @@ export class TaskRouter implements TaskRouting {
     const { llm } = this.options;
     // The owner's budget is spent (src/control/budget.ts): no call; the rules cost nothing.
     const limit = llm.limit?.() ?? null;
-    if (limit) return routeByRules(goal, `the router was not asked (${limit}): the goal's words decided`, context.said);
+    if (limit) return routeByRules(goal, `the router was not asked (${limit}): the goal's words decided`, context.said, this.options.groups);
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), this.options.timeoutMs ?? ROUTER_TIMEOUT_MS);
     timer.unref?.();
     try {
       const answer = await askRouter(llm, goal, context, { signal: abort.signal, ...(this.options.cacheKey ? { cacheKey: this.options.cacheKey } : {}), ...(this.options.groups ? { groups: this.options.groups } : {}) });
-      if (!answer.route) return { ...routeByRules(goal, `the router's answer was no route (${answer.error}): the goal's words decided`, context.said), model: llm.name, usage: answer.usage, calls: answer.calls, ms: answer.ms };
+      if (!answer.route) return { ...routeByRules(goal, `the router's answer was no route (${answer.error}): the goal's words decided`, context.said, this.options.groups), model: llm.name, usage: answer.usage, calls: answer.calls, ms: answer.ms };
       // rt1: an answer that did not say whether the task is a dragon run leaves the two End flags to the goal's words.
       const end = answer.route.endRun === undefined ? { endRun: endRunGoal(goal), endStay: endStayGoal(goal) } : {};
       return { ...answer.route, ...end, by: "model", model: llm.name, usage: answer.usage, calls: answer.calls, ms: answer.ms };
     } catch (error) {
-      return { ...routeByRules(goal, `the router could not be asked (${error instanceof Error ? error.message : String(error)}): the goal's words decided`, context.said), model: llm.name };
+      return { ...routeByRules(goal, `the router could not be asked (${error instanceof Error ? error.message : String(error)}): the goal's words decided`, context.said, this.options.groups), model: llm.name };
     } finally {
       clearTimeout(timer);
     }
+  }
+}
+
+/**
+ * mode1: the rules as a routing, for a process whose router is switched to the rules (BRAIN_ROUTER=rules). Without a routing
+ * no task has a route, and a mode is given by a route alone (no tool's factory asks for it by the goal's words), so the
+ * modes' words would never be read. It routes as the rules do, the modes' words among them, with no call of a model and no
+ * step call, as with no router.
+ */
+export class RulesRouter implements TaskRouting {
+  readonly model = "rules";
+
+  constructor(private readonly groups: readonly ToolGroup[] = ROUTER_GROUPS) {}
+
+  route(task: { id: string; goal: string }, context: RouteContext = {}): Promise<TaskRoute> {
+    return Promise.resolve(routeByRules(task.goal, "the goal's words", context.said, this.groups));
   }
 }
 

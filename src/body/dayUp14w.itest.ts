@@ -15,11 +15,11 @@
 //    no boots (the run's broke at 216.6), the rest of the iron worn, 4 iron ingots, a crafting table, an iron and a stone
 //    pickaxe, a water bucket, food; the reflexes on (the body makes the boots itself, earlyGear.ts); the stand-in's first call
 //    once the way below has ended.
-// Arms in turn (DAYUP14W_ARMS, "line,fix": dayUp.ts dayUpKnobs off, on), DAYUP14W_REPS each (2). Recorded per rep: every
+// Arms in turn (DAYUP14W_ARMS, "line,fix": dayUp.ts dayUpKnobs off, on; since rise1 its `deep` and `throws` with them), DAYUP14W_REPS each (2). Recorded per rep: every
 // call's stage, stop and length, the search's steps, the seconds to the surface (the grass's level) and to the boots, the
 // track every 5 s (the farthest east, the lowest and the highest), where it ended. Asserted (MEASURE=1: nothing): by day the
 // fix at the surface within 120 s; at night the fix's first call stopped below, and it up once the boots were on.
-// Run with: npx tsx tools/coordinator/lockrun.ts 9 "14w dayup" -- npx tsx --test --test-concurrency=1 --test-force-exit src/body/dayUp14w.itest.ts
+// Run with: npm run test:file -- src/body/dayUp14w.itest.ts
 import assert from "node:assert/strict";
 import { after, before, test, type TestContext } from "node:test";
 import { Vec3 } from "vec3";
@@ -99,7 +99,7 @@ before(async () => {
 });
 
 after(async () => {
-  Object.assign(dayUpKnobs, { legs: true, night: true });
+  Object.assign(dayUpKnobs, { legs: true, night: true, deep: true, throws: true });
   arena?.body.reflexes.stop();
   arena?.bot.clearControlStates();
   if (arena) setPerception(arena.bot, OPEN);
@@ -188,7 +188,7 @@ interface Rep {
 async function rep(kind: Case, arm: Arm): Promise<Rep> {
   const bot = arena.bot;
   await scene(kind);
-  Object.assign(dayUpKnobs, arm === "fix" ? { legs: true, night: true } : { legs: false, night: false });
+  Object.assign(dayUpKnobs, arm === "fix" ? { legs: true, night: true, deep: true, throws: true } : { legs: false, night: false, deep: false, throws: false });
   const lines: string[] = [];
   const calls: string[] = [];
   const t0 = Date.now();

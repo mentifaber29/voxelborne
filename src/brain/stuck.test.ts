@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { MC_NAMES } from "../body/program";
 import { setStuck, stuckBody, stuckModel, stuckSetting } from "../core/stuck";
+import { MODE_SKILLS } from "./apiReference";
 import { FakeLlmClient, callTool, type FakeTurn } from "./llm/fakeClient";
 import type { ConversationItem, ToolResultItem } from "./llm/types";
 import { Brain } from "./loop";
@@ -143,7 +144,10 @@ test("the second look: its message, its tool with and without an owner to ask, i
 });
 
 test("stuck3: the second look is told every function of mc and that the agent can do nothing else", () => {
-  for (const name of MC_NAMES) assert.ok(STUCK_SYSTEM.includes(`mc.${name}`), name);
+  // mode2: but for a task mode's skills, which no task's reference names either (apiReference.ts MODE_SKILLS): the second
+  // look's instructions are what they were before the first of them.
+  const modes = Object.keys(MODE_SKILLS);
+  for (const name of MC_NAMES) assert.equal(STUCK_SYSTEM.includes(`mc.${name}`), !modes.includes(name), name);
   assert.equal([...STUCK_SYSTEM.matchAll(/\bmc\.(\w+)/g)].filter((m) => !(MC_NAMES as readonly string[]).includes(m[1])).length, 0);
   assert.match(STUCK_SYSTEM, /nothing that none of the library's functions does/);
   assert.match(STUCK_SYSTEM, /cannot drop an item/);

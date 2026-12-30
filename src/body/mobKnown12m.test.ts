@@ -12,7 +12,7 @@ import { creakingKnobs } from "./creaking";
 import { SWELL_DIR, noteSwell } from "./creeper";
 import { healFirstKnobs } from "./healFirst";
 import { listenForSounds } from "./hearing";
-import { HEARD_KNOWN_MS, KEPT_MS, forgetMobs, howKnown, knownHostiles, mobKnown, noteSight, soundToTurnTo } from "./mobKnown";
+import { HEARD_KNOWN_MS, KEPT_MS, WARDEN_HEARD_MS, forgetMobs, howKnown, knownHostiles, mobKnown, mobKnownKnobs, noteSight, soundToTurnTo } from "./mobKnown";
 import { OPEN, VANILLA, setPerception, type Perception } from "./perception";
 import { Reflexes, type ReflexHost } from "./reflexes";
 import { entityInSight, entityInView } from "./sight";
@@ -384,5 +384,29 @@ test("26a: at the tick a creaking bound to its heart that is awake in front is f
     assert.ok(line.reaction !== null && line.reaction !== "face_creaking", `the line: ${line.reaction} ${line.why}`);
   } finally {
     Object.assign(creakingKnobs, was);
+  }
+});
+
+test("mode5: a warden heard behind a wall is known to the triggers; another mob heard there is not, and neither is a silent warden", () => {
+  const { bot, add, hear } = scene(VANILLA);
+  const warden = add(31, "warden", 8.5, 0.5);
+  const zombie = add(32, "zombie", 8.5, 1.5);
+  assert.equal(entityInSight(bot, warden), false, "the scene: behind the wall");
+  assert.equal(howKnown(bot, warden), null, "silent behind the wall: unknown");
+  hear("entity.warden.step", warden.position);
+  hear("entity.zombie.ambient", zombie.position);
+  const t = Date.now() + 50;
+  assert.equal(howKnown(bot, warden, t), "heard", "its step heard through the wall");
+  assert.equal(howKnown(bot, zombie, t), null, "12m's rule for every other mob");
+  assert.deepEqual(knownHostiles(bot, 27, "warden", t + 300).map((e) => e.id), [31], "the list the quiet way's trigger reads");
+  // Its sound stale: unknown again.
+  assert.equal(howKnown(bot, warden, t + WARDEN_HEARD_MS + 300), null);
+  // The line (the knob off): 12m's rule for the warden too.
+  hear("entity.warden.sniff", warden.position);
+  mobKnownKnobs.wardenHeard = false;
+  try {
+    assert.equal(howKnown(bot, warden, Date.now() + 700), null);
+  } finally {
+    mobKnownKnobs.wardenHeard = true;
   }
 });

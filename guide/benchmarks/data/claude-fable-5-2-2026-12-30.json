@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "claude-fable-5-2-2026-12-30",
+  "title": "claude-fable-5-2, 30 December 2026",
+  "note": "One of four series that were started together on one version of the code and under the same conditions but for the model: 17 runs of claude-haiku-5-5, 4 of claude-sonnet-5-6, 2 of claude-opus-5-6 and 1 of claude-fable-5-2. Each run was started once, in a world of its own; none was stopped early on purpose or started again. One run says that it can be done, and nothing about how often.",
+  "aim": "finish",
+  "selection": "all",
+  "conditions": {
+    "scenario": "z1-complete-minecraft",
+    "goal": "Complete Minecraft",
+    "agent": "brain",
+    "model": "claude-fable-5-2",
+    "provider": "anthropic",
+    "effort": "high",
+    "perception": "vanilla",
+    "personality": true,
+    "difficulty": "easy",
+    "minecraft": "1.21.11",
+    "spawnCheck": true,
+    "limitMinutes": 480,
+    "limitCalls": 3000
+  },
+  "code": "Development version of 29 December 2026",
+  "stopRules": [],
+  "prices": {
+    "claude-fable-5-2": {
+      "input": 8,
+      "cachedInput": 0.2,
+      "cacheWrite": 10,
+      "output": 40
+    }
+  },
+  "pricesAsOf": "2026-12-30",
+  "runs": [
+    {"id":"49cc14e8","day":"2026-12-30","seed":"-2789960430367411533","outcome":"success","minutes":472.4,"milestones":{"gear":39.5,"nether":109.5,"fortress":110,"rods":113,"pearls":267.6,"end":453.5,"dragon":472.3},"home":472.4,"deaths":[],"models":[{"model":"claude-fable-5-2","calls":650,"inputTokens":38800865,"cachedInputTokens":37104361,"cacheWriteTokens":1662303,"outputTokens":412297,"long":{"calls":51,"inputTokens":5314710,"cachedInputTokens":5174634,"cacheWriteTokens":139906,"outputTokens":58889}}],"evidence":[]}
+  ]
+}

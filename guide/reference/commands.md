@@ -85,6 +85,7 @@ These are for the project's own servers. A singleplayer world opened to LAN need
 | `npm run arena -- <level or drill>` | A run in the fortress arena. |
 | `npm run arena:lives -- <run directory>` | An arena run again, life by life: how each life ended, the hits, the flights. `--json` for the same as JSON. |
 | `npm run stats -- list` | The runs on record. Also `backfill`, `remove <id>`, `where`. |
+| `npm run stats -- export --set <id>` | Writes runs into a series of the [Benchmarks](../benchmarks/data.md#adding-runs) pages. Nothing is published by it. |
 | `npm run overlay -- <video> --trace <trace> --replay <recording>` | Lays the agent's overlay over a video exported from ReplayMod. |
 | `npm run cloud -- <command>` | [Runs in the cloud](../cloud.md): `setup`, `image`, `run`, `status`, `start`, `again`, `more`, `fetch`, `sweep`, `delete`, `ssh`. |
 

@@ -12055,6 +12055,444 @@ machine without a fan.
      jump over it from the run's place, the guard's anchor as the run left it, the stop at the 3rd to 5th tick in the air,
      emulated or the real plugin's on a new goal): line in the lava 10 of 12 (the real plugin's own stop at the arc's top
      2 of 2, the run's way tick for tick), fix on the block 12 of 12, never kicked. [`docs/phases/airstop1.md`](phases/airstop1.md).
+   - **wood1** (unit tests, a server test with the knob off and on; no run with a model; the owner's word of 2026-12-18 on
+     tobycm14's runs 28 and 53, in the Nether with no pickaxe: "build only the holding back of a log for
+     sticks, and raise the wood at the start by 2 logs too, everywhere in all the instructions", translated): run 28 made two boats of its last 12
+     planks and went in with no wood; its pickaxes were worn out 4.7 minutes later. Now 20f's floor for the program's crafts in
+     an End run is a whole log (4 planks' worth, 8 sticks) until the first way into the Nether, 2 as before after it
+     (`woodReserve.ts`, `WOOD_KEEP_LOG=off` the line); no new gate: the first sword, axe, shield or boat goes by the 2, and the
+     words say to go on without the craft, not back up for wood. The starting wood and every restock are 26 logs, not 18j's 24
+     (the prompt, the WOOD line, the room question; `WOOD_START=18j`); the floor of 8 logs stays. Run 28's program on the
+     server: line 2 boats and 2 planks, fix 1 boat and 7 planks, three stone pickaxes made of them. Wood burned as fuel is not
+     held (run 53). The proposed rule against a table beside the portal was refused. [`docs/phases/wood1.md`](phases/wood1.md).
+   - **rise1** (unit tests, a server test with the knobs off and on; no run with a model; the owner's word of 2026-12-18 after
+     the report on tobycm14's run 28: "up first, then throw, at night too, provided it has its full gear ... if it does
+     not meet this it is to go straight up all the same and wait walled in up there", translated): back from the Nether at y -54 at night the search threw its
+     first eye in the cave and walked below, 15.0 minutes to a surface 2.6 minutes of digging away (13 such returns: by day 3.9
+     minutes at the median, at night 12.6; nine of ten eyes thrown under y 40 lost). Now `mc.findStronghold` climbs before every
+     throw and every leg from below, at night too (`dayUp.ts`, `RISE1=off` the line), with no food counted; with a piece of the gear
+     or of the health missing it goes up all the same and waits walled in a few blocks under the top until day or until that is made
+     good (`topWait.ts`). Under a sea with no dry ground within 12 blocks, where the climb stopped at once, it goes up under the bed,
+     opens it over its head, or from the column beside where the bed is sand or gravel, and swims up (`seaRise.ts`, `RISE1_SEA=off`
+     the line); a flooded cave's water stays shut (21e). A climb whose walk stops goes on straight up (`climbOut.ts`
+     `straightUpClear`). 14w's rule after a way below of the same night stays. Server test (sites in the sky, 14000, 2 reps): the line's
+     first eye 3 to 52 under the top, the fix's at the surface in all 11 cases, 28 up in 27 s, unfit walled in 3 to 4 under the top
+     until the day or the shield came, under 12 of water out in 25 s, under 34 with sand on the bed in 24 to 30 s with 6 of 20 of
+     air left at the least, no health lost.
+     [`docs/phases/rise1.md`](phases/rise1.md).
+   - **door2** (unit tests, a server test with the knob off and on; no run with a model; the owner's word of 2026-12-18 on
+     tobycm14's run 28, whose search dug out six wooden doors: open them and walk through): `mc.goTo` opens wooden doors since w16,
+     `mc.findStronghold` (three days older) took every door for a wall and dug it. Now (`strongholdDoor.ts`, `DOOR2=off` the line) a
+     wooden door is a way on the search's map, gone into and so opened by the walk, and an open one is looked through (without that
+     the first version saw nothing from the doorway and missed the portal room at two of three strongholds). Iron doors, doors with
+     water beside them and one the walk does not get into are dug as before. Three real strongholds: wooden doors dug 4, 2 and 3 a
+     run in the line, 0 in the fix in all 8 runs; the portal room after 296 to 305, 96 to 161 and 195 to 214 s in the line, 297 to
+     299, 91 to 163 and 151 to 165 in the fix. [`docs/phases/door2.md`](phases/door2.md).
+   - **door3** (unit tests, a server test with the knob off and on; no run with a model; the owner's word of 2026-12-18 on the
+     flicker door2 had left open): a door the walk opened was now and then shut and opened again before the bot was through, for two
+     causes in w16's `doorWalk.ts`: it was shut as soon as the bot was 1.6 from it, on whichever side (clicked from up to 2.2 off),
+     and a tick between the server's updates of its two halves saw the upper one still shut and clicked the door shut. Now
+     (`shutThrough`, `DOOR3=off` the line) it is shut once the bot was in the doorway and is past it, went elsewhere or stays 2 s
+     before it; it is read by its lower half, and not clicked again before it answered. Opened twice in 3 of 74 walks of the line
+     (0.4 s each), in 0 of 92 of the fix, as fast otherwise. [`docs/phases/door3.md`](phases/door3.md).
+   - **web1** (unit tests, a server test with the knob off and on; no run with a model; the owner's word of 2026-12-19 on door3's
+     causes: mend both): since dig1 no dig with a look cut a cobweb, because a web has no collision shape and xh1 left its outline out
+     of the crosshair's rule: the dig's watch never found the look on it and gave every such dig up at once ("cut 0" in every
+     `cut_web` of the cloud's runs since 2026-12-13). Now (`aim.ts` `webAhead`, `WEB1=off` the line) a dig's own web is met on its
+     whole cell, from inside it at once; a look at anything else leaves webs out as before. `mc.mine` 0 of 1 in the line and 1 of 1 in
+     the fix, a tunnel with two webs 0 of 2 and 2 of 2 in 2.2 s, a bot hanging in two 0 of 2 and 2 of 2 in 1.2 s; the cave
+     spider spawner behind webs of z20a-s1's death broken 0 of 2 and 2 of 2; `stuckWeb8y` 4 of 4 again; `webDigs20e3`, which had
+     measured only, asserts now. [`docs/phases/web1.md`](phases/web1.md).
+   - **creep1** (unit tests, a server test with the knob off and on; no run with a model; the same word of the owner): within 7
+     blocks of a creeper, through walls too, no walk in the stronghold had a move ("the pathfinder found no move from here"),
+     and the search gave up the places and doors round it. 12e's price of 40 for a step near a creeper is asked for three to six
+     times a move, and the pathfinder drops a move over 100. Now it is 10 (`strongholdSearch.ts` `creeperWayKnobs`, `CREEP1=off`
+     the line): the dearest move is at 63, a way round is still taken first. 30 s beside a creeper behind a wall: 3 walks with
+     no move and 7 blocks far in the line, none and 39 in the fix; one standing in the crossing, 45 s: 7 and 3 far, none and 27
+     far; a live one met or lurking cost no more health than before and no run went back to it. `stronghold14x`, with both
+     rounds, 3 of 4: 184, 523 and 755 s, the fourth not in 904. [`docs/phases/creep1.md`](phases/creep1.md).
+   - **ladder1** (unit tests, a server test with the knobs off and on; no run with a model; the owner's word of 2026-12-19 on creep1's
+     open point): a walk that began in a ladder's lowest cell stood there until "no progress for 12 s". A body that pushes against a
+     block climbs in a ladder's cell, on its floor too, and two of the pathfinder's steps push: a diagonal out of the cell round the
+     wall's corner, where a loft's floor then holds the body in the ladder's column, and the step into the cell from beside, aimed at
+     the ladder's top and so at the edge of its slab. Now (`vines.ts` `ladderCorner`, `ladderFoot`, `LADDER1=off` the line) that
+     diagonal is no move, and the foot is aimed at its floor beside the slab. Short walks round the 11 ladders of three strongholds,
+     in memory: 347 of 2,271 stood still in the line, none of 2,175 in the fix; up and down them 793 of 7,016 and none of 8,133. On
+     the server three walks that stood 12 s each take 4.9, 2.2 and 1.7 s. [`docs/phases/ladder1.md`](phases/ladder1.md).
+   - **nest1** (unit tests, a server test with the knobs off and on, one short run with a model; the owner's words of 2026-12-27 and
+     2026-12-28 on a whole run's death in a cobweb between three cave spider spawners): `break_spawner` knew only the nearest spawner
+     and led the bot in among them, and the web's cut waited for a fight that three live spawners never let end. Now two or more cave
+     spider spawners within 32 of each other that the bot has had in sight are a nest (`nest.ts`, `NEST1=off` the line): none is
+     broken, their reach is left at once, stairs and walks keep out, `mc.goTo` and `mc.mine` into it are refused. The web is cut before
+     the fight with three or more at hand, or when the cut is short (`cobweb.ts` `cutBeforeFight`, `NEST1_CUTFROM=off`). A dig at a
+     single cave spider spawner that failed for its place is tried again at once from beside it (`NEST1_NEARER=off`). On the cave of the
+     death, laid from the run's recording: in the web 8 of 8 dead in the line, 2 of 24 with the cut (both in the flight after it, in a
+     dead end); from the walls among eight spiders 3 of 10 and 0 of 10; from the stair none in either, the lowest health 4.2 to 20 and 20. Tried and left out: any web cut first (8y's
+     place: 5 of 8 dead, the fight first 0 of 8), and a single spawner gone for through the bites (7 of 18 dead, the line 1 of 20).
+     [`docs/phases/nest1.md`](phases/nest1.md).
+   - **mode1** (unit tests; the line without a model on test servers, three and two runs; no run with a model and the
+     router's series not run; the owner's word of 2026-12-20: more kinds of task than the run for the dragon, other bosses
+     first, each learned in test rounds with knowledge and skills of its own, and nothing changed for the tasks there are):
+     a **task mode** is the bundle for one kind of task, an entry of `TASK_MODES` (`src/core/taskModes.ts`). A mode that is on
+     is offered to the task router as one more group; its id in the route gives the task the mode's knowledge pack
+     (`when: <id>`: listed, offered to the step router and recalled in such a task only), tells the body (`taskMode.ts`), and
+     can give tools. Experimental modes are on only by `BRAIN_MODES` or a scenario's `modes` (until mode13: no switch since); with none on the router's
+     request, every route and every context are as before, byte for byte (`mode1.test.ts`). The first is `deep_dark`: the
+     pack `packs/deep_dark.md`, 15k's ancient city zone off for the task (16f's and 16k's reactions as they are), and the
+     scenarios `ac1-warden` (a sculk catalyst carried) and `ac2-city-centre` (at the centre's frame with no shrieker's
+     warning, as the server counts them), started at a real city by `src/eval/deepDarkStart.ts`, which traces the warnings and
+     the warden's health and place. The line, a fixed program: the plain walk to the centre drew 3 of the 4 warnings in each
+     of its runs (0 of 2); the warden was killed 3 of 3 in 188 to 214 s with about 80 arrows and no hurt, each time from the
+     place 16k's flight had found, 16 blocks across from where the warden stopped. [`docs/phases/mode1.md`](phases/mode1.md).
+   - **mode1b** (unit tests; seven probes on a test server; the lines without a model; the router's series and one run of
+     each scenario with claude-haiku-5-5; a test phase on the branch `mode1-deep-dark`, not in `main`; the owner's words of
+     2026-12-20: three kinds of task at a city, a way past it, its chests and the warden's death, "perhaps wall it in so
+     that it is crushed"): walls alone do nothing to a warden (30 s in a lidded shaft one wide at 500 health; a player's
+     block is refused in a cell its body fills). Sand does: three blocks of it fallen into its cells take 2 health a
+     second, dead after 250 s with its catalyst lying there; it does not dig out, and buried it still used its sonic boom
+     on a player 8 off. How a walking warden gets into such a shaft is open. Two scenarios more: `ac3-city-pass` (a place
+     340 blocks off with a city on the line, no warning; no mode, on purpose) and `ac4-city-chest` (three echo shards out
+     of three of the city's chests, no warden called). The lines: ac3's plain walk went through the city (4 of 4 warnings,
+     a warden): 15k's zone refuses a walk whose goal lies in it, not one that crosses it; ac4's plain walk drew all 4 at
+     the first two chests and died. The router's series with the mode offered: 151 of 153. With the model, one run each:
+     ac2 given up after 104 s ("I had no sneaking or silent route"), ac1 dead after 179 s without a shot (16f's quiet way
+     cut every program), ac3 dead after 698 s (round the city too near its middle, then `{ city: true }` as the refusal's
+     words offer), ac4 two of three shards in 900 s, three warnings, alive. [`docs/phases/mode1b.md`](phases/mode1b.md).
+   - **mode2** (unit tests; 36 probes on test servers; the lines without a model at a real city; two runs each of `ac2`
+     and `ac4` with claude-haiku-5-5; the same test phase, not in `main`): **`mc.sneakTo`**, the first skill that is a
+     task mode's (`src/body/sneakWalk.ts`): its line is in `MODE_SKILLS` of `src/brain/apiReference.ts`, in no task's
+     reference, and the model reads of it in the mode's pack alone. What sculk hears, measured: a sneaking step no, a
+     walked one yes; a chest's lid and a block set yes, wool set no; what lies behind wool no; a sensor wrapped in wool
+     is deaf; a body on a sensor or shrieker is answered sneaking too. The walk: 16f's quiet movements, the key held, a
+     step down by a jump with the key held, no step onto sculk that answers, no diagonal past a corner. In a real city
+     that walk was warned in every run where its first leg stopped: **the game saves up a walked step while a sneaking
+     body is in the air and takes it with the first move or look packet that comes with the key up**, and the plugin
+     lets every key go at each stop. So the key is the walk's own, a saved step is spent where no sensor is in reach,
+     the body stays crouched after the walk until a call that needs it upright (a gate before each `mc` call of a
+     program, set by this walk alone; `standUp` in the result says whether standing up there may be heard), and a
+     chest in reach is opened from the crouch, the key up for the click's packet alone (one click of a sensor before,
+     none after). `ac2`'s condition is the floor under the frame now: the frame stands on a wall 12 blocks up that no
+     walk reaches. Without a model: `ac2` 8 of 8 runs warned before, then 0 warnings in 3 and the scenario passed in
+     143 s; `ac4` fails where a shrieker stands 3 blocks from the first chest (the lid; the fixed program sets no wool),
+     and a new world of the tests' seed has other sculk than the last. With the model: `ac2` given up after 290 s of
+     unheard sneaking (the old condition; it dug to look for the frame), then passed in 155 s with 3 calls; `ac4`
+     passed twice, 260 s and 185 s, no warning, no wool needed in those worlds. The router's series: 153 of 153.
+     [`docs/phases/mode2.md`](phases/mode2.md).
+   - **mode3** (unit tests; a server test with its probes and seven runs of the skill in an arena; four runs without a
+     model and one with claude-haiku-5-5 in the tests' seed's city; the same test phase, not in `main`; the owner's word
+     of 2026-12-20: "go at the kill by sand"): **`mc.buryWarden`**, the deep dark's second skill
+     (`src/body/sandTrap.ts`, its plan pure in `sandTrapPlan.ts`). The body stands on a sculk shrieker until its fourth
+     warning brings a warden, which comes out within 5 blocks beside the shrieker (deaf in the ground for 6.8 s,
+     standing by 11.1 s); a ring of wool two high round its cell holds it, three sand set over its head bury it, and it
+     is dead 250 to 280 s later, held from beyond the boom's reach, its catalyst fetched. Wool is set into a sculk
+     vein's cell and the sand over the head by clicks of the skill's own (`mc.place` answers `cannot_place` for sand
+     that fell). While the call has the body, and between two calls while the warden is buried, the reflex tick ends
+     after what saves the bot's life (`src/body/trapPhase.ts`): 16f's leave and quiet way and 16k's flight would undo
+     the trap, and a catalyst was lost to the leave before the phase held through the fetch. Arena: seven wardens, seven
+     dead, six catalysts. In the city a warden came out 6 blocks above its shrieker, on a ledge, and the trap fits on
+     the shrieker's own floor only: the call counts the places a warden can come out at (5 to each side, 6 above and
+     below) and those the trap fits at, and refuses under one in two unless `{ anyRoom: true }`; a refusal leaves a
+     crouching body crouched (the city's second run was warned three times by refusals that stood it up). Without a
+     model (`ac5-warden-called`, new): the fourth run killed its warden at 955 s, after two that came out with no room
+     and one called by a walk past another shrieker with the warnings at 4; no death, no health lost. With the model:
+     passed in 424 s with 9 calls, two refusals read, then `{ anyRoom: true }` at the better shrieker.
+     [`docs/phases/mode3.md`](phases/mode3.md).
+   - **pass1** (unit tests; twelve runs without a model and one with claude-haiku-5-5 in the tests' seed's city; the
+     same test phase, not in `main`; the owner's word of 2026-12-20: every behaviour in a city is to fit it, no action
+     or reflex of the body may do the wrong thing there, and walking past has to work): for every task, a program's
+     `mc.goTo` is **the sneaking walk wherever the body stands in an ancient city's zone** (`src/body/cityPass.ts`;
+     mode2's walk, which here digs and sets blocks, but none within a sculk sensor's hearing), and a plain walk that
+     comes to stand in a zone goes on sneaking. On a city's ground the chores a warden holds (`WARDEN_CHORES`) and the
+     night's bed wait, and the body's meal waits in a sensor's hearing unless it is needed. 15k's refusals stay; a
+     place a walk was sneaking toward stays the walk's when the zone grows over it. What the runs of `ac3-city-pass`
+     found, in their order: mode2's crouch ended by its clock three minutes into a walk, which went on upright (both
+     warnings of the round: the clock now restarts while a sneaking walk is in flight); the pathfinder's look ahead
+     finds no way up a step of one block with the sneak key down and stands (the step is the walk's own now, a
+     diagonal one too); and at the end of a plan that is a part of the way the pathfinder plans no further (a leg that
+     got somewhere and stood is begun again, after 12 s without a plan). The line is mode1b's, 4 of 4 warnings and a
+     warden. With the rule: no warning in the last nine runs, the place reached in the last three (374 to 511 s for
+     340 blocks). With the model: passed in 647 s without ever standing in a zone (it built itself up to the surface
+     and went over), so no model has walked the rule. [`docs/phases/pass1.md`](phases/pass1.md).
+   - **mode4, mode4b** (unit tests; a scratch probe of the start's commands on a test server; the router's series; two
+     waves of runs with claude-haiku-5-5, 42 and 50, all `--check`; the same test phase, not in `main`; the owner's
+     word of 2026-12-20: more runs with the real model, different tasks several times each at different cities, a
+     plain walk past, a portal in a city, every situation, and tasks that have nothing to do with a city): five
+     scenarios more, four of which say nothing of the city (`ac6-city-through`, a walk with a city on its line;
+     `ac8-city-diamond` and `ac10-over-city-diamond`, a diamond from beside and from over a city; `ac9-city-leave`,
+     out to the surface) and `ac7-city-portal`, a portal built and lit 50 blocks from a city's middle; and every deep
+     dark scenario starts at the ancient city nearest the run's `--origin`, so the ten play at any city (five of the
+     tests' seed were used). The first wave, 30 of 42 passed and one death, showed a warning 2 s into every run at one
+     city: the start set the armour by command after it had set the bot down, and a piece of armour put on is heard by
+     a sculk sensor (measured; the teleport, `give`, an effect and a shield into the off hand are not). mode4b gives the
+     kit before the bot is set down, and widens the mode's line for the router to work done at a place inside a city
+     (the portal's task got the mode 2 of 4 times, then 5 of 5; the series 166 tasks). The body's part of what that
+     wave showed is pass2. The second wave on the mended code, 46 runs at five cities: no run began with a warning (8
+     before), 9 of 41 runs warned at all (15 of 38; the sand trap's runs left out), the portal 5 of 5 with no warning;
+     27 of 46 passed, which is no better (four or five runs a scenario), and five runs died, each by a warden that
+     attacked: three with the bow (`ac1`: 0 of 8 in both waves) and two after a sand trap that did not fit where the
+     warden came out (`ac5`: 5 of 9). The tasks that say nothing of the city passed 33 of 36 with no warden called and
+     no death; the centre 6 of 9 and the chests 2 of 9, since `mc.sneakTo` digs nothing; the tasks with no city (a
+     stone pickaxe, iron at y 16, a diamond with and without the mode offered) were as ever.
+     [`docs/phases/mode4.md`](phases/mode4.md).
+   - **pass2** (unit tests; a server test with the knobs off and on; a scratch table of what a sculk sensor hears of a
+     player's own actions; mode4's second wave; the same test phase, not in `main`): what the body does by itself
+     beside a sculk sensor, on any ground. At one city the start stands in sculk beside gold ore with nothing of the
+     city seen, so on no city's ground, and pass1's holds did not hold: the cook dug the ore for a golden helmet 0.3 s
+     into the task and a shrieker warned; and 16f's walk out of a warned reach counted the warning's 10 s from its own
+     start, so one begun later walked upright and was heard (warnings 3 and 4 of a run whose model had sneaked every
+     step). Now the chores of `WARDEN_CHORES` and the meal wait with a sculk sensor in hearing in the overworld
+     (`cityPassKnobs.sensors`), the walk out sneaks once the warning's 10 s are over (`deepDarkKnobs.leaveFromWarning`;
+     `PASS2=off` is the line of both), and a sneaking walk whose time ran out says that and how far it got. Server
+     test: the cook beside a sensor 0 to 1 warning on the line and none with the rule; the later walk 1 to 2 on the
+     line and none with it. A sensor 4 blocks off hears of a standing player a walk, a jump, the shield raised, a blow,
+     a meal, a dig, a block set, armour changed, an item thrown and a chest; of a sneaking one no walk, no jump and no
+     shield, and the rest all the same. Open: the body's own fights beside a sensor and a program's own digs and walks
+     where no city's zone is known. [`docs/phases/pass2.md`](phases/pass2.md).
+   - **rt11** (unit tests; the router's series three times; the same test phase, not in `main`): a router's answer
+     whose reason holds a piece of the call itself (the field's closing tag and the groups written after it as text,
+     the groups field then empty: 2 of 92 routes of mode4's runs, both a task that lost its mode) is no route; the
+     same request is sent once more, and twice the fault is the rules. The series 166 of 166 three times, one task
+     asked twice. [`docs/phases/rt11.md`](phases/rt11.md).
+   - **mode5** (unit tests; server tests with each knob off and on; two waves, 19 runs, with claude-haiku-5-5; the
+     same test phase, not in `main`; the owner, asked which of mode4's open points comes first: "the warden's cases
+     first"): the five deaths of mode4's second wave, each to a warden that attacked. The sand trap takes a warden
+     that comes out right beside its shrieker (the shrieker a side of the ring, a wool on its top:
+     `trapPlanKnobs.shriekerSide`), and a try that failed with the warden out ends in the skill's own retreat
+     (`leaveWarden`: quietly out of its smell, waiting until it is back in the ground, then the error with how that
+     ended). 16f's quiet way stood in two runs while the warden walked up: it took the way's next point for a cell's
+     corner, so the sneak key was not let go for a step down to the east or south (`quietWalkKnobs.stepDown`: 0.1
+     blocks in 30 s on the line, 38 with the fix). And a warden that attacks, measured in a corridor: it walks 5.6
+     blocks a second, as fast as the sprint, walks on while it charges its boom and boomed only within 15 across; so
+     the body runs from one that attacks at 24 blocks (`wardenRun.ts`: to a place out of the boom that the warden
+     cannot walk to, else on away at a sprint, the next program waiting): 134 blocks in 24 s with the warden 34 behind
+     and no boom, where 16k's flight took 4 booms and 7 blows. The wave on that: the sand trap 1 of 5, the bow 0 of 5,
+     three deaths (five of nine before). Their causes, mended after it: a body 0.2 off its corner's middle reached into
+     the cell a wool was to go into and the click's error was no retreat's (`bury.centre`, `trapFailure`); a run that
+     ended "it no longer attacks" 29 blocks ahead of a warden that came on (`wardenRunKnobs.calmGap`), which the body
+     then only turned to because it heard it behind walls (`mobKnownKnobs.wardenHeard`: a warden heard is known, 12m's
+     rule kept for every other mob); a refuge never looked for again in a run of 200 blocks (`wardenRunKnobs.refuge`);
+     and a quiet way that stood at a diagonal between a block and a step down (`quietWalkKnobs.corners`, mode2's rule
+     of `mc.sneakTo`). Each measured on a test server but the run's end by the anger. A second wave of nine runs on the
+     mended code showed one more: the quiet way started and ended at 27 blocks, so a warden that searched there began
+     it anew with nearly every step (19 quiet ways and 11 of 15 programs cut in one run; 1 and 1 with the start at 25:
+     `deepDarkKnobs.quietFrom`). In that wave the sand trap killed 2 of 4 with no bot lost (three tries failed with a
+     warden out, the retreat took the body away from each unhurt); the bow killed 0 of 5 and lost one bot, which shot
+     from 33 blocks with no place the warden cannot walk to. Open: a stand for the bow before the first arrow (0 of 18
+     in two rounds), and a run that begins with the warden near. [`docs/phases/mode5.md`](phases/mode5.md).
+   - **mode6** (unit tests; server tests with each knob off and on and a count at five real cities; ten check runs
+     with claude-haiku-5-5 in two waves; the same test phase, not in `main`; the owner after mode5: the sand trap first,
+     the ground round the shrieker made such that the trap works, with helper blocks where needed). Where a called warden comes out, measured in an arena: one place
+     a column within 5 of the shrieker, the highest cell from 6 over it to 6 under it with a full top under it and room
+     for the warden, never a carpet or over one (9 wardens in 49 tries with one place left, each at it; on a pillar's
+     top and on a floating block's, never on the floor under it). The room is counted so (`trapPlanKnobs.byColumn`;
+     before, every cell with room on any level), a carpet is a cell of the trap's plan (`trapPlanKnobs.carpets`: stood
+     on, a side's lower cell with a wool on it, as the shrieker), and before the call the skill lays a carpet on every
+     place where the trap would not fit that a stand the body walks to sees, crouched, the carpets made of the wool
+     beyond the trap's 12 (`bury.ready`; a carpet set, dug or walked on was heard by no sensor). The call waits longer
+     where few places are left (`shrieksAsked`), and the catalyst is fetched among the items (a carpet taken up at the
+     trap had been fetched in its place). In an arena of a hall's wall, slabs, blocks and a sensor, which the line refused
+     at 40 of 92: 41 carpets in 25 to 29 s, every warden at a place that fit and dead. At the shrieker of five real
+     cities 26 of 162 gave the trap its room before, 64 would once readied; what is left are the floors over and under
+     the body's reach. Three mends the runs asked for: a wool on a carpet's top clicked at a point of its real top (the
+     player rules look for a top at the cell's top, 15/16 over a carpet's), the catalyst fetched from a cell beside it
+     (it lay under a ring's wool, in a carpet's cell), and no stand on a ladder (a crouched body hangs on it until the
+     standstill watch cuts the call). With them 11 kills in 12 calls in the arena, the catalyst carried each of the last
+     three times, no health lost. With the model: at cities A, B and D 6 of 7 passed (D 2 of 2 on the mended code), 4 to
+     9 model calls a kill; at E none of three, twice no way from the start down to the city's floor; no death and no
+     health lost in the ten; of ten wardens the trap called six killed, the four tries that failed all on the code
+     before the mends. [`docs/phases/mode6.md`](phases/mode6.md).
+   - **mode7** (unit tests; the start probed at five real cities with the knob off and on; the trap's arena probe; six runs with claude-haiku-5-5; the same test phase, not in `main`; the
+     owner after mode6: city E's way to the shriekers). The deep dark's start took the nearest floor at any height from
+     -54 to -20, and at cities C and E of the tests' seed that was a cave of its own over the city (-22 and -21), from
+     which a body walks no lower than -30 without digging and to no shrieker; at E the model found no way down twice in
+     three. The start now takes first a floor at the city's depth (-36 or deeper) from which a walk without digging
+     reaches 100 cells beside the city's shriekers (C the east side at -47, its west's floor at depth a pocket of 24; E
+     -48; A, B and D the same stand as before; `MODE7=off` the line). The script agent's line passed at C and E on it, and
+     claude-haiku-5-5 killed the warden 4 of 4 there with no health lost (mode6: none of 3 at E); the city's middle 1 of
+     2 (from C's east side the sneaking walk goes a long way round). The fetch of the catalyst: a walk bounded by its
+     length, so that the standstill watch no longer cuts a walk that stands short of its cell, and the next try to
+     another cell; the trap's build and fetch in the trace (`bury_trap`). One `mc.goTo` aimed at a shrieker's floor
+     got down from E's old stand to -41 in 150 s: the model's walks there were aimed at the height it stood at. Open: a
+     task that begins over a city is told nothing of the city's depth. [`docs/phases/mode7.md`](phases/mode7.md).
+   - **down1** (unit tests; a server test at a ledge in the sky and a perch set in city E's cave, the knob off and on; two
+     runs with claude-haiku-5-5; the same test phase, not in `main`; the owner, asked why the agent did not get down at E:
+     a water bucket or a boat, crafted when none is carried, as in the Nether, basic gear the tests may take as given).
+     goTo goes down a drop by boat (5t) only with one carried, and mode6's kit at E had none, only a boat's wood; nothing
+     crafted one but before a long stretch of water (15e). Now, where goTo's walk finds no way to a goal 4 or more below
+     and its boat would be asked for, one is crafted of the wood carried (`dropBoat.ts`: the overworld, an edge in sight,
+     no tree walked to; `DOWN1=off` the line), and where it makes none goTo's error says why. On the server: from the
+     sky's ledge 20 down in 18 s and from the perch over E 25 down in 22 s, no health lost, the boat back, where the line
+     ends "no way on land" in 2 s. The deep dark's kits carry a boat and a water bucket since. The two runs from mode6's
+     start at E came to no ledge (one gave up sneaking, one buried the warden at a shrieker in the start's own cave).
+     [`docs/phases/down1.md`](phases/down1.md).
+   - **mode8** (a server test at five cities; three runs with claude-haiku-5-5; the same test phase, not in `main`; the
+     owner's word after down1: the city's depth first). A city is set at a fixed height by the game's data, and at all
+     five of the tests' seed its streets are at -50, its halls up to -43, most of its shriekers from -51 to -45 and the
+     centre's frame from -35 to -28 (`src/eval/cityDepthMode8.itest.ts` holds them). One line of `packs/deep_dark.md`
+     says so and has the model aim its walks at a y of about -50, down by `mc.goTo` (the quiet walk digs nothing). From
+     the old starts over the city: C passed at a shrieker beside the start; at E both runs aimed at -50 from their first
+     step, one timed out at shriekers over the city, one dug down to the floor (`mc.digDown(-50)`) and buried the warden:
+     of seven runs from that start so far, the one success by way of the city's floor. A second wave of eleven runs at the
+     five cities (the centre, the chest, the portal, the warden): 5 passed; from the old starts 3 of 5 got down (by
+     `mc.digDown` and the kit's boat), one not from a block in the hall's ceiling over the drop, where the boat sees no
+     edge, one heard while digging; and at A and D the ring's first wool was refused with the body coasted 0.26 into its
+     cell (mode9), both deaths. [`docs/phases/mode8.md`](phases/mode8.md).
+   - **mode9** (unit tests; a server test of the first stand's walk and wool at A's and D's ground, the knob off and on,
+     with the thread idle and held; mode6's whole-skill probe twice; ten runs with claude-haiku-5-5; the same test phase, not in `main`; the owner's word after mode8: the
+     trap's first wool first). The two refused wools of mode8 were the body's own coast: the walk to a stand ends 0.2 off
+     its middle at a walking pace, and the body goes on 0.2 to 0.3 along the walk's line, at A and D into the cell the
+     wool was for, after mode5's check had looked at it. The check now waits until the body is still (`atRest`, 600 ms at
+     the most) and walks a body that came to rest in the cell back to its own cell's middle (`bury.settle`, `MODE9=off`
+     the line). On the server the line set every wool on an idle thread and 9 of 12 with the thread held 70 ms every 200
+     ms (the three refused with the runs' words and A's rest), the knob 28 of 28; the whole skill twice with the knob, both
+     wardens buried and dead, no health lost. Ten runs of `ac5` with claude-haiku-5-5, each city twice from its depth: 8
+     passed (A, B and C twice, D and E once), every one of the eight rings closed and its warden dead, 60 wools and none
+     refused, one walk back (E); one death at D, a second warden called by another shrieker 15 blocks from the retreat's
+     wait, the retreat watching the trap's own warden alone; one given up alive at E (no room at the shriekers reached).
+     [`docs/phases/mode9.md`](phases/mode9.md).
+   - **down2** (unit tests; a server test of a hall's ceiling built in the sky and of the places of mode8's C and E runs,
+     the knob off and on; the same test phase, not in `main`; the owner's choice after mode9: the way down). Twice in
+     mode8 the model's `mc.digDown` came out in a city hall's ceiling, in a stair one block wide over 29 and 10 of air,
+     and no call got down: goTo found "no edge" (the floor whole round the bot), `mc.digDown`, `mc.pillar(-n)` and
+     `mc.mine` each refused a fall, the bucket found no cell. 18b's boat edge made in the floor was the Nether's alone; now
+     goTo makes it in the Overworld too where the bot's own floor block stands over 4 or more of air to ground, for a
+     goal 4 or more below at any distance across (`boatHole.ts` `dropUnderFloor`, `DOWN2=off` the line), and down1's
+     craft counts such an edge. On the server the line ends with the runs' words; the fix rode 30 down in 33 s (sky),
+     30 in 39 s (C) and 16.5 in 47 s (E), 14 to 18 cells dug, no health lost, the boat back; 13 across and with no boat
+     (crafted) too. Six runs with claude-haiku-5-5 from the old starts over C and E: three passed, two gave up alive, one
+     died of a warden in the city; the made edge took one run down 18 blocks, and in another its stone pickaxe broke in the
+     dig and its refusals were kept for a lower goal. Both mended after (`digAgain`: a dig that ran out of time once more;
+     `refusalKnobs.byLowest`: a refusal holds only for the same lowest landing), measured on the server. Six runs again on
+     the mends: two passed, four gave up alive, none died; the made edge took both runs at E that asked for it down (19
+     and 18, unhurt), no model at C asked goTo for the floor below, and neither mend was called on. Seen there: a goTo cut
+     twice by the standstill watch in its walk before the boat (replayed twelve times without a model: no cut, 18 s of
+     standing at most, the cause of the rest not known), and a ride off an edge in sight that landed 7 from a shrieker,
+     which warned. [`docs/phases/down2.md`](phases/down2.md).
+   - **path1** (unit tests; replays without a model; the same test phase, not in `main`; the owner: write the searches down and look
+     why goTo did not get to its boat): an eval run's trace has a record `path_search` for every goal whose path searches came to
+     2 s or more or whose walk was stuck twice (`src/eval/searchLog.ts`: it only listens; about 1 kB in 7 minutes). down2's cut
+     call replayed with the shrieker the run's body knew: the run's way, and the boat 4 of 4 on a quiet machine after 14.7 to 16.4 s of
+     standing; on an overloaded one 3 of 4 cut by the watch, another case. In the run the walk's own search hung (told by the
+     loop's load); why is not known. goTo and the watch are unchanged. [`docs/phases/path1.md`](phases/path1.md).
+   - **wither1** (the task mode `wither`; on a branch of its own, in `main` since 2026-12-29 with golem1, mode13 and star1; the owner: the bot
+     summons the wither deep below ground beside an iron golem and mends the golem with ingots until the wither is dead):
+     `mc.fightWither` digs a room out of solid rock, builds two iron golems (or one, as asked), summons the wither, waits out its birth
+     round a corner, mends the golems and picks up the star. Measured first with no player (a room 4 high; a golem stands still in
+     the birth blast's hole in 4 of 6 fights with one and 8 of 31 with two; the rock between it and the wither dug open: 24 of 24), then
+     in natural rock at y -30: on the last code one golem 15 of 15 (easy), two 18 of 18 (easy, normal, hard), about 22 s and 6 to 14
+     ingots a fight, no death; both scenarios 2 of 2 with the `script` agent and, with claude-haiku-5-5, 5 of 5
+     (542 to 631 s, 6 to 11 model calls, about a cent a run, no death; the router's 118 labelled tasks none wrong). Open: the wither straight over golems in the blast's hole (1 fight of
+     39, the bot alive). [`docs/phases/wither1.md`](phases/wither1.md).
+     wither1b (the owner: one golem, mended, and both bosses' branches merged on `claude/bosses-golem-wither`): one golem is the default, a
+     second one's parts the reserve; on easy, normal and hard 18 of 18, no death. Found by the runs with a model (4 of 4): the star was left
+     lying when no slot was free; the spoil is thrown out first now (full inventory, the line 0 of 2 stars, the mend 6 of 6).
+     star1 (the owner: is the star picked up reliably, and why did the bot hop on one spot?): a diagonal step past a corner in running
+     water, where the current holds the body; two straight steps now, for every walk (the line hung in 6 of 8 walks, the mend in none).
+     A star left in sight is the next call's. And the standstill watch counts blocks dug again after the pathfinder's reset took its listener
+     away (a call cut while it dug the wither's room with a full inventory). [`docs/phases/star1.md`](phases/star1.md).
+   - **mode10** (runs only; the same test phase, not in `main`): five runs of `ac4-city-chest` with claude-haiku-5-5, one a city:
+     1 passed, no death, no warden. In the way: one warning of the three allowed waited out for 10 minutes or taken for the end, no
+     quiet way to a chest (3 of 5 runs), `mc.sneakTo` hung on a ladder (the sneak key holds the body there), a chest looked into
+     before the take (the warning cut the program between). [`docs/phases/mode10.md`](phases/mode10.md).
+   - **mode11** (unit tests; server tests; five runs; the same test phase, not in `main`; the owner: careful before the last warning
+     only, the ladder, wool to shield a chest): in the deep dark's mode the first two warnings of a shrieker change nothing of what the
+     body does and the third does what every one did (`carefulFrom`); a storage call goes to its chest crouched, sets the fewest
+     blocks of wool between the lid, the sensors and their shriekers, and opens it unheard or not at all with none carried
+     (`src/body/chestShield.ts`); `mc.sneakTo` lets the key go for the slide down a ladder, takes the step up the plugin stands
+     before and, with no way as it is, plans once more with wool for steps and bridges and with digs no sensor hears. Five runs of
+     `ac4-city-chest` with claude-haiku-5-5, one a city: 5 passed (mode10: 1), 170 to 320 s, 0 to 2 warnings, no warden. A drop of
+     four onto a block set in the fall, which that second plan took five times there (one warning, four cut programs), is out of it
+     since; so are wool over a ladder the way crosses and a forward key held against the plugin's back key before a bridge (both hung the
+     fixed program at city B). The same five again on that code: 5 passed, 207 to 307 s and 835 at D, where one of the three chests was a
+     dungeon's beside its zombie spawner; 0 to 2 warnings, no warden, no cut drop, the chest 12 over the floor at city A reached. Open: a
+     sensor no wool shuts off. [`docs/phases/mode11.md`](phases/mode11.md).
+   - **mode12** (unit tests; a server test; a run; the same test phase, not in `main`): two findings of mode11's last run at city D. What
+     runs beside a spawner is cut for breaking it only where that chore may begin (`spawnerKnobs.heldAsked`; before, a `defend` beside a
+     dungeon near the city was cut and begun again every few hundred milliseconds, on a test server 9 cuts to 0), and the chest
+     scenario leaves out chests beside a spawner (`withoutDungeons`). [`docs/phases/mode12.md`](phases/mode12.md).
+     The branch `mode1-deep-dark` with the rounds from mode1 to here is in `main` since 2026-12-29 (the owner's word); "not in `main`"
+     in their entries says how it was when they were written.
+   - **golem1** (unit tests; server tests of the build, of seven stands and of the skill, the knob off and on; the script agent's
+     runs; the branch `claude/iron-golem-ba013b`, cut from `mode1-deep-dark`; the owner: the bot builds an iron golem itself and
+     beats it with as little health lost as can be, "a block in the wall or 3 blocks up, this has to be tested"): the second task
+     mode, `iron_golem`, with one skill, `mc.fightGolem`. The T of iron blocks is laid flat, the head last (`golemBuild.ts`, which
+     mends a golem with ingots too and serves the wither's round). Measured on easy with an iron sword: a golem of the bot's own
+     never strikes back and never comes, so it is beaten on open ground; a natural one killed the bot on open ground in 5 of 6
+     fights (2 of 3 in full iron), a pillar three high held only on level ground (one block to step on and the bot was struck off
+     it in 6 of 6), a niche in a wall and a hole one wide and two deep cost no health in any fight. The skill digs the hole: 0
+     health lost with and without armour. golem1b, the first
+     runs with a model (claude-haiku-5-5, 11 of 11 passed): a golem that had walked up to the hole struck the bot on its way back
+     (3 dead in 6 on the server, now 0 lost in 7), `heal_up` and the flight took it out of the hole, the chores spent the golem's
+     iron: mended. [`docs/phases/golem1.md`](phases/golem1.md).
+   - **mode13** (unit tests; the router's series with two models; three short runs; the owner's word of 2026-12-29: the modes are standard
+     behaviour, nothing is to be switched on first, the router decides): the setting `BRAIN_MODES` is gone. Every task mode is offered to the
+     router for every task (`ROUTER_GROUPS`), `Scenario.modes` is only the label of a scenario's kind, `BRAIN_ROUTER=rules` is a routing by the
+     words in every process, and the net's words leave out a wither skeleton (`apart`). The three modes' series: 407 tasks, none wrong with
+     either model. `router.series.ts`: gpt-6-luna 0 of 349 wrong, claude-haiku-5-5 2 to 6 of 349 in six runs against 1 or 2 of 345 on `main`, the same
+     few sentences about a number of agents and a tower; no task got a mode that is not its. [`docs/phases/mode13.md`](phases/mode13.md).
+   - **bench1** (unit tests, the export tried on traces of three real whole runs, the site looked at with made-up data; the owner's
+     request of 2026-12-29): the guide's site has a Benchmarks part: whole runs, models compared, the method, the data. The
+     statistics' record names the model, the tokens by model, the seed and the conditions; `npm run stats -- export` makes a
+     series of them from any number of machines, and the site reckons its figures from the series at its build. No series was
+     there yet. [`docs/phases/bench1.md`](phases/bench1.md).
+   - **bench2** (unit tests, every series checked against its raw traces, the site built and looked at): whole runs of December 2026
+     as 18 series of the Benchmarks pages, 15 of gpt-6-luna and 3 of claude-haiku-5-5. The export takes a run started again in a
+     world that another run's trace says was judged by its spawn as judged, and a run that ended because the model's account had
+     no money left as `no_credit`, which does not count (the owner's word). gpt-6-luna's price has the cache write. The round's
+     record stays in the private repository.
+   - **bench3** (unit tests, the new series checked against their raw traces, the site built and looked at): the Benchmarks pages
+     tell two aims apart, the owner's word of 2026-12-29: runs made to finish the game, and the search for a fast run (three hours,
+     slow runs stopped), which has a page of its own. All 41 whole runs on record that finished the game are in, and one that
+     killed the dragon and did not come home; before, 15 were. [`docs/phases/bench3.md`](phases/bench3.md).
+   - **bench4** (every run checked against its raw trace, the site built and looked at): 24 whole runs of 30 December 2026 as four
+     series of the Benchmarks pages, one version of the code, eight hours a run, no run stopped by a rule: claude-haiku-5-5 6 of 17,
+     claude-sonnet-5-6 3 of 4, claude-opus-5-6 2 of 2, claude-fable-5-2 1 of 1. The pages now hold 53 runs that finished the game.
+     [`docs/phases/bench4.md`](phases/bench4.md).
+   - **bench5** (unit test, the site built and looked at): the newest runs on top of the Benchmarks pages, and the README, the guide and
+     `AGENTS.md` after those runs: the measured 12 of 24 in place of "most runs end at their first death".
+     [`docs/phases/bench5.md`](phases/bench5.md).
+   - **bench6** (unit test, the site built and looked at): the ten fastest finishes of all runs in one table under "How fast can it
+     finish the game?", the newest day's runs marked. [`docs/phases/bench6.md`](phases/bench6.md).
+   - **pub18** (the exported tree built and tested on its own; no server, no model; the owner's word of 2026-12-30): the check
+     before the task modes, the body's rounds since pub17 and the Benchmarks pages are published: every added line by pattern, the
+     new records, pages, packs and series files read, the code read in groups. One fault of the pages' figures was mended: a series'
+     first and last day were each other's since bench5 ("Runs made: 2026-12-13 to 2026-11-29"). The rest were texts: the owner's
+     words left in German in two records, run folders named by their start, paths that are not in the repository, slips against a
+     record's own table, the guide's word on a wither that outlives its fight and on a long prompt's price, which the dashboard's
+     dollar count left out. What the reading found in the code is listed for rounds of its own. After the owner's answers two of
+     them were made before the publication (llm5, mode14, below), and the comments that no longer held were mended, two words of
+     the owner's left in German among them. [`docs/phases/pub18.md`](phases/pub18.md).
+   - **corner1** (unit tests, the server test with the knob off and on; the owner: "as narrow as possible"):
+     tobycm15 run 02 drowned at full health in a shaft one wide through an iceberg, on its way up and near the air: the place the swim
+     stopped at for an air door lay diagonally behind a corner of ice, and the bot pressed into that corner for 9 s. `doorSpot` leaves out
+     a spot whose first step goes diagonally past two columns with no room for a body (`cornerShut`, `DOOR_CORNER1=off` the line); one of
+     them open, or anything less than a whole solid block in them: as before. Over four recorded places 50 of 30,952 spots differ,
+     each one no body gets to by a straight way. On a test server in the run's shaft, from the run's height: off, 3 of 3 dead at 15.5 s
+     where the run died; on, 3 of 3 in the air after 9.1 s, health 12 to 14. A cell lower the reaction takes another way and nobody dies
+     either way (off 3 s at the corner, on none). [`docs/phases/corner1.md`](phases/corner1.md).
+   - **breath1** (unit tests, a count over the recordings, the server test with the knob off and on; the same owner's word): tobycm15
+     run 13 stood in the End over a fireball's cloud one level under its feet, unhurt, when the dragon was about to charge it, and dug its
+     hole two deep into that cloud: three hurts of 4 in 3 s, dead before the dragon had come. No hole is dug any more whose bottom
+     lies in a cloud by the radius it has 14 s on: the nearest column round it that is clear, else blocks round the bot where it
+     stands (`chargeSite`, `DRAGON_HOLE_BREATH1=off` the line). With no cloud, or one on the feet's own level, the hole of before. Of the 87
+     such reactions of tobycm12 to tobycm15 with a recording it would have changed one, the death.
+     On a test server, a real charge over such a cloud: off, 4 to 6 hurts of the breath in the hole, 2 of 3 dead; on, no hurt in 3. With no
+     cloud or one on the feet's level the same hole either way.
+     [`docs/phases/breath1.md`](phases/breath1.md).
+   - **llm5** (unit tests, the Benchmarks' figures reckoned before and after, five real calls of the model whose count agrees
+     with a reckoning from the provider's own token counts; the owner: "Haiku should count correctly"): the
+     spending budget counts a call whose prompt is over 100,000 tokens at the model's prices for such a call (`long` in a model's
+     price; `costOf`). Claude Haiku 5.5 costs five times as much there, and its conversations reach that length before each
+     compaction: with one price for every call the count came to about 70 % of the cost, so a dollar limit was passed by four
+     tenths. A settings file of before gets the list's long prices for that model when it is read. The three newer Claude
+     models (claude-fable-5-2, claude-opus-5-6, claude-sonnet-5-6) have a price in the list; a dollar limit counted their tokens
+     only. [`docs/phases/llm5.md`](phases/llm5.md).
+   - **mode14** (unit tests, a server test in a real ancient city, one run with a model of two tasks one after the other; the
+     owner's question of the same day): a task's modes end with the task. The body was told them at a
+     task's start and kept them until the next one's, so an agent that waited after a task of the deep dark had the ancient
+     city's zone off and passed over two warnings of a sculk shrieker. The brain takes them back when the task's run ends,
+     however it ends; the body then has the rules of every task, with which eight of eight runs got out of a city unwarned
+     (`ac9-city-leave`, mode4). [`docs/phases/mode14.md`](phases/mode14.md).
    - **tower1c** (unit tests, the server test's three new arms; the owner: "the number of pickaxes should be counted too:
      one and the makings of a spare, only 2 stacks, then not gathered in the overworld but always in the End"): where the
      pickaxes carried make the gate's way (2 of stone or 1 of iron or better, `endKit.ts` `pickaxesWayHolds`) the kit at

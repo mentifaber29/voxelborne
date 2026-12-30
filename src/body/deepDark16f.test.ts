@@ -38,6 +38,7 @@ import {
   warningText,
   type Warnings
 } from "./deepDark";
+import { LAST_WARNING, carefulFrom, setTaskModes, taskModeKnobs } from "./taskMode";
 
 // z15i-s11's world: the five sculk shriekers within 64 of the death at (-13944, -41, -2541), every one can_summon.
 const SHRIEKERS: Array<[number, number, number]> = [[-13932, -46, -2575], [-13951, -41, -2539], [-13926, -44, -2520], [-13959, -45, -2504], [-13924, -41, -2511]];
@@ -199,4 +200,42 @@ test("16f the walks' goals: the leave's nearest out of the reach by the way; the
   // Kept out of the reach: the clear one inside a ball left out.
   const [far] = shriekerZonesOf([{ x: 0, y: 0, z: 30 }], 1, 10, 0);
   assert.deepEqual(quietGoal(cells, w, { x: 2, y: 0, z: 0 }, (c) => !inZone(far, { x: c.x + 0.5, y: c.y, z: c.z + 0.5 })), { x: 20, y: 0, z: 0, steps: 22 });
+});
+
+test("mode11: in the deep dark's mode the first two warnings keep the body out of nothing, the third as every one does in any other task", () => {
+  const bot = fakeBot({ x: -13949.5, y: -41, z: -2539.5 });
+  forgetWarnings(bot);
+  forgetCities(bot);
+  for (const [x, y, z] of SHRIEKERS) noteCityBlock(bot, { x, y, z }, "sculk_shrieker", 1, true);
+  const stand = { x: -13944, y: -41, z: -2541 };
+  const t = Date.now();
+  assert.equal(carefulFrom(bot), 1, "no mode: from the first");
+  setTaskModes(bot, ["deep_dark"]);
+  assert.equal(carefulFrom(bot), LAST_WARNING);
+  for (const [i, level] of [1, 2].entries()) {
+    assert.equal(noteShriek(bot, FIRST, t + i * 20_000), true);
+    assert.equal(warnedZones(bot, t + i * 20_000).length, 0, `warning ${level}: no zone`);
+    assert.equal(inWarnedReach(bot, stand, t + i * 20_000), false);
+  }
+  // The same count in a task without the mode, and with the knob off: 16f's five balls.
+  setTaskModes(bot, []);
+  assert.equal(warnedZones(bot, t + 21_000).length, 5);
+  setTaskModes(bot, ["deep_dark"]);
+  taskModeKnobs.warnings = false;
+  try {
+    assert.equal(warnedZones(bot, t + 21_500).length, 5);
+  } finally {
+    taskModeKnobs.warnings = true;
+  }
+  assert.equal(noteShriek(bot, FIRST, t + 40_000), true);
+  assert.equal(warnedZones(bot, t + 40_000).length, 5, "the third: out of the shriekers' reach");
+  assert.ok(inWarnedReach(bot, stand, t + 40_000));
+  setTaskModes(bot, []);
+});
+
+test("mode11: the words at a warning in the mode; every other task's are as they were", () => {
+  assert.match(warningText(1, FIRST, 1.4, 10, 5, LAST_WARNING), /warning 1 of 4\. No warden comes at this one: go on with your work.*from warning 3 on the body keeps out/);
+  assert.match(warningText(2, FIRST, 1.4, 20, 5, LAST_WARNING), /warning 2 of 4\. No warden comes at this one.*The next one is the last before a warden's/);
+  for (const level of [3, 4]) assert.equal(warningText(level, FIRST, 1.4, 30, 5, LAST_WARNING), warningText(level, FIRST, 1.4, 30, 5));
+  assert.match(warningText(1, FIRST, 1.4, 10, 5), /no stand, fight, cooking or meal in it/);
 });

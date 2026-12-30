@@ -31,11 +31,13 @@ test("every reflex that builds up is held to the rule: each step up in the refle
   // 11t: the walk's leg steps a block up off a floor by the lava (walkLegs.ts builtLeg): a program's walk, never a
   // reaction's (walkLegs.ts legsFit: no legs while a reflex steers).
   // w15: the steps up under a tall trunk (fellTree.ts) are a program's too: mc.collect, the model's call, taken down again at once.
-  const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.includes(".test.") && !f.includes(".itest.") && !f.includes(".series.") && f !== "pillar.ts" && f !== "climbRule.ts" && f !== "blazeCage.ts" && f !== "crystalHand.ts" && f !== "fellTree.ts" && f !== "walkLegs.ts");
+  // mode3: the sand trap's one step up at the ring's last corner (sandTrap.ts) is a program's too: mc.buryWarden, the model's call.
+  const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.includes(".test.") && !f.includes(".itest.") && !f.includes(".series.") && f !== "pillar.ts" && f !== "climbRule.ts" && f !== "blazeCage.ts" && f !== "crystalHand.ts" && f !== "fellTree.ts" && f !== "sandTrap.ts" && f !== "walkLegs.ts");
   assert.equal(readFileSync(join(dir, "walkLegs.ts"), "utf8").split("\n").filter((line) => /\bstepUp(OrWhy)?\(ctx/.test(line) && !/^\s*(import|export|\/\/|\*)/.test(line)).length, 1, "the leg's step up only");
   assert.equal(readFileSync(join(dir, "crystalHand.ts"), "utf8").split("\n").filter((line) => /\bstepUp(OrWhy)?\(ctx/.test(line) && !/^\s*(import|export|\/\/|\*)/.test(line)).length, 1, "the crystal's tower only");
   assert.equal(readFileSync(join(dir, "blazeCage.ts"), "utf8").split("\n").filter((line) => /\bstepUp(OrWhy)?\(ctx/.test(line) && !/^\s*(import|export|\/\/|\*)/.test(line)).length, 1, "the cage's lift only");
   assert.equal(readFileSync(join(dir, "fellTree.ts"), "utf8").split("\n").filter((line) => /\bstepUp(OrWhy)?\(ctx/.test(line) && !/^\s*(import|export|\/\/|\*)/.test(line)).length, 1, "the steps under a trunk only");
+  assert.equal(readFileSync(join(dir, "sandTrap.ts"), "utf8").split("\n").filter((line) => /\bstepUp(OrWhy)?\(ctx/.test(line) && !/^\s*(import|export|\/\/|\*)/.test(line)).length, 1, "the sand trap's step up only");
   const calls: string[] = [];
   for (const file of files) {
     const lines = readFileSync(join(dir, file), "utf8").split("\n");

@@ -52,6 +52,7 @@ import { sectionsThatMayHold } from "./findBlocks";
 import { inSightOnly, perceptionOf } from "./perception";
 import { placedAt } from "./placed";
 import { cachedVisibleSurface, entityInSight, eyePosition, viewDistance, visibleSurfaceOf } from "./sight";
+import { cityOpen } from "./taskMode";
 
 /**
  * 15k: the ancient city zones at all (off: the line; what is seen is still noted, cityFootprint); `deepDark`: the record's
@@ -59,6 +60,14 @@ import { cachedVisibleSurface, entityInSight, eyePosition, viewDistance, visible
  * up and down round the sculk shriekers seen that can summon a warden (the world's own: can_summon), none in a city's zone.
  */
 export const ancientCityKnobs = { zone: true, deepDark: false };
+
+/**
+ * mode1 (taskMode.ts): the zone holds for this bot: the knob on, and its task not one of the deep dark's mode (a task that
+ * is to go into an ancient city: the zone bars nothing in it and is not told; what is seen is noted all the same).
+ */
+export function cityZoneOn(bot: Bot): boolean {
+  return ancientCityKnobs.zone && !cityOpen(bot);
+}
 
 /** An ancient city's own blocks: no other structure of the overworld is built of them (the record's census of z15i-s11's world). */
 export const CITY_BLOCKS: ReadonlySet<string> = new Set([
@@ -303,7 +312,7 @@ function readZones(book: Book): BastionZone[] {
 export function cityZones(bot: Bot, now = Date.now()): BastionZone[] {
   const book = books.get(bot);
   if (!overworld(bot) || (book && now < book.allowUntil)) return [];
-  const cities = ancientCityKnobs.zone && book ? readZones(book) : [];
+  const cities = cityZoneOn(bot) && book ? readZones(book) : [];
   const warned = warnedZones(bot, now);
   return warned.length === 0 ? cities : [...cities, ...warned];
 }
@@ -489,7 +498,7 @@ export function watchCities(bot: Bot, report: (detail: string, zone: BastionZone
         const cost = Date.now() - now;
         nextBlocks = Date.now() + Math.max(CITY_BLOCK_LOOK_MS, cost * 50);
       }
-      if (ancientCityKnobs.zone && (book.dirty || book.zones.length > book.told.length)) tellNew(bot, book, report);
+      if (cityZoneOn(bot) && (book.dirty || book.zones.length > book.told.length)) tellNew(bot, book, report);
     } catch {
       // a look that failed is no reason to stop looking
     }

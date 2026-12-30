@@ -11,6 +11,7 @@ import type { ScenarioSetup } from "./scenario";
 import { stopHits, watchHits } from "./hits";
 import { traceLoopLag } from "./lagTrace";
 import { findOceanStronghold } from "./oceanStronghold";
+import { startInDeepDark } from "./deepDarkStart";
 import { ARENA_START, DRILLS, LEVELS, groundOf, type ArenaSpec } from "./arena/knobs";
 import { placeOf, resetArena, sweepEntities, toWorld } from "./arena/ground";
 import { layDrill } from "./arena/run";
@@ -1315,6 +1316,19 @@ export async function prepareBot(
   await cmd(`clear ${name}`);
   await cmd(`effect clear ${name}`);
 
+  /** The scenario's items and commands (what is worn), once: at the end, or where a start wants them before it sets the bot down. */
+  let kitGiven = false;
+  const giveKit = async (): Promise<void> => {
+    if (kitGiven) return;
+    kitGiven = true;
+    for (const { item, count } of setup?.give ?? []) {
+      await cmd(`give ${name} ${item} ${count}`);
+    }
+    for (const command of setup?.commands ?? []) {
+      await cmd(command.replaceAll("{bot}", name));
+    }
+  };
+
   let { x, z } = requestedOrigin ?? randomOrigin();
   /** Further spots to try if spreadplayers refuses the first (all water, say). */
   let alternatives: Array<{ x: number; z: number }> = [];
@@ -1331,6 +1345,15 @@ export async function prepareBot(
   } else if (setup?.waterArena) {
     // The water arena (6d): the lake laid, the bot at the drill's place, its spawn on the west shore.
     await startInWaterArena(bot, cmd, (c) => rcon.send(c), setup.waterArena, trace);
+    watchHits(bot, trace);
+  } else if (setup?.deepDark) {
+    // mode4b (docs/phases/mode4.md): the kit before the bot is set down. A piece of armour put on by command is heard
+    // by a sculk sensor as one a player puts on is (measured: a helmet set 4 blocks from a sensor clicked it and the
+    // shrieker beside it warned; a teleport, a give and an effect did not), so a stand with a sensor in hearing began
+    // each run with one of the four warnings gone, 2 s in, before the agent had done anything.
+    await giveKit();
+    // mode1: by a real ancient city (the server's locate from the origin), at its depth; a warden beside it for a fight.
+    setupMarks.set(bot, await startInDeepDark(bot, cmd, setup.deepDark, { x, z }, trace, { moved: (ms) => nextForcedMove(bot, ms), loaded: () => loadChunks(bot), sleep, ask: (c) => rcon.send(c) }));
     watchHits(bot, trace);
   } else if (setup?.nether) {
     // A requested origin is in overworld coordinates, an eighth of them in the Nether. A random one is
@@ -1393,7 +1416,7 @@ export async function prepareBot(
     alternatives = Array.from({ length: 5 }, () => randomOrigin());
   }
 
-  if (!setup?.nether && !setup?.end && !setup?.arena && !setup?.waterArena) {
+  if (!setup?.nether && !setup?.end && !setup?.arena && !setup?.waterArena && !setup?.deepDark) {
     // 6a: each hit's source in every start, the overworld's too (trace only; r1 R187's stair death
     // had none: who hit the bot from where was not in its trace).
     watchHits(bot, trace);
@@ -1480,13 +1503,9 @@ export async function prepareBot(
   // In the Nether the respawn anchor beside the start already holds the spawn point. In the End
   // there is none (a death respawns in the overworld, as in the game).
   // 6e: the body keeps the spawn cell free and its floor whole (spawnCell.ts), as a player who set it knows where it is.
-  if (!setup?.nether && !setup?.end && !setup?.arena && !setup?.waterArena && !setup?.portalRoom) noteSpawnPointSet(bot, await cmd(`execute as ${name} at @s run spawnpoint @s ~ ~ ~`), "the start");
-  for (const { item, count } of setup?.give ?? []) {
-    await cmd(`give ${name} ${item} ${count}`);
-  }
-  for (const command of setup?.commands ?? []) {
-    await cmd(command.replaceAll("{bot}", name));
-  }
+  // mode1: the deep dark's start has set it at the surface over the stand (deepDarkStart.ts).
+  if (!setup?.nether && !setup?.end && !setup?.arena && !setup?.waterArena && !setup?.portalRoom && !setup?.deepDark) noteSpawnPointSet(bot, await cmd(`execute as ${name} at @s run spawnpoint @s ~ ~ ~`), "the start");
+  await giveKit();
   if (setup?.returnPortal) {
     const at = await placeReturnPortal(cmd, bot, setup.returnPortal.offsets, trace);
     setupMarks.set(bot, { returnPortal: at });

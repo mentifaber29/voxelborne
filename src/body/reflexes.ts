@@ -101,6 +101,11 @@ import { SHOOT_GHAST_MS, ghastToShoot, shootGhast } from "./ghastBow";
 import { BIG_CUBE, CUBES, cubeSize, fightCubes, touchRadius } from "./cubeFight";
 import { cubeCutsNoMeal, cubeLetBe, fightLetsBe, letBeKnobs, msCharged, noteStrike, smallCubeAbout, smallCubeAtRim, smallMagmaCube, smallSwarmKnobs, stepWantsCubes, SWARM_RADIUS, swarmFought, SWAT_WITHIN_MS, swatFirst, swatFirstKnobs, swatOnce, swatWeapon, swatWhyNot, swatWith, watchHand, type SwatState } from "./smallCubes";
 import { cagePhase, fireIsTheCages, insideCage, salvoWalk } from "./cagePhase";
+import { golemFight } from "./golemPhase";
+import { trapPhase, trapPhaseKnobs } from "./trapPhase";
+import { witherPhase } from "./witherPhase";
+import { RUN_FROM, RUN_LIMIT_MS, atRefuge, expectRun, noteRefuge, runExpected, wardenRun, wardenRunKnobs } from "./wardenRun";
+import { cityHoldsChores, cityHoldsMeal } from "./cityPass";
 import { junkWanted, throwOutJunk } from "./junk";
 import { makeRoom, roomWantedBetween, roomWords } from "./makeRoom";
 import { afterLavaKnobs, burningWithWaterAtHand, escapeLava, escapeLimitMs, fireWaterAtHand, inLavaNow, putOutFire } from "./lavaEscape";
@@ -166,11 +171,12 @@ import { bearAnswer } from "./bearAnswer";
 import { brutesWeighed } from "./bruteSprint";
 import { PERCH_STRUCK_MS, holdOnPerch, perchHoldKnobs } from "./perchHold";
 import { TRIDENT_SIGHT, belowFromRest, noteTridentBelow, tridentBelowNow, tridentBelowUnderWay, tridentThrower } from "./tridentSight";
+import { LEAVE_NEST_MS, leaveNest, leaveNestWanted } from "./nest";
 import { inOutpostZone, leaveOutpost, leaveWanted, outsideOutposts } from "./outpost";
 import { PAIR_WITHIN, closeInWanted, cycleKinds, noRestInPillagerSight, pairFlight, pillagerKnobs } from "./pillagers";
 import { cycleKindsWithPiglins, cycleTakes } from "./piglinBolts";
 import { BASTION_LEAVE_MS, bastionLeaveWanted, leaveBastion, outsideBastions } from "./bastion";
-import { BOOM_CLEAR, QUIET_CLEAR, QUIET_KNOWN, answerWarning, attacksNow, boxAway, deepDarkKnobs, freshWarning, inWarnedReach, readWarden, wardenKnown, wardenWords, warningState } from "./deepDark";
+import { BOOM_CLEAR, QUIET_KNOWN, answerWarning, attacksNow, boxAway, deepDarkKnobs, freshWarning, inWarnedReach, quietStartsWithin, readWarden, wardenKnown, wardenWords, warningState } from "./deepDark";
 import { LEAVE_MS, QUIET_MS, leaveShriekers, quietAway } from "./deepDarkWalk";
 import { stuckBody } from "../core/stuck";
 import { ReactionLoops, loopWords } from "./reactionLoop";
@@ -179,7 +185,7 @@ import { lockMobs, lockNowOf, lockSignsOf, watchLockSigns } from "./reactionLock
 import { WARDEN_AGAIN_MS, WARDEN_CHORES, boomFreeReader, boomStillNear, byWarden, choreHoldText, pickWardenRefuge, walkDistanceReader, wardenDistanceReader, wardenHoldsChores, shriekerSilenced, wardenInBoomReach, wardenWalkOf, wardenWayReader, wardensWeighed } from "./wardenFlight";
 import { GO_BELOW_MS, goBelow, goBelowWanted, handsOver } from "./nightBelow";
 import { bedRoomKnobs } from "./placeRoom";
-import { PUT_OUT_MS, AT_HAND as SPAWNER_AT_HAND, inSpawnerReach, meansOf, outsideSpawners, putOutSpawner, putOutWanted, spawnerWalkCut } from "./spawners";
+import { PUT_OUT_MS, AT_HAND as SPAWNER_AT_HAND, inSpawnerReach, meansOf, outsideSpawners, putOutSpawner, putOutWanted, spawnerKnobs, spawnerWalkCut } from "./spawners";
 import { CUT_WEB_MS, LEAVE_WEB_MS, cutOutOfWeb, leaveWebOnFoot, webCutWanted, webLeaveWanted } from "./webCut";
 import { programStand, sealedForTick } from "./wallGap";
 import { crowdCutCarried, crowdCutWide, flightRead } from "./crowdCut";
@@ -1510,7 +1516,8 @@ export class Reflexes {
     // reflex's), the blaze cage's, a hovering shooter or a ghast (not gone after: cover and the shield are
     // their answers), the dragon (the program's), the bot in walls round it.
     // 26a: nor a creaking bound to its heart's (face_creaking answers its blows).
-    if (this.host.activity.fighting || cagePhase(bot) || NOT_CHASED.has(last.name) || NO_MELEE.has(last.name) || LEFT_TO_THE_PROGRAM.has(last.name) || sealedAround(bot) || creakingLetBe(entity, creakingSightOf(bot))) return;
+    // wither1: nor the wither's skulls in its fight (the golems fight it).
+    if (this.host.activity.fighting || cagePhase(bot) || witherPhase(bot) || NOT_CHASED.has(last.name) || NO_MELEE.has(last.name) || LEFT_TO_THE_PROGRAM.has(last.name) || sealedAround(bot) || creakingLetBe(entity, creakingSightOf(bot))) return;
     const r1 = (v: number): number => Math.round(v * 10) / 10;
     const where = entity?.position
       ? `at (${r1(entity.position.x)}, ${r1(entity.position.y)}, ${r1(entity.position.z)}), ${r1(entity.position.distanceTo(bot.entity.position))} off, ${entityInReach(bot, entity).ok ? "in reach" : "out of reach"}, ${entityInSight(bot, entity) ? "in sight" : "out of sight"}, ${describeEntity(bot, entity).kind}${isDead(bot, entity) ? ", dead" : ""}`
@@ -2118,7 +2125,9 @@ export class Reflexes {
     // 20e (webCut.ts, cobwebKnobs.cutOut; the owner's word after z20a-s1): the box in a cobweb with a sword carried: cut out of
     // it at once, before any reaction but those that save the bot from lava, fire, air, a wall at the head, magma or a hurting block;
     // with a mob that strikes at hand the fight where it stands first (cobwebKnobs.handFirst: null meanwhile).
-    const webbed = cobwebKnobs.cutOut && !lava && !fire ? webCutWanted(bot) : null;
+    // nest1: a cut that goes before the fight because it is short does not break off the breaking of a spawner (webSpawner20e: each bite
+    // threw the bot into the next web, and five jobs in a row were cut short 3.7 to 1.8 from the spawner; the line's job went on and broke it).
+    const webbed = cobwebKnobs.cutOut && !lava && !fire ? webCutWanted(bot, Date.now(), this.current?.name === "break_spawner") : null;
     // 20e2 (webCut.ts leave_web, cobwebKnobs.walkOut; the owner's word on 20e's questions): in a cobweb with no sword or shears:
     // out of it on foot at once, or once a walk under way is stuck in it; the hand only where the walk gets nowhere. Read every
     // tick (its watch of a walk's way), with the same place as the cut's.
@@ -2288,7 +2297,7 @@ export class Reflexes {
         // 16f (deepDarkKnobs.boom): one that attacks within its sonic boom's reach too (the flight out of it next).
         // 16k (wardenFlight.ts): one that attacks in its sonic boom's reach too (the flight out of it next), not soon after one
         // that found no way out of it.
-        const wardenNear = sealedIn(bot) ? undefined : (knownHostiles(bot, deepDarkKnobs.quiet ? QUIET_KNOWN : deepDarkKnobs.boom ? BOOM_CLEAR : WARDEN_RANGE).find((e) => neverFought(e.name) && (e.distance <= WARDEN_RANGE || (deepDarkKnobs.boom && e.distance < BOOM_CLEAR - 1 && attacksNow(bot, bot.entities[e.id])) || (deepDarkKnobs.quiet && boxAway(e.position, bot.entity.position) < QUIET_CLEAR && !attacksNow(bot, bot.entities[e.id])))) ?? (Date.now() >= this.wardenAgain ? wardenInBoomReach(bot) : undefined));
+        const wardenNear = sealedIn(bot) ? undefined : (knownHostiles(bot, deepDarkKnobs.quiet ? QUIET_KNOWN : deepDarkKnobs.boom ? BOOM_CLEAR : WARDEN_RANGE).find((e) => neverFought(e.name) && (e.distance <= WARDEN_RANGE || (deepDarkKnobs.boom && e.distance < BOOM_CLEAR - 1 && attacksNow(bot, bot.entities[e.id])) || (deepDarkKnobs.quiet && boxAway(e.position, bot.entity.position) < quietStartsWithin() && !attacksNow(bot, bot.entities[e.id])))) ?? (Date.now() >= this.wardenAgain ? wardenInBoomReach(bot) : undefined));
         // 16f (deepDark.ts): a sculk shrieker's warning with the bot in the shriekers' reach cuts a fight, the cook or a chore there.
         const warned = deepDarkKnobs.warned && freshWarning(bot) > 0 && SHRIEKER_KEPT_OUT.has(this.current.name) && inWarnedReach(bot, bot.entity.position) && !wardenKnown(bot);
         // Not while no flight may start (5x: within 10 s of one that found no way out, the defend reflex
@@ -2334,12 +2343,18 @@ export class Reflexes {
           // to a blow, a second mob at hand or about it; the fight or the flight next, the job again once quiet.
           this.choreCutNow = true;
           this.current.controller.abort(`the walk to the spawner gives way: ${spawnerWalkCut(bot, this.atHandCount())}`);
+        } else if (!sealedIn(bot) && !sealedAround(bot) && (this.current.name === "break_spawner" || this.atHandCount() === 0) && leaveNestWanted(bot)) {
+          // nest1 (nest.ts): in the reach of a nest of cave spider spawners with none at hand: out of it, whatever is under way; the
+          // way to one of them (the second one come in sight on it) at once.
+          this.choreCutNow = true;
+          this.current.controller.abort(`a nest of spawners: ${leaveNestWanted(bot)!.why}`);
         } else if (this.current.name !== "break_spawner" && !sealedIn(bot) && !sealedAround(bot) && !(pickaxeFightKnobs.stand && pickaxeFightKnobs.spawnerHold && this.pickStanding && this.atHandCount() > 0)) {
           // 8g (z2e-s8 at 48.62: a defend of 20 s at a skeleton beside its spawner): a fight or chore beside a spawner gives
           // way to putting it out (spawners.ts), at most one mob at hand.
           // 20e3 (pickaxeFight.ts): not the pickaxe's stand while one is at hand (its walk to the spawner bitten from behind).
           const job = putOutWanted(bot, this.atHandCount());
-          if (job) this.current.controller.abort(`a spawner to put out: ${job.why}`);
+          // mode12 (spawners.ts spawnerKnobs.heldAsked): only where the job may begin (the gate of its start, below).
+          if (job && !(spawnerKnobs.heldAsked && this.choreHeld("break_spawner"))) this.current.controller.abort(`a spawner to put out: ${job.why}`);
         }
       }
       this.shieldBeside();
@@ -2558,6 +2573,12 @@ export class Reflexes {
       }
       return;
     }
+    // mode3, THE SAND TRAP (trapPhase.ts, sandTrap.ts), set only by a mc.buryWarden call: no reaction here but the
+    // life-saving ones above. The deep dark's own answers (the leave at a shrieker's warning, the quiet way and the flights
+    // from a warden, a chore) would take the bot from the shrieker it calls with and from the warden it walls in and holds.
+    if (trapPhaseKnobs.standBack && trapPhase(bot)) return;
+    // wither1, THE WITHER'S FIGHT (witherPhase.ts, witherFight.ts), set only while a mc.fightWither call has a wither out: as above.
+    if (witherPhase(bot)) return;
     // 6p: the night's care at the surface by the gear (caution.ts), and the night for the trace (nightWatch.ts).
     const care = cautionOf(bot);
     noteNight(bot, care);
@@ -2661,6 +2682,41 @@ export class Reflexes {
     // 16f (deepDarkKnobs.boom, the attack drill: 15i's flight ended 14 off, inside its sonic boom's 15, the trail's retreat in
     // legs of 3 or 4 blocks, and the bot stood there under a boom of 6 each 5 s until it died at 44 s): from a warden known
     // within BOOM_CLEAR that attacks, the open flight (no way back along the trail) until none is within BOOM_CLEAR.
+    // mode5 (wardenRun.ts, docs/phases/mode5.md: five deaths of mode4's second wave, each flight ended 14 or 15 off a warden that
+    // walks as fast as the body sprints): from a warden known within RUN_FROM that attacks, 16k's refuge where the ground has one
+    // (a place out of its boom's reach it cannot follow to: the body stays there), else the run: on, in long legs, the jump key
+    // held on the straights, until it no longer attacks. Not from 16k's refuge, and not for WARDEN_AGAIN_MS after a run with no way on.
+    const runFrom = wardenRunKnobs.run && !sealed && Date.now() >= this.wardenAgain && !atRefuge(bot) ? knownHostiles(bot, RUN_FROM, "warden").find((e) => neverFought(e.name) && attacksNow(bot, bot.entities[e.id])) : undefined;
+    if (runFrom) {
+      return this.takeOver("flee", `${runFrom.name} ${runFrom.distance} blocks away, attacking: never fought, away from it at a run until it no longer attacks, never past it`, RUN_LIMIT_MS, async (ctx) => {
+        const from = ctx.bot.entity.position.clone();
+        expectRun(ctx.bot, true);
+        let fled: string;
+        try {
+          fled = await flee(ctx, null, this.rewind, BOOM_CLEAR);
+        } finally {
+          expectRun(ctx.bot, false);
+        }
+        const still = ctx.bot.entities[runFrom.id];
+        if (atRefuge(ctx.bot) || !still || !attacksNow(ctx.bot, still)) return fled;
+        const went = ctx.bot.entity.position.distanceTo(from);
+        // 16k's place looked for again after each leg of the run (wardenRun.ts `refuge`).
+        const toRefuge = async (): Promise<boolean> => {
+          expectRun(ctx.bot, true);
+          try {
+            await flee(ctx, null, this.rewind, BOOM_CLEAR);
+          } finally {
+            expectRun(ctx.bot, false);
+          }
+          return atRefuge(ctx.bot);
+        };
+        const run = await wardenRun(ctx, runFrom.id, toRefuge);
+        if (run.end === "no way") this.wardenAgain = Date.now() + WARDEN_AGAIN_MS;
+        // It no longer attacks: 16f's quiet way at the next tick.
+        if (run.end === "calm") this.choreCutNow = true;
+        return went >= 3 ? `${fled}; then ${run.text}` : run.text;
+      });
+    }
     const boomFrom = deepDarkKnobs.boom && !sealed ? knownHostiles(bot, BOOM_CLEAR - 1).find((e) => neverFought(e.name) && attacksNow(bot, bot.entities[e.id])) : undefined;
     if (boomFrom) return this.takeOver("flee", `${boomFrom.name} ${boomFrom.distance} blocks away, attacking: never fought, away out of its sonic boom's reach`, 15000, (ctx) => flee(ctx, null, this.rewind, BOOM_CLEAR));
     // 15i (z15i-s11, threats.ts neverFought): a warden known within WARDEN_RANGE: the flight at once, never a fight. 16f: with
@@ -2864,7 +2920,8 @@ export class Reflexes {
     if (belowWhy) {
       // 14w, the owner's word ("the first thing he should have done is craft a bed"; placeRoom.ts bedRoomKnobs.first): the bed first
       // when it can be had now (nightBed.ts bedWanted: no monster within the game's 8), the way below only after it.
-      const bedFirst = bedRoomKnobs.first ? bedWanted(bot, { busy: this.host.busy, fighting: this.host.activity.fighting, hand: (this.handLock ??= this.host.context(new AbortController().signal).hand) }) : null;
+      // pass1 (cityPass.ts): no bed set on an ancient city's ground (mode1b: one set among its shriekers).
+      const bedFirst = bedRoomKnobs.first && !cityHoldsChores(bot) ? bedWanted(bot, { busy: this.host.busy, fighting: this.host.activity.fighting, hand: (this.handLock ??= this.host.context(new AbortController().signal).hand) }) : null;
       if (bedFirst) return this.takeOver("sleep", bedFirst.why, BED_REACTION_MS, (ctx) => sleepTheNight(ctx, bedFirst));
       return this.takeOver("go_below", belowWhy, GO_BELOW_MS, async (ctx) => {
         const text = await goBelow(ctx, { flee: (c) => flee(c, this.retreatTrail(), this.rewind) });
@@ -2951,6 +3008,9 @@ export class Reflexes {
     // 16k (wardenFlight.ts): not with a warden known within 30 (choreHeld), nor the chores below.
     const spawnerJob = sealed || sealedAround(bot) || this.choreHeld("break_spawner") ? null : putOutWanted(bot, this.atHandCount(hostiles));
     if (spawnerJob) return this.takeOver("break_spawner", spawnerJob.why, PUT_OUT_MS, (ctx) => putOutSpawner(ctx, spawnerJob.spawner));
+    // nest1 (nest.ts): in the reach of a nest of cave spider spawners: out of it.
+    const nestLeave = sealed || sealedAround(bot) ? null : leaveNestWanted(bot);
+    if (nestLeave) return this.takeOver("leave_nest", nestLeave.why, LEAVE_NEST_MS, (ctx) => leaveNest(ctx, nestLeave.nest));
     // 7q: in a pillager outpost with pillagers about (none at hand): out of it, not after them (outpost.ts); zone1: with none about too.
     const leaveWhy = sealed ? null : leaveWanted(bot, hostiles, bot.health <= fleeAt(bot, hostiles), Date.now(), () => undergroundAt(bot));
     if (leaveWhy) return this.takeOver("leave_outpost", leaveWhy, 45000, (ctx) => leaveOutpost(ctx, { low: () => bot.health <= fleeAt(bot), below: () => undergroundAt(bot) }));
@@ -4041,7 +4101,8 @@ export class Reflexes {
     const lastResort = !chooseFood(bot) && bot.health < EAT_WHEN_HURT_BELOW_HEALTH && bot.food < HEALS_FROM_FOOD ? lastResortFood(bot) : null;
     // 16f (deepDark.ts): no meal in a sculk shrieker's reach while its warnings are up (a meal is heard), but a needed one (the
     // bar at 6, or the health at the flight's).
-    const shriekerHold = deepDarkKnobs.warned && bot.food > 6 && bot.health > FLEE_AT_HEALTH && inWarnedReach(bot, bot.entity.position);
+    // pass1 (cityPass.ts cityHoldsMeal): nor on an ancient city's ground within a sculk sensor's hearing, with the same two outs.
+    const shriekerHold = bot.food > 6 && bot.health > FLEE_AT_HEALTH && ((deepDarkKnobs.warned && inWarnedReach(bot, bot.entity.position)) || (hungry && cityHoldsMeal(bot)));
     // meal1 (mealStart.ts mealStartKnobs.reach, docs/phases/meal1.md; tobycm9's run 13: in the pearl hunt's fights with an angry
     // enderman at hand 11 meals begun, each cut at the next tick, the blow after each swap back to the sword 1.2 of its 6): no meal
     // begun that its cut ends at once, a known hostile in the sword's reach as the cut reads it (mealReachCut).
@@ -4291,7 +4352,8 @@ export class Reflexes {
     // 6p, the owner's word (nightBed.ts): at night at the surface, with a bed carried, the makings of one (3
     // wool of one colour and 3 planks) or the body's own bed near, the bot sleeps the night away when no
     // monster is near: between programs, and into a program's wait or walk.
-    const bed = bedWanted(bot, { busy: this.host.busy, fighting: this.host.activity.fighting, hand });
+    // pass1 (cityPass.ts): not on an ancient city's ground (a bed set there is heard).
+    const bed = cityHoldsChores(bot) ? null : bedWanted(bot, { busy: this.host.busy, fighting: this.host.activity.fighting, hand });
     if (bed) return this.takeOver("sleep", bed.why, BED_REACTION_MS, (ctx) => sleepTheNight(ctx, bed));
     // 6p: unarmed at night at the surface (caution.ts), and no bed to sleep the night away in (above): a
     // sword made from what is carried between programs, before a mob comes (by day only as a mob comes).
@@ -4448,7 +4510,7 @@ export class Reflexes {
     const read = this.healRead();
     const dimension = normalizeDimension(bot.game?.dimension);
     const dragon = dimension === "the_end" && Object.values(bot.entities).some((e) => e.name === "ender_dragon" && !isDead(bot, e));
-    const elsewhere = cagePhase(bot) !== null ? "the blaze cage" : dragon ? "the dragon fight" : this.host.activity.portalFight ? "the portal fight" : null;
+    const elsewhere = cagePhase(bot) !== null ? "the blaze cage" : dragon ? "the dragon fight" : this.host.activity.portalFight ? "the portal fight" : golemFight(bot) ? "the iron golem's fight" : null;
     const entity = bot.entity as unknown as { onGround: boolean; isInWater?: boolean; isInLava?: boolean };
     const steady = !!entity.onGround && !entity.isInWater && !entity.isInLava && !eyesInWater(bot) && !(bot as unknown as { vehicle?: unknown }).vehicle;
     const plan = read.shooterSees && healFirstKnobs.walls && !sealedAround(bot) ? wallPlanOf(bot) : null;
@@ -5854,7 +5916,8 @@ export class Reflexes {
   private quietFromWarden(sealed: boolean): { id: number; why: string } | null {
     const { bot } = this.host;
     if (!deepDarkKnobs.quiet || sealed || Date.now() < this.quietAgain) return null;
-    const wardens = knownHostiles(bot, QUIET_KNOWN).filter((e) => neverFought(e.name) && boxAway(e.position, bot.entity.position) < QUIET_CLEAR);
+    // mode5: within QUIET_FROM (deepDark.ts quietStartsWithin); the way itself ends QUIET_CLEAR from it.
+    const wardens = knownHostiles(bot, QUIET_KNOWN).filter((e) => neverFought(e.name) && boxAway(e.position, bot.entity.position) < quietStartsWithin());
     if (wardens.length === 0 || wardens.some((e) => attacksNow(bot, bot.entities[e.id]))) return null;
     const w = wardens[0];
     const entity = bot.entities[w.id];
@@ -5872,7 +5935,8 @@ export class Reflexes {
   }
 
   /**
-   * Why a chore does not begin now, or null: a warden near (16k, wardenHolds), or the chore circles (stuck1,
+   * Why a chore does not begin now, or null: a warden near (16k, wardenHolds), an ancient city's ground under the bot
+   * (pass1, cityPass.ts), or the chore circles (stuck1,
    * reactionLoop.ts: it began six times in five minutes for the same reason at one place, and waits). The second only
    * keeps a chore from beginning; one under way is never cut for it.
    */
@@ -5880,6 +5944,11 @@ export class Reflexes {
     const warden = this.wardenHolds(name);
     if (warden) return warden;
     const { bot } = this.host;
+    // golem1b (golemPhase.ts): nor in the fight with an iron golem, in its task mode: a chore would leave the hole.
+    if (golemFight(bot)) return "a fight with an iron golem goes on";
+    // pass1 (cityPass.ts): nor on an ancient city's ground, where a sculk sensor hears it.
+    const city = WARDEN_CHORES.has(name) ? cityHoldsChores(bot) : null;
+    if (city) return city;
     if (stuckBody() !== "on" || !bot.entity) return null;
     return this.loops.held(name, Date.now(), bot.entity.position);
   }
@@ -6253,7 +6322,7 @@ const HOGLINS = new Set(["hoglin", "zoglin"]);
 const QUIET_CHORES = new Set(["early_gear", "better_sword", "diamond_gear", "make_sword", "junk_out", "room", "fill_bucket", "leg_logs", "leg_gravel", "end_exit", "dig_out", "nether_gold", "heal_up"]);
 /** Reactions that run: no shield goes up beside them (a raised shield slows the bot to a walk; 5r). */
 // zone1: leave_bastion, as leave_outpost.
-const RUNNING = new Set(["flee", "flee_group", "flee_drowned", "leave_outpost", "leave_bastion"]);
+const RUNNING = new Set(["flee", "flee_group", "flee_drowned", "leave_outpost", "leave_bastion", "leave_nest"]);
 /**
  * 23a (floatingFloor.ts, reflexes.ts floorFirst): the reactions that go at once on a floating falling floor, with its refusals
  * lifted: what saves a life, the flights, and those that move away or must not wait (the creeper's blast, a web, a ghast's
@@ -6484,7 +6553,8 @@ const PAIR_FLIGHT_MS = 20000;
 
 /** How far a flight looks for those it runs from: 4 past its end; 13w: a bare flight from a walking shooter, past BARE_SHOOTER_RANGE. */
 function flightWindow(bot: Bot, safe: number): number {
-  return Math.max(FLEE_DISTANCE, safe, bareFlightFrom.has(bot) ? BARE_SHOOTER_RANGE : 0) + 4;
+  // mode5 (wardenRun.ts): the flight before a run weighs the warden it runs from, which is still out of its boom's reach.
+  return Math.max(FLEE_DISTANCE, safe, bareFlightFrom.has(bot) ? BARE_SHOOTER_RANGE : 0, runExpected(bot) ? RUN_FROM : 0) + 4;
 }
 
 /** 13w: a known walking shooter within BARE_SHOOTER_RANGE that sees the bot (from its eyes), the nearest. */
@@ -10026,6 +10096,8 @@ function stillNear(bot: Bot, e: EntityInfo, within = SAFE_DISTANCE): boolean {
   // 16k (wardenFlight.ts, the owner's "Yes, never past it"): a warden that attacks, while the bot is in its sonic boom's reach
   // (15 across, 20 up or down, through walls: 16f's flight ended 14 off it, a boom each 5.1 s).
   if (boomStillNear(bot, e)) return true;
+  // mode5 (wardenRun.ts): before a run, one that attacks within RUN_FROM (16k's refuge is looked for from there already).
+  if (runExpected(bot) && neverFought(e.name) && e.distance <= RUN_FROM && attacksNow(bot, bot.entities[e.id])) return true;
   if (e.name !== "witch") return false;
   // 9e: one within its follow range walks round the corner after the bot it lost from sight (the server test's "behind":
   // the rest two blocks round a corner, the witch at it 5 s later): out of its sight is not yet away from it.
@@ -10698,6 +10770,8 @@ async function fleeToRefuge(ctx: ActionContext, deadline: number, seal: SealWatc
           const allowedByWalk = outsideSpawners(bot, outsideBastions(bot, outsideOutposts(bot, byWalk), keepZone));
           fromWarden = pickWardenRefuge(allowedByWalk, at0, wardens, boomFreeReader(wardenWalk.cells, wardens), ruledOut);
         }
+        // mode5 (wardenRun.ts): no such place and a run to follow: no legs of 7 blocks not by it, the run is the caller's next.
+        if (!fromWarden && runExpected(bot)) break;
         if (!fromWarden) notByWarden = pickRefuge(allowed.filter((c) => !byWarden(at0, c, wardens)), { x: here.x, z: here.z }, near, ruledOut, legs > 0 ? start : undefined, ownWay);
         (bot as unknown as { emit(event: string, data: unknown): void }).emit("warden_flight_plan", { walk: wardenWalk.cells.length, truncated: wardenWalk.truncated, ms: Date.now() - t0, refuge: fromWarden ?? notByWarden, beyond: !!fromWarden });
       }
@@ -10830,6 +10904,14 @@ async function fleeToRefuge(ctx: ActionContext, deadline: number, seal: SealWatc
       if (gained < LEG_NO_GAIN && !shieldCut && !towardNow) ruledOut.add(`${refuge.x},${refuge.y},${refuge.z}`);
       if (legLog.length < 6) legLog.push(`${Math.round(gained)} in ${((Date.now() - legStart) / 1000).toFixed(1)} s ${outcome}`);
       legs += 1;
+      // mode5 (wardenRun.ts): at 16k's refuge (out of its boom's reach, where it cannot follow) before a run: the body stays, no run.
+      if (fromWarden && refuge === fromWarden && runExpected(bot)) {
+        const f = bot.entity.position;
+        if (Math.abs(f.y - refuge.y) <= 1.5 && Math.hypot(f.x - (refuge.x + 0.5), f.z - (refuge.z + 0.5)) <= 1.5) {
+          noteRefuge(bot, refuge);
+          break;
+        }
+      }
       // 20a: hit on the way: into the wall (19c's dig-in) or the walls where it stands; nothing of either, the flight on.
       if (digHit && digIn) {
         digTried = true;

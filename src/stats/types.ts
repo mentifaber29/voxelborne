@@ -27,9 +27,16 @@ export const PEARLS_TARGET = 12;
 /**
  * Bump when the extraction changes what a record says: the backfill then writes every record anew (those whose traces
  * it reads). 2: stats2 (docs/phases/stats2.md), a void death's message ("fell out of the world") read as the void,
- * not a fall.
+ * not a fall. 3: bench1 (docs/phases/bench1.md), what a published benchmark needs and a record did not say: the model
+ * and its effort, the tokens of each model, the world's seed, the goal, the difficulty, the limit of model calls.
  */
-export const EXTRACTOR_VERSION = 2;
+export const EXTRACTOR_VERSION = 3;
+
+/**
+ * bench1: a prompt over this many tokens is counted apart (ModelUsage.long): one provider bills such a request at other
+ * prices, its cached part too, so a run's cost cannot be told from its totals.
+ */
+export const LONG_PROMPT_TOKENS = 100_000;
 
 /** A run's end as the runner wrote it (summary.ts Outcome); "running" and "aborted" when its trace has no end. */
 export type RunOutcome = "success" | "timeout" | "died" | "gave_up" | "agent_error" | "harness_error" | "budget_exceeded" | "disconnected" | "stage_cut" | "running" | "aborted" | string;
@@ -89,6 +96,38 @@ export interface RunUsage {
   outputTokens: number;
 }
 
+/** bench1: calls of one model and their tokens. `cachedInputTokens` and `cacheWriteTokens` are parts of `inputTokens`. */
+export interface TokenCount {
+  calls: number;
+  inputTokens: number;
+  cachedInputTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+}
+
+/**
+ * bench1: what a run used of one model, added up call by call from its trace. More than RunUsage's totals: those leave
+ * out the router's small calls, and count the tokens of a cache kept alive without its calls.
+ */
+export interface ModelUsage extends TokenCount {
+  /** Its name without the provider ("claude-haiku-5-5"). */
+  model: string;
+  /** Of these, the calls whose prompt was longer than LONG_PROMPT_TOKENS; absent with none. */
+  long?: TokenCount;
+  /** What the provider said the calls cost, in dollars: only when it said so for every one of them. */
+  costDollars?: number;
+}
+
+/** bench1: who played: the model that works on the task, as the run's trace names it. */
+export interface RunBrain {
+  model: string;
+  provider: string | null;
+  /** The reasoning effort asked for, or "model default". */
+  effort: string | null;
+  /** Whether the agents had a personality (BRAIN_PERSONALITY=on): a profile in their contexts, off in a plain eval. */
+  personality: boolean;
+}
+
 export interface CodeVersion {
   /** The commit (short) or a name the coordinator gave (MC_CODE_VERSION); null when unknown. */
   commit: string | null;
@@ -146,6 +185,20 @@ export interface RunRecord {
   /** Minutes spent in each dimension (from the states). */
   dimensionMinutes: Record<string, number>;
   usage: RunUsage | null;
+  /** bench1: absent in a run without a model, and in a record of before extractor 3 whose trace is gone. */
+  brain?: RunBrain;
+  /** bench1: the tokens by model, the working model's first. */
+  models?: ModelUsage[];
+  /** bench1: the seed of a whole run's own world. Text: a seed has more digits than a number of JavaScript holds. */
+  seed?: string;
+  /** bench1: worlds were judged by their spawn's biomes before the run, and the ones refused thrown away (biome2); absent without. */
+  spawnCheck?: boolean;
+  /** bench1: the task in words. */
+  goal?: string;
+  /** bench1: the server's difficulty; in the traces since bench1. */
+  difficulty?: string;
+  /** bench1: the scenario's budget of model calls. */
+  budgetCalls?: number;
   /**
    * 11u: the run this one went on with (eval --resume): its record's id, its trace and its seconds, where this
    * run's clock began. Such a record's minutes, milestones and deaths are its own part's (from its own start):

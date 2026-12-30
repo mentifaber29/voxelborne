@@ -11,7 +11,8 @@ import { WOOD_RESERVE_MIN_LOGS, WOOD_RESERVE_TARGET_LOGS } from "../body/woodRes
  * The wood budget is 4 logs, not 3: besides the wooden pickaxe (2 sticks) and the three stone tools (5), the body's kept kit
  * makes a spare stone pickaxe of the same sticks (earlyGear.ts sparePickaxePlan, 7p), and in the End run a program's craft
  * keeps two pickaxes' wood (woodReserve.ts cutsPickaxeWood, 20f2): 3 logs left the third tool's sticks short (stone1's first
- * run: the stone axe refused for "2 stick (have 0)" after the body's two stone pickaxes, and the model went for logs).
+ * run: the stone axe refused for "2 stick (have 0)" after the body's two stone pickaxes, and the model went for logs). wood1's
+ * whole log does not hold the first sword and axe, so the 4 logs do as before.
  * Three lines the owner cut in the same round as no longer needed (STONE_CUT): tools wear out (the body keeps two pickaxes,
  * 7p, and digs with the cheaper one), a sword before going deep (the stone sword now comes first; the body makes the iron
  * one, 7a), and how mc.smelt turns raw iron into ingots (its API line says it; the cook watcher smelts the budget's iron).

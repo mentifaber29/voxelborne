@@ -25,6 +25,8 @@ import { blockSight, eyesOf } from "./vanilla";
 /** Blocks that fall when nothing holds them up. */
 export const FALLING = /^(sand|red_sand|gravel|suspicious_sand|suspicious_gravel|.*_concrete_powder)$/;
 const FLUID = /^(water|lava|bubble_column)$/;
+/** A fluid or a plant that stands in water. */
+const WET = /^(water|lava|bubble_column|kelp|kelp_plant|seagrass|tall_seagrass)$/;
 const AIRS = /^(air|cave_air|void_air)$/;
 /** How far over the head a falling block counts as the sand's ceiling. */
 export const SAND_LOOK_UP = 6;
@@ -51,6 +53,26 @@ export function fallingOver(lookup: Lookup, feet: Vec3Like): boolean {
     }
   }
   return false;
+}
+
+/**
+ * rise1 (docs/phases/rise1.md): how far the bot can go straight up from here, at most `most` (pure): the cells over its head dug or
+ * open, no water or lava in them, over them or beside them, nothing that falls, nothing that does not break. The way on when the
+ * climb's own walk stopped ("no progress for 12 s" under a cave's floor, once in eight: the climb gave up 8 under the top).
+ */
+export function straightUpClear(lookup: Lookup, feet: Vec3Like, most: number): number {
+  const at = (dx: number, dy: number, dz: number): ReturnType<Lookup> => lookup({ x: feet.x + dx, y: feet.y + dy, z: feet.z + dz });
+  let up = 0;
+  for (let dy = 2; dy <= most + 1; dy++) {
+    const cell = at(0, dy, 0);
+    if (!cell || WET.test(cell.name) || FALLING.test(cell.name) || /^(bedrock|barrier)$/.test(cell.name)) break;
+    if ([[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(([x, y, z]) => {
+      const n = at(x, dy + y, z);
+      return !n || WET.test(n.name) || (y === 1 && FALLING.test(n.name));
+    })) break;
+    up = dy - 1;
+  }
+  return up;
 }
 
 /**

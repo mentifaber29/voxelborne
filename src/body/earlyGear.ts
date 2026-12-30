@@ -129,6 +129,7 @@ import { ceilingGoldKnobs } from "./ceilingGold";
 import { bowKitKnobs } from "./bowKit";
 import { endBowKnobs } from "./endBow";
 import { isEndRun } from "./bowLock";
+import { golemIronKept } from "./golemPhase";
 import { mixedShield, shieldWoodKnobs } from "./shieldWood";
 import { SHIELD_USES, lastShieldWorn, shieldIronKnobs, shieldUses } from "./lastShield";
 import { TABLE_QUIET_WHEN, tableKitKnobs, tableKitStep, type LeftNear, type TableMake } from "./tableKit";
@@ -1078,6 +1079,9 @@ export function gearViewOf(bot: Bot): GearView {
     const item = slots[i];
     if (item) carried[item.name] = (carried[item.name] ?? 0) + item.count;
   }
+  // golem1b (golemPhase.ts): the iron of the golem that is still to be built, in its task mode alone (0 in every other task).
+  const golemIron = golemIronKept(bot, carried);
+  if (golemIron > 0) carried.iron_ingot -= golemIron;
   // The search for a table only when something could be made: 4 leather or more, an ingot and no shield, or 3 and no bucket.
   const noBucket = (carried.bucket ?? 0) === 0 && (carried.water_bucket ?? 0) === 0 && (carried.lava_bucket ?? 0) === 0;
   // 7p: the worn pieces' share of their uses left, and the pickaxes carried with theirs.

@@ -119,9 +119,10 @@ By default the machines are Spot machines: a fraction of the price, and Google m
 at any time with 30 seconds of warning. A run cannot be taken up where it stopped: `again` starts
 it from nothing.
 
-In the project's own batches this happened far more often than planned, 49 times in sixteen hours
-on 24 machines, and no run that was ever taken away reached the dragon. For runs of several
-hours, `--standard` is the safer choice.
+In two of the project's early batches this happened far more often than planned, 49 times in
+sixteen hours on 24 machines, and none of those runs reached the dragon. For runs of several hours,
+`--standard` is the safer choice: of the 24 runs of 30 December 2026, up to eight hours each on
+ordinary machines, none was cut off.
 
 ## Machines that stay
 

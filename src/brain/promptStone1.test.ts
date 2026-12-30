@@ -12,7 +12,7 @@ test("stone1: the stone tools right after the wooden pickaxe, before the wood re
   for (const prompt of [SYSTEM_PROMPT, TEAM_SYSTEM_PROMPT]) {
     if (line) {
       assert.ok(!prompt.includes("a stone axe"), "the line has no stone line");
-      assert.match(prompt, /gather 24 logs of one overworld kind at the start/);
+      assert.match(prompt, /gather 26 logs of one overworld kind at the start/);
       continue;
     }
     const budget = prompt.indexOf("- Wood budget:");
@@ -24,7 +24,7 @@ test("stone1: the stone tools right after the wooden pickaxe, before the wood re
         ? "- Their stone: mc.digDown where you stand until stone, some 10 blocks down (grass and dirt lie over it), 16 blocks or more from your spawn point"
         : "- Their stone: mc.digDown a few blocks where you stand, 16 blocks or more from your spawn point"
     );
-    const wood = prompt.indexOf("- Always carry wood: gather 24 logs of one overworld kind after those stone tools");
+    const wood = prompt.indexOf("- Always carry wood: gather 26 logs of one overworld kind after those stone tools");
     assert.ok(budget > 0 && budget < tools && tools < stone && stone < wood, `order: ${budget} ${tools} ${stone} ${wood}`);
     assert.match(prompt.slice(stone, wood), /Never stone seen at or in water/);
     if (stone1b) assert.ok(!prompt.slice(stone, wood).includes("a few blocks"), "stone1b: no 'a few blocks' left in the stone line");

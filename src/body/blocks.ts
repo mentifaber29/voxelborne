@@ -6,6 +6,7 @@ import { matchesName } from "../core/conditions";
 import { countInventory, normalizeDimension, type Vec3Like } from "../core/worldState";
 import { guarded, sleep, throwIfAborted, waitFor, type ActionContext } from "./context";
 import { ActionError } from "./errors";
+import { nestKeepsOut } from "./nest";
 import { collectKeepsOut } from "./outpost";
 import { HURTING_FALL, dropWay, floorDigKnobs, floorFallRefused, minYOf, underFeet, type FloorRead } from "./floorDig";
 import { equipUnlocked, gained, inventoryCount } from "./items";
@@ -1262,6 +1263,7 @@ async function collectBlocks(ctx: ActionContext, ids: number[], blockName: unkno
   let unreachableInARow = 0;
   // 17a (outpost.ts collectKeepsOut): the most of them left inside a pillager outpost's zone at one look, for the words.
   let outpostLeft = 0;
+  let nestLeft = 0;
   const sameKind = (name: string): boolean => ids.includes(bot.registry.blocksByName[name]?.id ?? -1);
   // site1: the cells left out by the caller's rule, by reason (each cell once, however often the search meets it).
   const leftOut = new Map<string, Set<string>>();
@@ -1325,8 +1327,11 @@ async function collectBlocks(ctx: ActionContext, ids: number[], blockName: unkno
     const open = found.filter((p) => !skipped.has(p.toString()) && (!options.seenBy || options.seenBy(p)));
     // 17a (z17b-s2: out of an outpost's zone, the model's collect of logs went back to the trees at its edge, where its
     // pillagers come out): none inside a zone the bot is outside of (outpostKnobs.collect), as gatherFood's prey there.
-    const candidates = open.filter((p) => !collectKeepsOut(bot, p));
-    outpostLeft = Math.max(outpostLeft, open.length - candidates.length);
+    const outside = open.filter((p) => !collectKeepsOut(bot, p));
+    outpostLeft = Math.max(outpostLeft, open.length - outside.length);
+    // nest1 (nest.ts): nor any in a nest of cave spider spawners.
+    const candidates = outside.filter((p) => !nestKeepsOut(bot, p));
+    nestLeft = Math.max(nestLeft, outside.length - candidates.length);
     // 17f: the nearest first as before; a cell skipCell names is skipped for the call (asked only of the ones in turn).
     let next: Vec3 | undefined;
     for (const { p } of candidates.map((c) => ({ p: c, cost: cost(c) })).sort((a, b) => a.cost - b.cost)) {
@@ -1342,11 +1347,12 @@ async function collectBlocks(ctx: ActionContext, ids: number[], blockName: unkno
       const lava = (lavaSkips > 0 ? `; ${lavaSkips} skipped because lava touches them` : "") + (intoLavaSkips > 0 ? `; ${intoLavaSkips} skipped because their drops would fall into the lava under them (a block mined over lava is lost, and a bridge's block cuts the bridge)` : "") + (cellSkips > 0 && options.skipCell ? `; ${cellSkips} ${options.skipCell.words}` : "");
       const because = lastProblem ? ` (last problem: ${lastProblem})` : "";
       const outpost = outpostLeft > 0 ? `; ${outpostLeft} left inside the pillager outpost's zone (it spawns pillagers day and night: take them elsewhere)` : "";
+      const nest = nestLeft > 0 ? `; ${nestLeft} left inside a nest of cave spider spawners (take them elsewhere)` : "";
       const builtStanding = [...builtLeft.values()].filter((p) => sameKind(bot.blockAt(p)?.name ?? "")).sort((a, b) => a.distanceTo(here) - b.distanceTo(here));
       const built = builtLogsWords(builtStanding.length, builtStanding[0] ?? null);
       const left = Object.fromEntries([...leftOut].map(([why, cells]) => [why, cells.size]));
       const site = options.leaveOut && leftOut.size > 0 ? options.leaveOut.words(left) : "";
-      throw new ActionError("not_found", `mined ${mined} of ${count} ${String(blockName)}; no more${options.seenBy ? " in sight" : ""} within ${maxDistance} blocks of where collecting started${lava}${outpost}${site}${built}${because}`, { mined, collected, ...(leftOut.size > 0 ? { leftOut: left } : {}), ...(built ? { builtLogs: builtStanding.length } : {}) });
+      throw new ActionError("not_found", `mined ${mined} of ${count} ${String(blockName)}; no more${options.seenBy ? " in sight" : ""} within ${maxDistance} blocks of where collecting started${lava}${outpost}${nest}${site}${built}${because}`, { mined, collected, ...(leftOut.size > 0 ? { leftOut: left } : {}), ...(built ? { builtLogs: builtStanding.length } : {}) });
     }
     if (!options.allowLava && lavaAround(bot, next).length > 0) {
       skipped.add(next.toString());

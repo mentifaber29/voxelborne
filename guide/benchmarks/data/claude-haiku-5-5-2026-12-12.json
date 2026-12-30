@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "claude-haiku-5-5-2026-12-12",
+  "title": "claude-haiku-5-5, 12 December 2026",
+  "note": "One run on each of two versions of that day. Each of the two worlds was played by all four models of the comparison. Two runs are far too few for a rate to rely on.",
+  "aim": "finish",
+  "selection": "all",
+  "conditions": {
+    "scenario": "z1-dragon-from-nothing",
+    "goal": "Kill the ender dragon. You start as a new player in a part of the world no one has been to, with an empty inventory: everything from the first log to the End is yours to do.",
+    "agent": "brain",
+    "model": "claude-haiku-5-5",
+    "provider": "anthropic",
+    "effort": "high",
+    "perception": "vanilla",
+    "personality": true,
+    "difficulty": "easy",
+    "minecraft": "1.21.11",
+    "spawnCheck": false,
+    "limitMinutes": 240,
+    "limitCalls": 3000
+  },
+  "code": "Two development versions of 12 December 2026, one run on each",
+  "stopRules": [],
+  "prices": {
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "cachedInput": 0.01,
+      "cacheWrite": 0.125,
+      "output": 0.5,
+      "long": {
+        "input": 0.5,
+        "cachedInput": 0.05,
+        "cacheWrite": 0.625,
+        "output": 2.5
+      }
+    }
+  },
+  "pricesAsOf": "2026-12-29",
+  "runs": [
+    {"id":"a7b038a7","day":"2026-12-12","seed":"-3040014369211986473","outcome":"died","minutes":97.3,"milestones":{"gear":41.4,"nether":89.7},"deaths":[{"minute":97.3,"kind":"lava","label":"lava","dimension":"the_nether","phase":"fortress"}],"models":[{"model":"claude-haiku-5-5","calls":136,"inputTokens":7414211,"cachedInputTokens":7037062,"cacheWriteTokens":376825,"outputTokens":122835,"long":{"calls":9,"inputTokens":931884,"cachedInputTokens":909295,"cacheWriteTokens":22559,"outputTokens":9037}}],"evidence":[]},
+    {"id":"feca9d5b","day":"2026-12-12","seed":"173971766479823815","outcome":"timeout","minutes":240,"milestones":{"gear":112.8,"nether":155.1},"deaths":[],"models":[{"model":"claude-haiku-5-5","calls":288,"inputTokens":17363774,"cachedInputTokens":16602066,"cacheWriteTokens":761036,"outputTokens":242979,"long":{"calls":21,"inputTokens":2171197,"cachedInputTokens":2126879,"cacheWriteTokens":44248,"outputTokens":23166}}],"evidence":[]}
+  ]
+}

@@ -63,7 +63,7 @@ See [Models and cost](../models-and-cost.md).
 | `BRAIN_MODEL` | the provider's default | The model. Required for `openrouter` and `compatible`. |
 | `BRAIN_REASONING_EFFORT` | the model's default | `none`, `low`, `medium`, `high`, `xhigh` or `max`. With `anthropic`, `low` is the least. |
 | `BRAIN_PROVIDERS_FILE` | `llm-providers.json` | The file that describes providers of your own. |
-| `BRAIN_ROUTER` | `model` | How a new task's optional tools are chosen, whether it is a run for the ender dragon, and which knowledge packs fit a plan step: by short model calls (`model`), or by the words of the task (`rules`). |
+| `BRAIN_ROUTER` | `model` | How a new task's optional tools are chosen, whether it is of a kind the agent has special knowledge and skills for (the ender dragon, the wither, an iron golem, a warden or an ancient city), and which knowledge packs fit a plan step: by short model calls (`model`), or by the words of the task (`rules`). |
 | `BRAIN_ROUTER_MODEL` | the playing model | The model of that call and of the chat lines' voice. A small one is enough. |
 | `BRAIN_ROUTER_REASONING_EFFORT` | none sent | Its effort. Read only with `BRAIN_ROUTER_MODEL` set; without it the router's calls are the playing model's, at `BRAIN_REASONING_EFFORT`. |
 | `BRAIN_PLANNER_MODEL` | the playing model | The model that decides whether a task is split among sub-agents. |

@@ -11,6 +11,7 @@ import type { HelperSource } from "../body/program";
 import { setGiveRecipients } from "../body/give";
 import { setEndRun } from "../body/bowLock";
 import { setBuildingTask, setTeammates } from "../body/legLogs";
+import { setTaskModes } from "../body/taskMode";
 import { playerFoes, regardPlayer, watchPlayerHits } from "../body/playerFoe";
 import { keepNetherBook, type NetherRecord } from "../body/netherFirstFood";
 import { keepTrailStore } from "../body/trailWalk";
@@ -86,6 +87,8 @@ export interface BrainBody {
   setEndRun?(on: boolean): void;
   /** 20f4: the task is a building task (the router's building group, else the goal's words): the body's "some wood" rule holds not (src/body/legLogs.ts). */
   setBuildingTask?(on: boolean): void;
+  /** mode1: the task's modes (src/core/taskModes.ts: the router's word), none as an empty list: the body's rules a mode changes read them (src/body/taskMode.ts). */
+  setTaskModes?(ids: readonly string[]): void;
   /** 20f4: the agent's teammates (other bots of its team): no foreign players to the body's "some wood" rule (src/body/legLogs.ts). */
   setTeammates?(names: readonly string[]): void;
   /** 14m: what the task names to do in the End beyond the dragon (brain/endRun.ts endStayGoal), or null: home through the exit portal after it (src/body/endExit.ts). */
@@ -220,6 +223,7 @@ export function brainBody(body: Body): BrainBody {
     setStepMarks: (read) => setStepMarks(body.bot, read),
     setEndRun: (on) => setEndRun(body.bot, on),
     setBuildingTask: (on) => setBuildingTask(body.bot, on),
+    setTaskModes: (ids) => setTaskModes(body.bot, ids),
     setTeammates: (names) => setTeammates(body.bot, names),
     setEndStay: (why) => setEndStay(body.bot, why),
     keepNetherRecord: (record) => keepNetherBook(body.bot, record),

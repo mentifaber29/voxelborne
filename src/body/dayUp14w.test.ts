@@ -36,7 +36,16 @@ test("14w: the time to the day for the way up (the monsters' night ends at 500)"
   assert.equal(secondsToDay(0), 25);
 });
 
-const up = (over: Partial<UpState> = {}): UpState => ({ below: true, night: false, went: null, missing: [], meals: 32, ...over });
+const up = (over: Partial<UpState> = {}): UpState => ({ below: true, night: false, went: null, missing: [], meals: 32, health: 20, ...over });
+/** The rule as 14w had it, rise1's off (rise1.test.ts has the rule with it). */
+function as14w(check: () => void): void {
+  dayUpKnobs.deep = false;
+  try {
+    check();
+  } finally {
+    dayUpKnobs.deep = true;
+  }
+}
 
 test("14w: by day a leg from below ground climbs first, whatever brought the bot below (z14d-s4: 33 minutes of legs below)", () => {
   assert.deepEqual(judgeUp(up()), { what: "up", why: "day, the bot below ground" });
@@ -50,7 +59,7 @@ test("14w: by day a leg from below ground climbs first, whatever brought the bot
   }
 });
 
-test("14w: at night after the way below: below only the gear made again; up once it is whole with the food; whole when it went: until day", () => {
+test("14w: at night after the way below: below only the gear made again; up once it is whole with the food; whole when it went: until day", () => as14w(() => {
   const night = (over: Partial<UpState>): UpState => up({ night: true, ...over });
   assert.equal(judgeUp(night({ went: null })), null, "below at night by its own choice (no way below tonight): the line");
   const stay = judgeUp(night({ went: { whole: false }, missing: ["helmet", "boots"] }));
@@ -65,9 +74,9 @@ test("14w: at night after the way below: below only the gear made again; up once
   } finally {
     dayUpKnobs.night = true;
   }
-});
+}));
 
-test("14w: the night's words below (goBelow's and a leg's stop): what the gear lacks, how it is made, up by day or once whole with the food", () => {
+test("14w: the night's words below (goBelow's and a leg's stop): what the gear lacks, how it is made, up by day or once whole with the food", () => as14w(() => {
   // The run at 219.0: time 22600, one iron ingot carried.
   const bot = { time: { timeOfDay: 22600 }, inventory: { slots: [...Array(9).fill(null), { name: "iron_ingot", count: 1 }, { name: "cooked_beef", count: 14 }] } } as unknown as Bot;
   const missing = ["helmet", "leggings (the iron_leggings worn out)", "boots"];
@@ -77,4 +86,4 @@ test("14w: the night's words below (goBelow's and a leg's stop): what the gear l
     "below at night only the gear is made again (it lacks helmet, leggings (the iron_leggings worn out), boots): iron for the helmet, leggings, boots (16 ingots, 1 iron carried): mc.stripMine({ want: { iron: 15 } }) from here; the body smelts the raw iron and makes and wears the pieces itself. Nothing else below at night (no long walk or tunnel); up to the surface by day (the time from 500, in about 95 s) or as soon as the gear is whole with 16 meals: mc.findStronghold's legs climb up first themselves then"
   );
   assert.equal(stayWords(bot, "the night at the surface did not let the bot work even with its gear whole: below until day", []), "the night at the surface did not let the bot work even with its gear whole: below until day. Nothing else below at night (no long walk or tunnel); up to the surface by day (the time from 500, in about 95 s): mc.findStronghold's legs climb up first themselves then");
-});
+}));

@@ -43,8 +43,8 @@ test("throwOrder: only what is carried, at most its count, the smallest stacks w
 
 test("the kit lines the request carries: the Nether set and kit, the wood reserve, doors, pickaxes, the bed, food, the End's things", () => {
   const kit = kitLines().join("\n");
-  // 18j (woodReserve.ts WOOD_START): the first gathering and a restock 24 logs (96), 16 (64) on the line.
-  for (const words of [/golden helmet/, /3 shields, 2 boats/, /96 planks' worth \(24 logs/, /never under 32/, /[Dd]oors/, /two of stone or better/, /never the last pickaxes thrown/, /[Ii]ron ingots and raw iron already carried/, /Gold: the golden helmet and the raw gold, gold ingots and gold nuggets already carried, kept/, /bed/, /meals/, /no count of arrows is needed/]) assert.match(kit, words);
+  // 18j (woodReserve.ts WOOD_START): the first gathering and a restock 26 logs (104; wood1, 24 before it), 16 (64) on the line.
+  for (const words of [/golden helmet/, /3 shields, 2 boats/, /104 planks' worth \(26 logs/, /never under 32/, /[Dd]oors/, /two of stone or better/, /never the last pickaxes thrown/, /[Ii]ron ingots and raw iron already carried/, /Gold: the golden helmet and the raw gold, gold ingots and gold nuggets already carried, kept/, /bed/, /meals/, /no count of arrows is needed/]) assert.match(kit, words);
   // 11k, the owner's word (2026-11-26): the End needs no count of arrows; the feathers carried are kept for them.
   assert.doesNotMatch(kit, /\d+ arrows/);
   assert.match(kit, /the bow, the arrows and the feathers carried/);

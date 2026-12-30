@@ -25,6 +25,13 @@
 //   at him, after all they see him too"): a blaze whose small fireball came at the bot within SHOT_KNOWN_MS, at any distance.
 //   z20f-s7: a blaze 23 off fired at the bot through the model's mc.wait, unknown, no reaction, the fireball's hit with the
 //   shield down and the bot alight.
+// - warden (mode5, docs/phases/mode5.md; knob mobKnownKnobs.wardenHeard, MODE5=off the line): a warden heard is known,
+//   a wall between or not. The rule above was made for a creeper behind a wall that cannot get at the bot; a warden comes
+//   by the ways round the wall and booms through it. The round's run at the fourth city of the tests' seed: after a run
+//   from it the body stood where the run had ended, the warden came on through the city's halls, the body turned to its
+//   steps and sniffs 16 times in 15 s ("heard 16 blocks away" down to 7, "nothing seen there"), no reaction began until
+//   it was in sight 6 blocks off, it roared 0.7 s later at 3.6 blocks, and the bot was dead 25 s after that. A warden's
+//   own sound within WARDEN_HEARD_MS at its place makes it known, so that 16f's quiet way begins while it is still far.
 // Only the triggers read this (a reaction started or cut, the shield turned beside a program). The model's knowledge, the
 // observation, findBlocks, and a reaction's own reading of the mobs it answers are as before, in either profile.
 import type { Bot } from "mineflayer";
@@ -54,6 +61,10 @@ export const HIT_KNOWN_MS = 3000;
 export const SOUND_TURN_FRESH_MS = 1500;
 /** ... from this near (a quiet sound's reach, hearing.ts QUIET_RANGE). */
 export const SOUND_TURN_RANGE = 16;
+
+/** mode5: a warden's own sound this fresh makes it known through walls (its steps come twice a second, its sniffs every few). */
+export const WARDEN_HEARD_MS = 5000;
+export const mobKnownKnobs = { wardenHeard: (process.env.MODE5 ?? "on").trim().toLowerCase() !== "off" };
 
 export type KnownHow = "seen" | "kept" | "heard" | "hit" | "fuse" | "reach" | "shot";
 
@@ -142,6 +153,8 @@ function readHow(bot: Bot, entity: Entity, now: number): KnownHow | null {
   const at = seenMap(bot).get(entity.id);
   if (at !== undefined && now - at <= KEPT_MS) return "kept";
   if (soundOf(bot, entity, now) && entityInSight(bot, entity)) return "heard";
+  // mode5: a warden heard, whatever stands between.
+  if (mobKnownKnobs.wardenHeard && entity.name === "warden" && soundOf(bot, entity, now, WARDEN_HEARD_MS)) return "heard";
   return null;
 }
 

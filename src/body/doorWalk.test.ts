@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Vec3 } from "vec3";
-import { cellsAhead, doorCellUnder, isOpenTrapdoor, opensByHand, plainDoorNodes, standsOpen, trapdoorsAsTheyStand } from "./doorWalk";
+import { EventEmitter } from "node:events";
+import { cellsAhead, doneWithDoor, doorCellUnder, doorWalkKnobs, isOpenTrapdoor, noteAtDoor, openDoorsOnTheWay, opensByHand, plainDoorNodes, standsOpen, trapdoorsAsTheyStand, type OpenedDoor } from "./doorWalk";
 
 test("a hand opens every door but the iron one and every fence gate; a trapdoor is no way of a walk", () => {
   for (const name of ["oak_door", "birch_door", "crimson_door", "copper_door", "birch_fence_gate", "bamboo_fence_gate"]) assert.equal(opensByHand(name), true, name);
@@ -81,4 +82,63 @@ test("merge-build: a plan's node the plugin set on a door's plate stands in the 
   ]);
   // Made plain once, a node is no door node any more: a second pass changes nothing.
   assert.equal(plainDoorNodes(path, blockAt), 0);
+});
+
+const DOOR = new Vec3(0, 64, 4);
+const openedDoor = (): OpenedDoor => ({ cell: DOOR, nearest: Infinity, entered: false, stillSince: null });
+/** The bot noted at each z in turn (x in the door's column), the door's distance at the last. */
+function at(door: OpenedDoor, zs: number[], walking = true, from = 0): number {
+  zs.forEach((z, i) => noteAtDoor(door, { x: 0.5, y: 64, z }, walking, from + i * 50));
+  return Math.abs(zs[zs.length - 1] - 4.5);
+}
+
+test("door3: a door opened is done with behind the bot, not before it", () => {
+  const coming = openedDoor();
+  assert.equal(doneWithDoor(coming, at(coming, [2.4, 2.6, 2.8]), 100), false, "1.7 before it and coming: left open");
+  assert.equal(doneWithDoor(coming, at(coming, [3.2, 3.9, 4.3, 5.1, 6.2]), 350), true, "through it and 1.7 past");
+  const turned = openedDoor();
+  assert.equal(doneWithDoor(turned, at(turned, [2.4, 2.9, 2.4]), 100), false, "half a block back is no turning away");
+  assert.equal(doneWithDoor(turned, at(turned, [1.8]), 150), true, "a block farther than it was: gone elsewhere");
+  const stays = openedDoor();
+  assert.equal(doneWithDoor(stays, at(stays, [2.5, 2.5], false), 1000), false);
+  assert.equal(doneWithDoor(stays, 2, 2100), true, "two seconds before it: staying");
+  at(stays, [2.6], true, 2200);
+  assert.equal(doneWithDoor(stays, 1.9, 2250), false, "it goes on: open for it");
+});
+
+/** A bot walking toward +z at the door, its ticks and the server's answers by hand. */
+function walker(half: { upperLate?: boolean } = {}) {
+  const state = { lower: false, upper: false };
+  const clicks: string[] = [];
+  const bot = Object.assign(new EventEmitter(), {
+    entity: { position: new Vec3(0.5, 64, 2.7), yaw: Math.PI },
+    controlState: { forward: true },
+    blockAt: (p: Vec3) => {
+      const which = p.x === 0 && p.z === 4 ? (p.y === 64 ? "lower" : p.y === 65 ? "upper" : null) : null;
+      return which ? { name: "oak_door", position: p, getProperties: () => ({ half: which, open: state[which] }) } : { name: "air", position: p, getProperties: () => ({}) };
+    },
+    activateBlock: async (b: { position: Vec3 }) => {
+      clicks.push(b.position.y === 64 ? "lower" : "upper");
+      state.lower = !state.lower;
+      if (!half.upperLate) state.upper = state.lower;
+    }
+  });
+  openDoorsOnTheWay(bot as never);
+  return { bot, state, clicks };
+}
+
+test("door3: a door whose upper half shows its new state late is not clicked shut", async (t) => {
+  for (const on of [false, true]) {
+    doorWalkKnobs.shutThrough = on;
+    t.after(() => void (doorWalkKnobs.shutThrough = true));
+    const w = walker({ upperLate: true });
+    w.bot.emit("physicsTick");
+    await new Promise((r) => setTimeout(r, 320));
+    assert.equal(w.state.lower, true);
+    w.bot.entity.position = new Vec3(0.5, 64, 3.3);
+    w.bot.emit("physicsTick");
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual(w.clicks, on ? ["lower"] : ["lower", "upper"], on ? "fix" : "line");
+    assert.equal(w.state.lower, on);
+  }
 });

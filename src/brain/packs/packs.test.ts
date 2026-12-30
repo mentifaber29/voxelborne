@@ -35,7 +35,7 @@ test("a pack file: its fields, its names (the id among them), its helpers checke
 
 test("the shipped packs load, each names scenarios that exist, and their helpers work", () => {
   const library = shippedPacks();
-  assert.deepEqual(library.packs.map((p) => p.id).sort(), ["archery", "building", "caves", "diamonds", "end_fight", "endermen", "food", "nether", "obsidian", "riding", "settlement", "stronghold", "underwater", "villagers"]);
+  assert.deepEqual(library.packs.map((p) => p.id).sort(), ["archery", "building", "caves", "deep_dark", "diamonds", "end_fight", "endermen", "food", "iron_golem", "nether", "obsidian", "riding", "settlement", "stronghold", "underwater", "villagers", "wither"]);
   for (const pack of library.packs) {
     assert.ok(pack.scenarios.length > 0, `${pack.id} names the scenarios that measure it`);
     for (const id of pack.scenarios) assert.ok(findScenario(id), `${pack.id}: no scenario ${id}`);
@@ -302,6 +302,13 @@ test("a mark means the task asks for what the pack is for, not that its situatio
     "r3-ocean-far": ["stronghold"],
     // 6f: the bow and arrows after the Nether.
     "a1-bow-and-arrows": ["archery"],
+    // mode4: the deep dark's tasks that ask for another thing there: a Nether portal, a diamond.
+    "ac7-city-portal": ["nether", "obsidian"],
+    "ac8-city-diamond": ["diamonds"],
+    "ac10-over-city-diamond": ["diamonds"],
+    // wither1: a nether star names the Nether; the wither's own pack is its mode's (no words).
+    "wi1-wither": ["nether"],
+    "wi2-nether-star": ["nether"],
     // 6h: the trade run asks for arrows by trading: the bow's pack and the villagers' (the fletcher).
     "t1-arrows-by-trade": ["archery", "villagers"],
     // mount2: the task is a ride.

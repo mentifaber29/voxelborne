@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - 'guide/**'
+      # The Benchmarks pages reckon their figures with the project's own code.
+      - 'src/stats/**'
       - '.github/workflows/guide.yml'
   workflow_dispatch:
 
@@ -49,6 +51,7 @@ jobs:
           # "/<repository>/" for a project site, "/" with a domain of its own.
           GUIDE_BASE: ${{ steps.pages.outputs.base_path }}/
           GUIDE_REPO: ${{ github.server_url }}/${{ github.repository }}
+          GUIDE_SITE: ${{ steps.pages.outputs.base_url }}
         run: npm run build
 
       - name: Upload the site

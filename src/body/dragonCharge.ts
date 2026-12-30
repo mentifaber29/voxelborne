@@ -29,7 +29,7 @@ import type { Entity } from "prismarine-entity";
 import { Vec3 } from "vec3";
 import { normalizeDimension, type Vec3Like } from "../core/worldState";
 import { place } from "./blocks";
-import { LANDING_CLEAR_SECONDS, breathClouds, inCloud } from "./breath";
+import { LANDING_CLEAR_SECONDS, breathClouds, inCloud, type BreathCloud } from "./breath";
 import { mayStandAt } from "./climbRule";
 import { sleep, throwIfAborted, waitFor, type ActionContext } from "./context";
 import { handRaised } from "./creeper";
@@ -64,7 +64,14 @@ export const chargeKnobs = {
    * leave_height, which cut it and walked the bot across the top, sneaking, to an edge past the cloud's middle: four more
    * hits in 4 s, dead with a full water bucket.
    */
-  blowsOnly: (process.env.DRAGON_STRUCK_BLOWS ?? "on").trim().toLowerCase() !== "off"
+  blowsOnly: (process.env.DRAGON_STRUCK_BLOWS ?? "on").trim().toLowerCase() !== "off",
+  /**
+   * breath1 (docs/phases/breath1.md; DRAGON_HOLE_BREATH1=off: the line): no hole whose bottom lies in the dragon's breath
+   * (chargeSite). A run's bot stood at feet 59 over a fireball's cloud lying at 58, one level under it, where the cloud does
+   * not reach it; the charge came, the hole two deep took it down into the cloud, and charge_hole, which out_of_breath does
+   * not cut, held it there: three hurts of 4 in 3 s, 14.4 to dead.
+   */
+  breath: (process.env.DRAGON_HOLE_BREATH1 ?? "on").trim().toLowerCase() !== "off"
 };
 
 export const CHARGING = 8;
@@ -307,9 +314,15 @@ const SIDES: ReadonlyArray<readonly [number, number]> = [
  * Where the hole goes (pure): the column the bot stands in, else one of the eight round it (the nearest to the body's
  * middle first), whose two blocks under the feet are end stone, with a solid floor under them and dragon-proof walls on
  * all four sides of both (never the portal's bedrock, the pillars' obsidian, a block of the bot's own or a thin rim over
- * the void). `cell` is the standing cell (the feet's), null with why not.
+ * the void). `cell` is the standing cell (the feet's), null with why not. breath1: `clear`, one more thing asked of a column
+ * (chargeSite's second look); without it every column is.
  */
-export function holeSite(lookup: (x: number, y: number, z: number) => Block | null, feet: Vec3Like, perch: number = PERCH_Y): { cell: Vec3Like; own: boolean; depth: number } | { why: string } {
+export function holeSite(
+  lookup: (x: number, y: number, z: number) => Block | null,
+  feet: Vec3Like,
+  perch: number = PERCH_Y,
+  clear: (cell: Vec3Like, depth: number) => boolean = () => true
+): { cell: Vec3Like; own: boolean; depth: number } | { why: string } {
   const fx = Math.floor(feet.x);
   const fy = Math.floor(feet.y + 0.05);
   const fz = Math.floor(feet.z);
@@ -327,6 +340,7 @@ export function holeSite(lookup: (x: number, y: number, z: number) => Block | nu
       }
     }
     if (!solidAt(x, fy - depth - 1, z)) return "no floor under the hole";
+    if (!clear({ x, y: fy, z }, depth)) return "not clear";
     return null;
   };
   const own = why(fx, fz, true);
@@ -341,6 +355,29 @@ export function holeSite(lookup: (x: number, y: number, z: number) => Block | nu
   round.sort((a, b) => a.d - b.d);
   for (const c of round) if (why(c.x, c.z, false) === null) return { cell: { x: c.x, y: fy, z: c.z }, own: false, depth };
   return { why: `the ground under the feet: ${own}` };
+}
+
+/**
+ * breath1: where the hole goes with the dragon's breath about (pure): the line's place (holeSite) unless its bottom, where
+ * the bot is held for up to HOLD_MAX_MS, lies in a cloud by the radius the cloud has by then. That is a cloud one or two
+ * levels under the feet: the bot stands over it unhurt and would dig itself into it. Then the nearest of the columns round
+ * it that is clear of every cloud from the stand to the bottom; with none, no hole (meetCharge: blocks round the bot where
+ * it stands). A cloud on the feet's own level stays the line's: two deep the head is under it, and the hole is the way out
+ * of it. So is a stand that a cloud reaches as well: no better place there. With no cloud about: the line's, always.
+ */
+export function chargeSite(lookup: (x: number, y: number, z: number) => Block | null, feet: Vec3Like, clouds: readonly BreathCloud[], perch: number = PERCH_Y): ReturnType<typeof holeSite> {
+  const site = holeSite(lookup, feet, perch);
+  if (!chargeKnobs.breath || clouds.length === 0 || "why" in site) return site;
+  const breathed = (p: Vec3Like): boolean => clouds.some((c) => inCloud(c, p, HOLD_MAX_MS / 1000));
+  const down = (cell: Vec3Like, k: number): Vec3Like => ({ x: cell.x + 0.5, y: cell.y - k, z: cell.z + 0.5 });
+  if (!breathed(down(site.cell, site.depth))) return site;
+  const beside = holeSite(lookup, feet, perch, (cell, depth) => {
+    for (let k = 0; k <= depth; k++) if (breathed(down(cell, k))) return false;
+    return true;
+  });
+  if (!("why" in beside)) return beside;
+  if (breathed(feet)) return site;
+  return { why: `the dragon's breath lies where its bottom would be, at y ${site.cell.y - site.depth}, and round it: over it here the bot is out of its reach` };
 }
 
 /** Degrees between the dragon's course across and the bearing from it to the bot (null when it moves under 2 a second across). */
@@ -724,7 +761,7 @@ export async function meetCharge(ctx: ActionContext, threat: ChargeThreat): Prom
   if (threat.high) return leaveHeight(ctx, threat);
   await waitFor(ctx, () => bot.entity.onGround, 600, 25);
   if (onTower(bot)) return coverHere(ctx, threat, "on a tower");
-  const site = holeSite((x, y, z) => bot.blockAt(new Vec3(x, y, z)), bot.entity.position, perchY(bot));
+  const site = chargeSite((x, y, z) => bot.blockAt(new Vec3(x, y, z)), bot.entity.position, breathClouds(bot), perchY(bot));
   if ("why" in site) return coverHere(ctx, threat, `no hole to dig (${site.why})`);
   const was = bot.entity.position.clone();
   if (!(await stepOnto(ctx, site.cell))) return coverHere(ctx, threat, `the step onto the hole's column at (${site.cell.x}, ${site.cell.y}, ${site.cell.z}) did not take`);

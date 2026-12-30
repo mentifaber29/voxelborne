@@ -148,9 +148,8 @@ export function clientFor(ctx: Pick<AgentRunContext, "ledger">, llm: LlmClient, 
  */
 export const EVAL_ROUTER_DEFAULT = "model" as const;
 
-export function routerOf(ctx: Pick<AgentRunContext, "ledger">, llm: LlmClient, bot: string, env: NodeJS.ProcessEnv = process.env): { router?: TaskRouting } {
-  const router = taskRouterFor(env, EVAL_ROUTER_DEFAULT, llm, (client) => clientFor(ctx, client, bot));
-  return router ? { router } : {};
+export function routerOf(ctx: Pick<AgentRunContext, "ledger">, llm: LlmClient, bot: string, env: NodeJS.ProcessEnv = process.env): { router: TaskRouting } {
+  return { router: taskRouterFor(env, EVAL_ROUTER_DEFAULT, llm, (client) => clientFor(ctx, client, bot)) };
 }
 
 /**

@@ -37,9 +37,11 @@ import { exitWordOf, markExitWord, netherPortalOf, noteNetherArrival, pearlRemin
 import { exitRefusalOf, goToPortalRefusal } from "./netherExit";
 import { breathe, waitAfloat, type DoorAir } from "./underwater";
 import { nearestLandOf } from "./landScan";
+import { refuseIntoNest } from "./nest";
 import { refuseIntoOutpost, withOutpostAllowed } from "./outpost";
 import { fortressFoodLeaving, portalWalkZones, refuseIntoBastion, withBastionAllowed, withFortressAllowed } from "./bastion";
-import { ancientCityKnobs, withCityAllowed } from "./ancientCity";
+import { ancientCityKnobs, cityZoneOn, withCityAllowed } from "./ancientCity";
+import { cityPassKnobs, headedFor, passCities } from "./cityPass";
 import { whileSafe } from "./tidy";
 import { caveWalkGuard, stairCaveGuard } from "./bareCave";
 import { ceilingCollectSkip, ceilingGoldRefusal, walkUnderCeilingGold } from "./ceilingGold";
@@ -54,6 +56,10 @@ import type { BlockAtResult, BlockInfo, EntityInfo, EntityKind, Observation } fr
 import { describeEntity } from "./observe";
 import { boundedByWeakness, weakAttackRefusal, weakFleesFrom, weaknessLeftMs, weaknessOf } from "./parched";
 import { inSightOnly, nearestBlockInSight, nearestEntityInSight, observeAs, perceivedBlockAt, perceivedFindBlocks, perceivedNearbyEntities, perceptionOf, seenNow } from "./perception";
+import { fightGolem, type FightGolemOptions, type FightGolemResult } from "./golemFight";
+import { buryWarden, type BuryOptions, type BuryResult } from "./sandTrap";
+import { fightWither, type FightWitherOptions, type FightWitherResult } from "./witherFight";
+import { sneakTo, type SneakOptions, type SneakResult } from "./sneakWalk";
 import { chestContents, deposit, withdraw, type ChestInfo, type ChestOptions, type DepositResult, type ItemAmounts, type WithdrawResult } from "./storage";
 import { useOn, type UseItemResult, type UseOnResult } from "./use";
 import { chat, whisper, type ChatResult } from "./talk";
@@ -103,6 +109,35 @@ export interface McApi {
   // --- acting ---
   /** Walks to a position, or to a column ({x, z} without y) at whatever height its ground has. Options: range (1), timeoutMs. */
   goTo(position: Vec3Like | { x: number; z: number }, options?: GoToOptions & { outpost?: boolean; bastion?: boolean; fortress?: boolean; city?: boolean }): Promise<GoToResult>;
+  /**
+   * mode2 (sneakWalk.ts), a task mode's skill (the deep dark's; the model reads of it in that mode's pack only): walks there
+   * with the sneak key held, on the quiet movements (no sprint, no jump over a gap; nothing dug and no block placed where a
+   * way leads on as it is, and with none, since mode11, wool carried set for steps and bridges and digs where no sculk sensor
+   * hears them) and on no sculk sensor or shrieker. Options: range (1), timeoutMs. The body stays crouched after it, until a call that is not
+   * one of sneakWalk.ts's CROUCH_KEEPS (the storage calls at a chest in reach keep it too: CROUCH_CLICKS); `standUp`
+   * says whether standing up here may be heard.
+   */
+  sneakTo(position: Vec3Like | { x: number; z: number }, options?: SneakOptions): Promise<SneakResult>;
+  /**
+   * mode3 (sandTrap.ts), a task mode's skill (the deep dark's; the model reads of it in that mode's pack only): from a
+   * sculk shrieker within 6 blocks (`shrieker`, default the nearest) it calls a warden, walls it in with wool where it
+   * comes out, buries it in sand, holds it from out of its boom's reach until it is dead and picks up its sculk
+   * catalyst. Needs 12 wool and 4 sand (red sand, gravel). A call cut while the warden is buried is taken up by the next.
+   */
+  buryWarden(options?: BuryOptions): Promise<BuryResult>;
+  /**
+   * golem1 (golemFight.ts), a task mode's skill (`iron_golem`; the model reads of it in that mode's pack only): builds an
+   * iron golem (`at`: where it is to stand; 4 iron blocks or 36 ingots, and a carved pumpkin or a pumpkin and shears) and
+   * kills it, or kills one that is there (`golem`: its entity id), and picks up what it drops. `fight: false` builds the
+   * golem and leaves it standing.
+   */
+  fightGolem(options?: FightGolemOptions): Promise<FightGolemResult>;
+  /**
+   * wither1 (witherFight.ts), a task mode's skill (the wither's; the model reads of it in that mode's pack only): deep below
+   * ground it digs a room out of solid rock, builds an iron golem in it, summons the wither beside it, keeps it alive
+   * with iron ingots until the wither is dead and picks up the nether star. `golems`: how many are built first, 1 or 2 (1).
+   */
+  fightWither(options?: FightWitherOptions): Promise<FightWitherResult>;
   bridge(target: Vec3Like | { x: number; z: number }): Promise<{ bridged: number; length: number; from: Vec3Like; to: Vec3Like }>;
   obsidian(count: number): Promise<ObsidianResult>;
   castPortal(options?: { maxSeconds?: number }): Promise<CastPortalResult>;
@@ -247,6 +282,18 @@ function mineWebRefusal(bot: Bot, position: unknown): ActionError | null {
   if (!words) return null;
   const tools = Object.keys(bot.registry.blocksByName.cobweb?.harvestTools ?? {}).map((id) => bot.registry.items[Number(id)]?.name).filter((n): n is string => !!n);
   return new ActionError("missing_tool", words, { block: "cobweb", tools });
+}
+
+/** nest1 (nest.ts refuseIntoNest): mc.mine of a block in a nest of cave spider spawners, refused with the reason; null: not in one, or dug from outside its reach. */
+function nestMineRefusal(bot: Bot, position: unknown): ActionError | null {
+  try {
+    const pos = requirePos(position as Vec3Like, "mine position").floored();
+    refuseIntoNest(bot, pos, `mine (${pos.x}, ${pos.y}, ${pos.z})`, false);
+    return null;
+  } catch (error) {
+    // A position that is none is the dig's own error.
+    return error instanceof ActionError && error.code === "unreachable" ? error : null;
+  }
 }
 
 export function createApi(ctx: ActionContext, tables?: TableKeep): McApi {
@@ -403,6 +450,8 @@ export function createApi(ctx: ActionContext, tables?: TableKeep): McApi {
       // 7q: not into a pillager outpost (outpost.ts) unless the program says it means to ({outpost: true}).
       const meant = (options as { outpost?: unknown } | undefined)?.outpost === true;
       if (position && typeof position.x === "number" && typeof position.z === "number") refuseIntoOutpost(bot, { x: position.x, ...(typeof (position as Vec3Like).y === "number" ? { y: (position as Vec3Like).y } : {}), z: position.z }, `goTo (${position.x}, ${position.z})`, meant);
+      // nest1: nor into a nest of cave spider spawners (nest.ts): the body leaves it at once.
+      if (position && typeof position.x === "number" && typeof (position as Vec3Like).y === "number" && typeof position.z === "number") refuseIntoNest(bot, position as Vec3Like, `goTo (${position.x}, ${(position as Vec3Like).y}, ${position.z})`);
       // 14e: nor into a bastion remnant (bastion.ts), nor deeper into one from inside it, unless it says so ({bastion: true}).
       // 14l: with all the rods carried nor into a nether fortress, unless it says so ({fortress: true}).
       // 14r, the owner's word (a portal in a zone is not blocked): a walk to the visit's nether portal (within AT_PORTAL of its
@@ -412,7 +461,9 @@ export function createApi(ctx: ActionContext, tables?: TableKeep): McApi {
       const intoFortress = (options as { fortress?: unknown } | undefined)?.fortress === true || toPortal?.fortress === true;
       // 15k: nor into an ancient city (ancientCity.ts), nor deeper into one from inside it, unless it says so ({city: true}); a
       // goal with no height at the bot's own (a walk at the surface over a city is none into it).
-      const intoCity = (options as { city?: unknown } | undefined)?.city === true;
+      // pass1 (cityPass.ts headedFor): or the place a walk of the bot was sneaking toward through a city's zone already.
+      const headed = (): boolean => cityPassKnobs.quiet && !!position && typeof position.x === "number" && typeof position.z === "number" && headedFor(bot, { x: position.x, z: position.z });
+      const intoCity = (options as { city?: unknown } | undefined)?.city === true || headed();
       const goalY = typeof (position as Vec3Like | undefined)?.y === "number" ? (position as Vec3Like).y : bot.entity?.position?.y;
       if (position && typeof position.x === "number" && typeof position.z === "number") refuseIntoBastion(bot, { x: position.x, ...(typeof goalY === "number" ? { y: goalY } : {}), z: position.z }, `goTo (${position.x}, ${position.z})`, { bastion: intoBastion, fortress: intoFortress, city: intoCity });
       // 13h: in the End run no walk into a nether portal out of the Nether while mc.enterPortal refuses the way out (netherExit.ts).
@@ -428,8 +479,10 @@ export function createApi(ctx: ActionContext, tables?: TableKeep): McApi {
       // ridden there, the bot still on it. Every other seat was left before this call began (offSeatFirst below).
       if (steerOf(bot)) return steerTo(ctx, { x: position.x, z: position.z }, options ?? {});
       // 17f2 (ceilingGold.ts walkUnderCeilingGold): to a nether_gold_ore in a ceiling within 12 with a floor under it, along the floor under it first.
+      // pass1: `under` is the context a leg of the walk runs under (cityPass.ts stops a leg where a city's zone begins).
+      let under = ctx;
       const plainWalk = (): Promise<GoToResult> =>
-        walkWatchedForCities(ctx, goalAt, `goTo (${position.x}, ${position.z})`, (c) => {
+        walkWatchedForCities(under, goalAt, `goTo (${position.x}, ${position.z})`, (c) => {
           const guarded = caveWalkGuard(c);
           return withCaveCue(c, walkUnderCeilingGold(guarded, position).then(() => goTo(guarded, position, options)));
         });
@@ -449,12 +502,25 @@ export function createApi(ctx: ActionContext, tables?: TableKeep): McApi {
               fortressFoodLeaving(bot, goalAt);
               return { ...(await plainWalk()), outOfFortress: out };
             };
+      const walkPass = (c: ActionContext): Promise<GoToResult> => {
+        under = c;
+        return walkMeant().finally(() => {
+          under = ctx;
+        });
+      };
       const walkBastion = intoBastion ? (): Promise<GoToResult> => withBastionAllowed(bot, walk) : walk;
       const walkFortress = intoFortress ? (): Promise<GoToResult> => withFortressAllowed(bot, walkBastion) : walkBastion;
-      const walkMeant = intoCity ? (): Promise<GoToResult> => withCityAllowed(bot, walkFortress) : walkFortress;
+      // pass1: read at each leg (a walk that sneaked through a zone is headed for its goal from then on).
+      const walkMeant = (): Promise<GoToResult> => (intoCity || headed() ? withCityAllowed(bot, walkFortress) : walkFortress());
       if (meant) return withOutpostAllowed(bot, walkMeant);
+      // pass1 (cityPass.ts): in an ancient city's zone the walk is sneaked, and a walk that comes into one goes on sneaking.
+      if (cityPassKnobs.quiet && cityZoneOn(bot) && normalizeDimension(bot.game?.dimension) === "overworld") return passCities(ctx, goalAt, (options as { range?: number } | undefined)?.range ?? 1, timeoutMs, walkPass);
       return walkMeant();
     },
+    sneakTo: (position, options) => sneakTo(ctx, position, options ?? {}),
+    buryWarden: (options) => buryWarden(ctx, options ?? {}),
+    fightGolem: (options) => fightGolem(ctx, options ?? {}),
+    fightWither: (options) => fightWither(ctx, options ?? {}),
     bridge: (target) => bridgeTo(ctx, target, (c, g, t, w) => runGoal(c, g, t, w).then(() => 0)),
     obsidian: (count) => makeObsidian(ctx, count),
     // iron1: the lava search's first call tops the iron reserve up first (ironTopUp.ts), once a bot.
@@ -492,6 +558,9 @@ export function createApi(ctx: ActionContext, tables?: TableKeep): McApi {
       // 20e2 (cobweb.ts webMineRefusal, cobwebKnobs.mineCutter; the owner's word): a cobweb is mined only with a sword or shears.
       const webRefusal = mineWebRefusal(bot, position);
       if (webRefusal) return digTraced(bot, "mine", Promise.reject(webRefusal));
+      // nest1 (nest.ts): nor a block in a nest of cave spider spawners.
+      const nestRefusal = nestMineRefusal(bot, position);
+      if (nestRefusal) return digTraced(bot, "mine", Promise.reject(nestRefusal));
       // 17f2 (ceilingGold.ts walkUnderCeilingGold): one in a ceiling within 12 with a floor under it: along the floor under it first.
       const guarded = caveWalkGuard(ctx);
       // w17: off a settlement's buildings, roads and wall first (keepClear.ts); w15: a log takes its trunk with it (mineAndFell).

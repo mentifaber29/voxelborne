@@ -37,7 +37,8 @@
 //    (bastion.ts's machinery: mc.goTo refused into them unless {city: true}, the paths, the searches' stands, the flights'
 //    refuges), a ball round each shrieker (`ball`), none with deepDarkKnobs.warned off (the line);
 //  - at a warning, with the bot in the reach: out of it at once, walking (no sprint, no jump the way does not need, no block
-//    broken or placed: deepDarkWalk.ts leaveShriekers), within the 10 s in which no warning counts; at the fourth (the warden
+//    broken or placed: deepDarkWalk.ts leaveShriekers), within the 10 s in which no warning counts (pass2: counted from the
+//    warning, so a leave that begins later sneaks from its first step: deepDarkKnobs.leaveFromWarning); at the fourth (the warden
 //    comes out within SUMMON_SPREAD of the shrieker, deaf while it does) out of its smell from there (SUMMON_CLEAR): the first
 //    trial's fix arm left only the reach, 13 from where it came out, and the warden found the bot by its smell; a fight, the
 //    cook, a chore that holds the bot in the reach (reflexes.ts SHRIEKER_KEPT_OUT) out of it first; no meal in it but a needed
@@ -55,6 +56,7 @@ import { shriekersSeen } from "./ancientCity";
 import type { BastionZone } from "./bastion";
 import { soundName } from "./hearing";
 import { knownHostiles } from "./mobKnown";
+import { carefulFrom } from "./taskMode";
 import { recentHits } from "./threats";
 
 /**
@@ -63,7 +65,19 @@ import { recentHits } from "./threats";
  * open flight to BOOM_CLEAR) instead of 15i's to its SAFE_DISTANCE of 14, inside the boom's 15. Measured worse: from the pocket
  * where 15i's flight ends no cell lay that far, and its legs ran past the warden (dead 4 of 4; the record, open point 1).
  */
-export const deepDarkKnobs = { warned: true, quiet: true, boom: false };
+export const deepDarkKnobs = {
+  warned: true,
+  quiet: true,
+  boom: false,
+  /**
+   * pass2 (docs/phases/pass2.md): the leave's walk sneaks once the last warning's 10 s are over, counted from that
+   * warning. Off: the line, counted from the leave's own start (a leave begun long after a warning, for a chore or a
+   * fight that would have held the bot in the reach, walked its first 10 s and was heard: warnings 3 and 4 of a run).
+   */
+  leaveFromWarning: (process.env.PASS2 ?? "on").trim().toLowerCase() !== "off",
+  /** mode5: the quiet way starts for a warden within QUIET_FROM every way. Off: the line, within QUIET_CLEAR, where it ends too. */
+  quietFrom: (process.env.MODE5 ?? "on").trim().toLowerCase() !== "off"
+};
 
 /** The level event of a shriek: its sound and particles at the client, at the shrieker's block. */
 export const SHRIEK_EVENT = 3007;
@@ -89,6 +103,18 @@ export const WARDEN_ANGRY = 80;
 export const QUIET_CLEAR = WARDEN_SMELLS + 3;
 /** A warden known this near (through the air) may be within QUIET_CLEAR every way (the box's corner). */
 export const QUIET_KNOWN = Math.ceil(Math.SQRT2 * QUIET_CLEAR) + 1;
+/**
+ * mode5 (docs/phases/mode5.md): the quiet way starts for a warden known within this every way, its smell's box and one
+ * block, and ends QUIET_CLEAR from it as before. With the start at QUIET_CLEAR too, a warden that searched 26 to 28
+ * blocks off began it anew with nearly every step it took: the round's run at the fourth city of the tests' seed had 19
+ * quiet ways in 229 s, 15 of them of 0 to 3 blocks, each a cut of the model's program (more of them since a warden heard
+ * behind a wall is known). Knob deepDarkKnobs.quietFrom.
+ */
+export const QUIET_FROM = WARDEN_SMELLS + 1;
+/** Within how far every way a warden known that does not attack starts the quiet way. Pure. */
+export function quietStartsWithin(fixed = deepDarkKnobs.quietFrom): number {
+  return fixed ? QUIET_FROM : QUIET_CLEAR;
+}
 /** The warden comes out of the ground within this of the shrieker that gave the fourth warning. */
 export const SUMMON_SPREAD = 5;
 /** At the fourth warning the leave goes this far every way from the shrieker: out of the smell of a warden by it. */
@@ -156,6 +182,14 @@ export function afterShriek(w: Warnings, nowTick: number | null, nowMs: number):
   const level = levelAt(w, nowTick, nowMs);
   if (level > 0 && since < WARN_COOLDOWN_TICKS) return w;
   return { level: Math.min(MAX_LEVEL, level + 1), lastTick: nowTick, lastMs: nowMs };
+}
+
+/**
+ * When a leave's walk begins to sneak (ms; pure): at the end of the 10 s after a warning in which none counts (a little
+ * before it), counted from that warning (pass2) or, with none known or `fromWarning` off, from the leave's own start.
+ */
+export function leaveSneaksAt(leaveStart: number, warnedAt: number, fromWarning: boolean): number {
+  return (fromWarning && warnedAt > 0 ? warnedAt : leaveStart) + WARN_COOLDOWN_TICKS * 50 - 500;
 }
 
 /** The reply's level, or null for any other sound. Pure. */
@@ -294,6 +328,12 @@ export function summonedBy(bot: Bot, now = Date.now()): P3 | null {
   return { x: book.lastShrieker.x + 0.5, y: book.lastShrieker.y + 0.5, z: book.lastShrieker.z + 0.5 };
 }
 
+/** When the last warning the body heard counted (ms), or 0 with none. */
+export function lastWarningAt(bot: Bot): number {
+  const book = books.get(bot);
+  return book && book.warnings.level > 0 ? book.warnings.lastMs : 0;
+}
+
 /** A warning the leave has not answered yet (its ms), or 0. */
 export function freshWarning(bot: Bot): number {
   return books.get(bot)?.fresh ?? 0;
@@ -321,7 +361,8 @@ export function warnedZones(bot: Bot, now = Date.now()): BastionZone[] {
   if (book.zones && now - book.zones.at < 500) return book.zones.list;
   const level = levelAt(book.warnings, ageOf(bot), now);
   let list: BastionZone[] = [];
-  if (level > 0) {
+  // mode11 (taskMode.ts carefulFrom): from the first warning in every task, from the third in the deep dark's mode.
+  if (level >= carefulFrom(bot)) {
     const all = new Map<string, P3>();
     for (const [k, s] of book.heard) all.set(k, s);
     for (const s of shriekersSeen(bot)) all.set(`${s.x},${s.y},${s.z}`, s);
@@ -362,7 +403,7 @@ export function noteReply(bot: Bot, sound: string, now = Date.now()): boolean {
   return true;
 }
 
-function canSummonAt(bot: Bot, cell: P3): boolean | undefined {
+export function canSummonAt(bot: Bot, cell: P3): boolean | undefined {
   try {
     const block = bot.blockAt(new Vec3(cell.x, cell.y, cell.z));
     if (block?.name !== "sculk_shrieker") return undefined;
@@ -374,7 +415,11 @@ function canSummonAt(bot: Bot, cell: P3): boolean | undefined {
 }
 
 /** The words of a warning (the model reads them once a warning: a reflex event). */
-export function warningText(level: number, cell: P3, distance: number, minutes: number, shriekers: number): string {
+export function warningText(level: number, cell: P3, distance: number, minutes: number, shriekers: number, careful = 1): string {
+  // mode11: the deep dark's mode, where the first two change nothing of what the body does.
+  if (level < careful) {
+    return `a sculk shrieker shrieked at (${cell.x}, ${cell.y}, ${cell.z}), ${Math.round(distance)} off: warning ${level} of 4. No warden comes at this one: go on with your work, and be quieter (mc.sneakTo; nothing dug, no block but wool set beside a sculk sensor). ${careful - level === 1 ? "The next one is the last before a warden's" : `The fourth brings a warden, and from warning ${careful} on the body keeps out of the shriekers' reach`}; one falls away after 10 minutes without another`;
+  }
   const call = level >= MAX_LEVEL ? "the fourth: a warden comes out of the ground by it now" : `warning ${level} of 4 (at the fourth a warden comes, which hits for 10 or more through iron and hears every step)`;
   return `a sculk shrieker shrieked at (${cell.x}, ${cell.y}, ${cell.z}), ${Math.round(distance)} off: ${call}. Until the warnings die down (about ${minutes} min) the body keeps out of the reach of the ${shriekers} shrieker${shriekers === 1 ? "" : "s"} known (${SHRIEKER_REACH} blocks round each): no stand, fight, cooking or meal in it, and mc.goTo into it is refused (pass {city: true} only if your target lies there and there is no other way)`;
 }
@@ -396,7 +441,7 @@ export function watchShriekers(bot: Bot, report: (detail: string) => void): void
       const p = bot.entity.position;
       const now = Date.now();
       const state = warningState(bot, now);
-      report(warningText(state.level, cell, Math.hypot(cell.x + 0.5 - p.x, cell.y + 0.5 - p.y, cell.z + 0.5 - p.z), state.minutes, warnedZones(bot, now).length || 1));
+      report(warningText(state.level, cell, Math.hypot(cell.x + 0.5 - p.x, cell.y + 0.5 - p.y, cell.z + 0.5 - p.z), state.minutes, warnedZones(bot, now).length || 1, carefulFrom(bot)));
       (bot.emit as (event: string, data: unknown) => boolean)("shrieker_warning", { cell, level: state.level });
     } catch {
       // a warning misread is no reason to stop listening

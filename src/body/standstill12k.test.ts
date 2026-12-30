@@ -144,3 +144,15 @@ test("12k the same items again after the window (a craft, then the count it had 
   });
   assert.equal(cuts.length, 0, "40 last seen 45 s before: work");
 });
+
+test("star1: the blocks dug count again after the pathfinder's reset while digging took every listener for them away", () => {
+  const bot = fakeBot();
+  forgetStandstills(bot as unknown as Bot);
+  const { cuts, run } = watched(bot);
+  // A room dug from one spot with a full inventory: the items the same, a new cell every 2 s; the reset at 5 s.
+  run(70, (s) => {
+    if (s === 5) (bot as unknown as { removeAllListeners(e: string, l: () => void): void }).removeAllListeners("diggingCompleted", () => undefined);
+    if (s % 2 === 0) bot.emit("diggingCompleted", { position: new Vec3(9078 + s, 147, 9110) });
+  });
+  assert.equal(cuts.length, 0);
+});

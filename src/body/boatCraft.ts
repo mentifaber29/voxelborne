@@ -229,14 +229,15 @@ function carriedNow(bot: Bot): Record<string, number> {
   return countInventory(bot.inventory.slots);
 }
 
-function tableNearBot(bot: Bot): boolean {
+/** A crafting table within TABLE_NEAR (down1's boat for a drop asks it too: dropBoat.ts). */
+export function tableNearBot(bot: Bot): boolean {
   const id = bot.registry.blocksByName.crafting_table?.id;
   if (id === undefined || typeof bot.findBlocks !== "function") return false;
   return bot.findBlocks({ matching: id, maxDistance: TABLE_NEAR, count: 1 }).length > 0;
 }
 
-/** The craft of a plan: the planks split first, then the boat (mc.craft's own table rule). Words, or throws. */
-async function craftBoat(ctx: ActionContext, plan: BoatPlan): Promise<string> {
+/** The craft of a plan: the planks split first, then the boat (mc.craft's own table rule). Words, or throws. down1 crafts with it too. */
+export async function craftBoat(ctx: ActionContext, plan: BoatPlan): Promise<string> {
   if (plan.split > 0) await craft(ctx, plan.planks, plan.split);
   const r = await craft(ctx, plan.boat, 1);
   return `crafted ${r.crafted.count} ${r.crafted.name}${plan.split > 0 ? ` (${plan.split} ${plan.planks} of ${plan.log} first)` : ""}${r.table ? `; ${r.table}` : ""}`;

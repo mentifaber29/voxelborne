@@ -30,6 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import dotenv from "dotenv";
+import { WITHER } from "../core/taskModes";
 import type { ScenarioContext } from "../eval/scenario";
 import { DRAGON_KILLED_AND_HOME, SCENARIOS } from "../eval/scenarios";
 import { loadBrainConfig } from "./config";
@@ -46,6 +47,8 @@ dotenv.config({ quiet: true } as never);
 interface Case {
   goal: string;
   groups: string[];
+  /** mode13: another answer that is as right, where the words leave it open. */
+  or?: string[];
   /** undefined: not judged. */
   agents?: number | null;
   /** rt1: a run for the ender dragon; undefined: not judged. */
@@ -70,7 +73,6 @@ function cases(): Case[] {
   const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "build", "fixtures", "goals", "line-texts-with-build.json"), "utf8")) as { texts: string[] };
   add("the line's texts", NONE, fixture.texts.filter((_, i) => i % 3 === 0));
   add("small things", NONE, [
-    "Build a beacon.",
     "Build a nether portal.",
     "Build and light a Nether portal and go through it",
     "Build a Nether portal with the bucket-cast method (mc.castPortal).",
@@ -104,6 +106,8 @@ function cases(): Case[] {
     "Take the planks out of the old shipwreck.",
     "Dig through this wall to get out of the cave."
   ]);
+  // mode13: no building; whether the nether star is still to be had from a wither the words do not say.
+  out.push({ goal: "Build a beacon.", groups: NONE, or: [WITHER], from: "small things" });
   for (const s of SCENARIOS) {
     // rt3: a goal made from the run's place (29 scenarios, the building ones among them) is made here as a run makes
     // it: an eval asks the router by default now, so every scenario's goal is held to what it was given before.
@@ -115,7 +119,8 @@ function cases(): Case[] {
     // cm1: a whole run's success (the dragon dead and home) is a run for the dragon whatever its words: "Complete Minecraft".
     const held = { dragon: endRunGoal(goal) || s.success === DRAGON_KILLED_AND_HOME, stay: false, agents: agentsAsked(goal) };
     if (s.building) out.push({ goal, groups: /settlement|village|work package|planner/i.test(goal) ? SETTLEMENT : BUILDING, from: `scenario ${s.id}`, ...held });
-    else out.push({ goal, groups: NONE, from: `scenario ${s.id}`, ...held });
+    // mode13: every task mode is offered for every task now, so a scenario of a mode's kind is held to its mode, every other to none.
+    else out.push({ goal, groups: [...(s.modes ?? NONE)], from: `scenario ${s.id}`, ...held });
   }
   add("buildings", BUILDING, [
     "Build a house.",
@@ -373,7 +378,7 @@ test("the router gives every labelled task its groups and its number of agents",
       output += answer.usage.outputTokens;
       ms += answer.ms;
       const got = answer.route?.groups ?? null;
-      const groupsOk = got !== null && got.join(",") === c.groups.join(",");
+      const groupsOk = got !== null && [c.groups, c.or ?? c.groups].some((right) => got.join(",") === right.join(","));
       const agentsOk = c.agents === undefined || (answer.route?.agents ?? null) === c.agents;
       // rt1: the two End flags as the model said them (an answer that leaves them out is a miss here: the series judges the model, not the net).
       const dragonOk = c.dragon === undefined || answer.route?.endRun === c.dragon;
