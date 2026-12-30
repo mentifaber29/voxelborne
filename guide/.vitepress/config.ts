@@ -21,6 +21,9 @@ export default defineConfig({
   description: "The guide of Voxelborne, an autonomous LLM agent for Minecraft",
   base,
   lang: "en",
+  sitemap: {
+    hostname: "https://mentifaber29.github.io/voxelborne/"
+  },
   // README.md is what GitHub shows for the directory; on the site it is the first page.
   rewrites: { "README.md": "index.md" },
   themeConfig: {
