@@ -16,9 +16,10 @@ they stand apart from the [other whole runs](./whole-runs.md).
 - **A death is a death.** A run that died did not fail for lack of time. Those runs count against
   the agent here as they do anywhere else.
 
-One of the runs that made it can be [watched in full](https://youtu.be/Fsrps9R0d_k). The
-[ten fastest finishes](./index.md#how-fast-can-it-finish-the-game) of all runs, those that did not
-look for speed among them, are on the first page.
+One of the runs that made it can be [watched in full](https://youtu.be/Fsrps9R0d_k), and its
+[recording, trace and server log](https://github.com/mentifaber29/voxelborne/releases/tag/run-ed5e9938)
+can be downloaded to check it. The [ten fastest finishes](./index.md#how-fast-can-it-finish-the-game)
+of all runs, those that did not look for speed among them, are on the first page.
 
 ## All versions together
 
